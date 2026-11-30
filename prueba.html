@@ -432,9 +432,10 @@ const rtSeqDe=(ch,id)=>{const m=ch.msgs.find(x=>x.id===id);return m&&m.seq};
 let rtVisto={};
 const rtURL=ref=>{if(!/^\/?v0\//.test(ref))return ref;let u=tn.authorizeURL(ref.startsWith('/')?ref:'/'+ref);return u.startsWith('/')?'https://'+RTH+u:u};
 const pesoTxt=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+async function rtPOST(f){const fd=new FormData();fd.append('file',f,f.name||'archivo');const r=await fetch(rtURL('/v0/file/u/'),{method:'POST',body:fd});let j={};try{j=await r.json()}catch(e){}const c=j.ctrl||{};if(c.code>=300||!c.params||!c.params.url)throw new Error(c.text||('error '+r.status));return c.params.url}
 async function rtSubir(f,tipo){const ch=getCh(cur);if(!ch||!ch.rt)return;if(f.size>32*1048576){toast('El archivo pesa '+pesoTxt(f.size)+'. Máximo 32 MB');return}
- try{if(!tn.isConnected())await rtConectar();rtEst('Subiendo '+(tipo==='video'?'video':'archivo')+'… 0%');
-  const ref=await tn.getLargeFileHelper().upload(f,null,p=>rtEst('Subiendo '+(tipo==='video'?'video':'archivo')+'… '+Math.round(p*100)+'%'));rtEst('');
+ try{if(!tn.isConnected())await rtConectar();rtEst('Subiendo '+(tipo==='video'?'video':'archivo')+' ('+pesoTxt(f.size)+')… espere');
+  const ref=await rtPOST(f);rtEst('');
   let data={mime:f.type||'application/octet-stream',ref,name:f.name,size:f.size};
   if(tipo==='video'){try{const v=document.createElement('video');v.preload='metadata';v.src=URL.createObjectURL(f);await new Promise((ok)=>{v.onloadedmetadata=ok;v.onerror=ok;setTimeout(ok,4000)});data.width=v.videoWidth;data.height=v.videoHeight;data.duration=Math.round((v.duration||0)*1000);URL.revokeObjectURL(v.src)}catch(e){}}
   const cont={txt:' ',fmt:[{at:0,len:1,key:0}],ent:[{tp:tipo==='video'?'VD':'EX',data}]};
