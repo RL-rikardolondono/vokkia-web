@@ -279,7 +279,7 @@ select.fld{padding:10px 12px}
 <div class="st" id="st"></div>
 <div class="lockv" id="lockv"></div>
 <div class="toast" id="toast"></div>
-<input type="file" id="file" accept="image/*" hidden><input type="file" id="stfile" accept="image/*" hidden><input type="file" id="vfile" accept="video/*" hidden><input type="file" id="dfile" hidden>
+<input type="file" id="file" accept="image/*" hidden><input type="file" id="stfile" accept="image/*" hidden><input type="file" id="vfile" accept="video/*" hidden><input type="file" id="dfile" accept="application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,*/*" hidden>
 
 <script src="https://cdn.jsdelivr.net/npm/tinode-sdk@0.25.5/umd/tinode.prod.js"></script>
 <script>
@@ -451,7 +451,9 @@ async function rtSubir(f,tipo){const ch=getCh(cur);if(!ch||!ch.rt)return;const c
  (rtPend[cid]=rtPend[cid]||[]).push(p);ch.msgs.push(p);if(cur===cid)renderMain();
  let ult=0;const marca=n=>{p.pend=n;if(Date.now()-ult>600&&cur===cid){ult=Date.now();keepScroll(renderMain)}};
  const quitar=()=>{rtPend[cid]=(rtPend[cid]||[]).filter(x=>x!==p);const c2=getCh(cid);if(c2)c2.msgs=c2.msgs.filter(x=>x!==p);try{URL.revokeObjectURL(p.src)}catch(e){}};
- try{const pl=!!S.owned.plus,MB=1048576,lv=(pl?100:50)*MB,ld=(pl?2048:1024)*MB,umbral=+(localStorage.getItem('vkUmbral')||lv-2*MB),mas=pl?'':' Con Vokkia Plus envía el doble';
+ try{if(tipo==='doc'&&f.size<=200*1048576){let b;try{b=await f.arrayBuffer()}catch(x){throw new Error('No se pudo leer el archivo. Si está en Drive o en la nube, descárguelo primero al teléfono')}f=new File([b],f.name||'documento',{type:f.type||(/\.pdf$/i.test(f.name)?'application/pdf':'application/octet-stream')})}
+  if(!f.size)throw new Error('El archivo está vacío o no se pudo leer');
+  const pl=!!S.owned.plus,MB=1048576,lv=(pl?100:50)*MB,ld=(pl?2048:1024)*MB,umbral=+(localStorage.getItem('vkUmbral')||lv-2*MB),mas=pl?'':' Con Vokkia Plus envía el doble';
   if(tipo==='video'&&f.size>umbral){f=await rtComprimir(f,n=>marca(Math.round(n*.8)));if(f.size>lv)throw new Error('El video es muy largo. Envíe uno más corto.'+mas)}
   const lim=tipo==='video'?lv:ld;if(f.size>lim)throw new Error('El archivo pesa '+pesoTxt(f.size)+'. Máximo '+(lim>=1024*MB?lim/1024/MB+' GB':lim/MB+' MB')+'.'+mas);
   if(!tn.isConnected())await rtConectar();marca(Math.max(p.pend,85));
