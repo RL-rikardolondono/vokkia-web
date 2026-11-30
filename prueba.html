@@ -379,7 +379,7 @@ function rtArmar(name){const ch=getCh(name),t=tn.getTopic(name);if(!ch)return;co
  raw.forEach(m=>{const h=m.head||{};const c=m.content;
   if(h.replace&&+String(h.replace).replace(':','')!==m.seq){const s2=+String(h.replace).replace(':','');if(h.webrtc)estado[s2]=h;else rep[s2]=m;m._skip=1}
   else if(c&&c.vk==='rx'){(rx[c.s]=rx[c.s]||{})[m.from]=c.e;m._skip=1}
-  else if(c&&c.vk==='vote'){(votos[c.s]=votos[c.s]||{})[m.from]=c.i;m._skip=1}});
+  else if(c&&c.vk==='vote'){(votos[c.s]=votos[c.s]||{})[m.from]=+String(c.i||0).replace('o','');m._skip=1}});
  const ms=[];let nuevo=null;
  raw.forEach(m=>{if(m._skip)return;const id=name+':'+(m.seq||('p'+m.ts));const o=viejos[id]||{};const mine=m.from===yo||!m.from;
   if(!mine&&m.from&&!CT[m.from]){const u=t.userDesc&&t.userDesc(m.from);CT[m.from]={n:(u&&u.public&&u.public.fn)||'Participante',u:'',c:rtCol(m.from),on:0,i:'',k:1}}
@@ -857,7 +857,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if(d.rx){const m=ch.msgs.find(x=>x.id===selMsg);if(ch.rt&&m&&m.seq&&tn){const had=(m.rc&&m.rc[d.rx]||[]).includes('me');rtPub(ch.id,{vk:'rx',s:m.seq,e:had?'':d.rx}).then(()=>rtArmar(ch.id)).catch(()=>toast('Sin conexión'));selMsg=null;keepScroll(renderMain);return}m.rc=m.rc||{};const had=(m.rc[d.rx]||[]).includes('me');RX.forEach(k=>{if(m.rc[k])m.rc[k]=m.rc[k].filter(w=>w!=='me')});if(!had)(m.rc[d.rx]=m.rc[d.rx]||[]).push('me');selMsg=null;save();keepScroll(renderMain)}
  else if(d.act){msgAct(d.act)}
  else if(d.act2==='block'){ch.blocked=!ch.blocked;save();renderAll();toast(ch.blocked?'Contacto bloqueado':'Contacto desbloqueado')}
- else if(d.vote){const m=ch.msgs.find(x=>x.id===d.vote);if(ch.rt&&m&&m.seq&&tn){rtPub(ch.id,{vk:'vote',s:m.seq,i:+d.i}).then(()=>rtArmar(ch.id)).catch(()=>toast('Sin conexión'));return}m.poll.o.forEach(o=>o.v=o.v.filter(w=>w!=='me'));m.poll.o[+d.i].v.push('me');save();keepScroll(renderMain)}
+ else if(d.vote){const m=ch.msgs.find(x=>x.id===d.vote);if(ch.rt&&m&&m.seq&&tn){rtPub(ch.id,{vk:'vote',s:m.seq,i:'o'+d.i}).then(()=>rtArmar(ch.id)).catch(()=>toast('Sin conexión'));return}m.poll.o.forEach(o=>o.v=o.v.filter(w=>w!=='me'));m.poll.o[+d.i].v.push('me');save();keepScroll(renderMain)}
  else if(d.once){const m=ch.msgs.find(x=>x.id===d.once);const E=$('#st');E.style.background='#000';E.innerHTML=`<div class="hd"><b style="flex:1">Foto de ver una vez</b><button class="ib" data-stx style="color:#fff" aria-label="Cerrar">${ic('x')}</button></div><div class="tx"><img src="${esc(m.src)}" style="max-width:100%;max-height:75vh;border-radius:8px" alt="Foto"></div><p style="text-align:center;opacity:.7">Al cerrar, la foto desaparece</p>`;E.classList.add('on');E.onclick=ev=>{if(ev.target.closest('[data-stx]')){E.classList.remove('on');m.opened=1;delete m.src;save();keepScroll(renderMain)}}}
  else if(d.m&&!e.target.closest('[data-play],[data-act],[data-rx],[data-vote],[data-once],a')){selMsg=selMsg===d.m?null:d.m;keepScroll(renderMain)}
  else if('norep' in d){replyTo=null;renderMain()}
