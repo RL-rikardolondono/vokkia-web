@@ -606,7 +606,7 @@ function bubble(ch,m,cont){
   ${sc?`<button data-act="sendnow">${ic('send')}Enviar ya</button>`:`<button data-act="rep">${ic('reply')}Responder</button>`}${ch.noshare||sc?'':`<button data-act="fwd">${ic('fwd')}Reenviar</button>`}${m.t==='text'&&!ch.noshare?`<button data-act="copy">${ic('copy')}Copiar</button>`:''}${mine&&m.t==='text'?`<button data-act="edit">${ic('edit')}Editar</button>`:''}<button data-act="star">${ic('star')}${m.star?'Quitar destacado':'Destacar'}</button><button data-act="pin">${ic('pin')}${ch.pinMsg===m.id?'Desfijar':'Fijar'}</button><button data-act="delme">${ic('trash')}Eliminar para mí</button>${mine&&!sc?`<button data-act="delall" style="color:#EA0038">${ic('trash')}Eliminar para todos</button>`:''}</div>`}
  return `<div class="m ${me?'me':'th'} ${m.t==='stk'?'stkm':''} ${cont?'cont':''} ${rcs?'hasr':''} ${sc?'sched':''}" data-m="${m.id}" style="${cont?'margin-top:0':'margin-top:6px'}">${fr}${body}${meta}${rcs}${acts}</div>`}
 function renderMain(){const Mn=$('#main');$('#app').classList.toggle('inchat',!!cur);
- if(!cur){Mn.innerHTML=`<div class="empty"><div>${logo('lg')}<h1>${esc(S.name)}</h1><p>Mensajes, fotos, notas de voz, llamadas y videollamadas con su gente. Lo mejor de las apps de mensajería, en una sola.</p><p style="display:flex;gap:6px;justify-content:center;align-items:center;font-size:14px">${ic('lock')} Sus conversaciones serán privadas, con cifrado de punta a punta.</p></div></div>`;return}
+ if(!cur){Mn.innerHTML=`<div class="empty"><div>${logo('lg')}<h1>${esc(S.name)}</h1><p>Mensajes, fotos, notas de voz, llamadas y videollamadas con su gente. Lo mejor de las apps de mensajería, en una sola.</p><p style="display:flex;gap:6px;justify-content:center;align-items:center;font-size:14px">${ic('lock')} Sus conversaciones serán privadas: viajan cifradas y protegidas.</p></div></div>`;return}
  const ch=getCh(cur);if(!ch){cur=null;return renderMain()}
  if(ch.locked&&!unlocked[ch.id]){Mn.innerHTML=`<div class="chead"><button class="ib back" data-back aria-label="Volver">${ic('back')}</button>${chAv(ch,'sm')}<div class="who"><b>${esc(cname(ch))}</b><small>Chat bloqueado</small></div></div><div class="empty"><div>${ic('lock').replace('class="i','style="width:64px;height:64px;color:var(--brand)" class="i')}<h1 style="font-size:24px">Chat bloqueado</h1><p>Escriba su código secreto para abrirlo.</p><input class="fld pinin" id="unpin" type="password" inputmode="numeric" maxlength="6" aria-label="Código"><br><button class="btn" style="max-width:220px" data-unlockchat>Abrir</button></div></div>`;return}
  ch.unread=0;
@@ -658,7 +658,7 @@ setInterval(()=>{let ch2=false;S.chats.forEach(c=>c.msgs.forEach(m=>{if(m.sched&
 let callT=null;
 function startCall(w,v){{const rc=getCh(w);if(w!=='g'&&rc&&rc.rt&&tn){rtLlamar(rc.id,v);return}if(w==='g'&&getCh(cur)?.rt){toast('Las llamadas de grupo llegan en la siguiente etapa');return}}const g=w==='g';const ch=g?getCh(cur):S.chats.find(c=>c.type==='c'&&c.who===w);if(ch&&ch.blocked){toast('Desbloquee el contacto para llamar');return}
  const n=g?ch.name:CT[w].n,c=g?ch.c:CT[w].c;let s=0,mute=0,spk=0,cam=+v;
- const C=$('#call');const draw=st=>{C.innerHTML=`<div><p>${ic('lock')} Cifrado de punta a punta${S.priv.strict?' · IP protegida':''}</p><div class="av" style="background:${c}">${g?ic('group'):esc(ini(n))}</div><h3>${esc(n)}</h3><p id="cst">${st}</p></div>
+ const C=$('#call');const draw=st=>{C.innerHTML=`<div><p>${ic('lock')} Llamada cifrada${S.priv.strict?' · IP protegida':''}</p><div class="av" style="background:${c}">${g?ic('group'):esc(ini(n))}</div><h3>${esc(n)}</h3><p id="cst">${st}</p></div>
  <div><p style="margin-bottom:18px;font-size:13px;color:#8FBFAF">Versión de prueba: la llamada es una simulación</p><div class="cbtns"><button class="${spk?'on':''}" data-c="spk" aria-label="Altavoz">${ic('spk')}</button><button class="${cam?'on':''}" data-c="cam" aria-label="Cámara">${ic('video')}</button><button class="${mute?'on':''}" data-c="mute" aria-label="Silenciar">${ic('micoff')}</button><button class="end" data-c="end" aria-label="Colgar">${ic('phone')}</button></div></div>`};
  draw(v?'Videollamada · llamando…':'Llamando…');C.classList.add('on');
  const tm=setTimeout(()=>{callT=setInterval(()=>{s++;const e=$('#cst');if(e)e.textContent=dur(s)},1000)},2200);
@@ -688,6 +688,7 @@ const open=h=>{const antes=tituloOv(),abierta=$('#ov').classList.contains('on');
 const cerrarDel=()=>{volverA=null;$('#ov').classList.remove('on')};
 const close=()=>{if(volverA){const f=volverA;volverA=null;f();return}$('#ov').classList.remove('on')};
 document.addEventListener('click',e=>{if(e.target.closest('[data-volver]')){e.stopPropagation();close()}},true);
+document.addEventListener('click',e=>{const r=e.target.closest('[data-repmot]');if(r){e.stopPropagation();enviarReporte(r.dataset.repmot);return}if(e.target.closest('[data-delacc]')){e.stopPropagation();borrarCuentaYa()}},true);
 addEventListener('popstate',()=>{if($('#ov').classList.contains('on')){close();if($('#ov').classList.contains('on'))try{history.pushState({vkov:1},'')}catch(e){}}});
 const hd=t=>`<h2>${t}<button class="ib" data-close aria-label="Cerrar">${ic('x')}</button></h2>`;
 const mi=(k,icn,t,red)=>`<button data-mi="${k}" class="${red?'red':''}">${ic(icn)}${t}</button>`;
@@ -757,6 +758,8 @@ function settings(){const p=S.priv,st=p.strict;
  ${BT('probaviso','Probar avisos','Muestra un aviso de prueba en este dispositivo','Probar')}
  <div class="shead" data-h>Ayuda</div>
  <div class="srow" data-s="ayuda soporte contacto"><div>${esc(S.name)} by SkyNet Genesis<small>Soporte: soporte@vokkia.com</small></div></div>
+ <div class="srow" data-s="privacidad politica terminos condiciones"><div>Privacidad y condiciones<small>Política de privacidad y términos de uso</small></div><a class="chip on" href="/privacidad.html" target="_blank" rel="noopener">Ver</a></div>
+ ${BT('delacct','Eliminar mi cuenta','Borra su cuenta y sus datos para siempre','Eliminar')}
  ${BT('reset','Reiniciar la demostración','Borra los datos de prueba de este navegador','Reiniciar')}
  </div></div>`)}
 function checkup(){const p=S.priv;const items=[
@@ -953,8 +956,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
   else if(k==='noshare'){ch.noshare=ch.noshare?0:1;push(ch,{id:uid(),f:'me',t:'sys',ic:'shield',text:ch.noshare?'Activaste la privacidad avanzada: nadie puede copiar, reenviar ni guardar los mensajes de este chat':'Desactivaste la privacidad avanzada',ts:Date.now()});close();renderAll()}
   else if(k==='addfolder')addToFolder();else if(k==='newfolder2')folderMenu();
   else if(k==='clear'){ch.msgs=[];ch.pinMsg=null;save();close();renderAll();toast('Chat vaciado')}
-  else if(k==='block'){ch.blocked=!ch.blocked;save();close();renderAll();toast(ch.blocked?'Contacto bloqueado':'Contacto desbloqueado')}
-  else if(k==='report'){ch.blocked=1;save();close();renderAll();toast('Gracias. Reportamos y bloqueamos el contacto')}
+  else if(k==='block'){ch.blocked=!ch.blocked;save();close();renderAll();rtBloq(ch,ch.blocked);toast(ch.blocked?'Contacto bloqueado: ya no puede escribirle ni llamarle':'Contacto desbloqueado')}
+  else if(k==='report'){close();reportarMenu(ch)}
   else if(k==='photo'){close();onceMode=false;$('#file').click()}
   else if(k==='video'||k==='doc'){close();if(!(getCh(cur)?.rt&&tn)){toast('Videos y documentos: solo en chats reales de Vokkia');return}$(k==='video'?'#vfile':'#dfile').click()}
   else if(k==='oncephoto'){close();onceMode=true;$('#file').click()}
@@ -1022,9 +1025,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
   if(k==='logoutall')toast('Otras sesiones cerradas');
   if(k==='folders'){fsel=new Set();folderMenu()}
   if(k==='bizform'){cargarProt();bizForm()}if(k==='bizpanel'){bizTab='perfil';bizPanel()}
-  if(k==='wallp')wpMenu();if(k==='vincular')vincularDisp();if(k==='probaviso')probarAviso();
+  if(k==='wallp')wpMenu();if(k==='vincular')vincularDisp();if(k==='probaviso')probarAviso();if(k==='delacct')borrarCuenta();
   if(k==='reset'){try{tn&&tn.disconnect();tn=null}catch(x){}try{localStorage.removeItem('vokkia3')}catch(x){}S=seed();cur=null;close();applyBrand();renderAll();login()}}
- else if(d.unblock){getCh(d.unblock).blocked=0;save();close();renderAll();toast('Contacto desbloqueado')}
+ else if(d.unblock){getCh(d.unblock).blocked=0;rtBloq(getCh(d.unblock),0);save();close();renderAll();toast('Contacto desbloqueado')}
  else if(d.fix!==undefined){const it=window._fixes[+d.fix];if(it[2]){Object.assign(S.priv,it[2]);save();checkup()}else{close();t.dataset.sbtn=it[3];settings();document.querySelector(`[data-sbtn="${it[3]}"]`)?.click()}}
  else if('pinok' in d){const a=$('#pin1').value,b=$('#pin2')?.value;if(!/^\d{6}$/.test(a)){toast('El código debe tener 6 números');return}if(pinCb.confirm&&a!==b){toast('Los códigos no coinciden');return}pinCb.cb(a)}
  else if('unlockchat' in d){if($('#unpin').value===S.priv.chatPin){unlocked[cur]=1;renderMain()}else toast('Código incorrecto')}
@@ -1114,6 +1117,17 @@ async function probarAviso(){let r=[];try{if(!('Notification' in window)){alert(
  const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();r.push('Canal: '+(sub?'sí':'NO'));
  await reg.showNotification('Vokkia',{body:'Aviso de prueba local ✅',icon:'icon-192.png',badge:'icon-192.png',tag:'prueba'});r.push('Aviso local: enviado');
 }catch(e){r.push('Error: '+(e&&e.message||e))}alert(r.join('\n'))}
+function rtBloq(ch,b){try{if(ch&&ch.rt&&tn){const t=tn.getTopic(ch.rt);t.updateMode(null,b?'-JP':'+JP').catch(()=>{})}}catch(e){}}
+function reportarMenu(ch){open(hd('Reportar a '+esc(cname(ch)))+`<div class="cb"><p style="margin:0 0 10px">¿Por qué reporta este contacto? El equipo de Vokkia revisará los últimos mensajes del chat.</p>${['Spam o publicidad','Fraude o estafa','Acoso o amenazas','Contenido sexual o violento','Suplantación de identidad','Otro motivo'].map(m=>`<button class="row" data-repmot="${esc(m)}" style="width:100%;text-align:left">${esc(m)}</button>`).join('')}<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="repblq" checked> Bloquear también al contacto</label></div>`);window._repCh=ch.id}
+async function enviarReporte(mot){const ch=getCh(window._repCh);if(!ch)return;const blq=$('#repblq')?$('#repblq').checked:true;
+ const ult=(ch.msgs||[]).filter(m=>m.f!=='me').slice(-5).map(m=>(m.text||m.t||'').toString().slice(0,200));
+ try{if(ch.rt&&tn){await tn.report('report',ch.rt).catch(()=>{})}}catch(e){}
+ S.reportes=(S.reportes||[]);S.reportes.push({ch:ch.id,rt:ch.rt||'',mot,ult,ts:Date.now()});
+ if(blq){ch.blocked=1;rtBloq(ch,1)}save();close();renderAll();toast('Gracias. Recibimos su reporte'+(blq?' y bloqueamos el contacto':''))}
+function borrarCuenta(){open(hd('Eliminar mi cuenta')+`<div class="cb"><p style="margin:0 0 8px">Se borrarán <b>para siempre</b> su cuenta, su perfil, sus chats y sus archivos en Vokkia. Esto no se puede deshacer.</p><p style="margin:0 0 8px">Para confirmar, escriba <b>ELIMINAR</b>:</p><input id="delconf" class="in" style="width:100%" autocomplete="off"><div style="display:flex;gap:10px;margin-top:12px"><button class="chip" data-volver="1">Cancelar</button><button class="chip on" style="background:#D93025;color:#fff" data-delacc="1">Eliminar mi cuenta</button></div></div>`)}
+async function borrarCuentaYa(){if(($('#delconf')||{}).value?.trim().toUpperCase()!=='ELIMINAR'){toast('Escriba ELIMINAR para confirmar');return}
+ try{if(tn){await tn.delCurrentUser(true)}}catch(e){toast('No se pudo eliminar: '+(e&&e.message||e));return}
+ try{tn&&tn.disconnect();tn=null}catch(x){}try{localStorage.clear()}catch(x){}close();alert('Su cuenta de Vokkia fue eliminada.');location.replace('/')}
 function vincularDisp(){const ph=(S.me&&S.me.ph)||'';open(hd('Vincular un dispositivo')+`<div class="cb"><p style="margin:0 0 10px">Use Vokkia en su teléfono, tableta y computador al mismo tiempo:</p>
 <ol style="margin:0 0 12px;padding-left:20px;line-height:1.7"><li>En el otro dispositivo abra <b>vokkia.com</b></li><li>Toque <b>Entrar</b> y escriba su número${ph?' <b>'+esc(ph)+'</b>':''}</li><li>Escriba su contraseña de Vokkia</li></ol>
 <p style="margin:0 0 14px;color:var(--soft);font-size:14px">Sus chats, llamadas y archivos aparecen en todos sus dispositivos.</p>
@@ -1129,7 +1143,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-11-30-v21';
+const VK_VER='2026-11-30-v22';
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
