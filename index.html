@@ -335,9 +335,11 @@ const seed=()=>({biz:null,me:{n:'Yo',info:'Disponible',u:'',ph:''},name:'Vokkia'
  status:[],
  mine:[],
  calls:[]});
+const hx=s=>{let h=2166136261>>>0,g=5381;for(const c of s){h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;g=((g<<5)+g+c.charCodeAt(0))>>>0}return h.toString(36)+g.toString(36)};const OKPH=['9kfta5wyp1dr'];const phOk=p=>OKPH.includes(hx(String(p||'').replace(/\D/g,'').slice(-10)));
 let S;try{S=JSON.parse(localStorage.getItem('vokkia3'))}catch(e){}
 if(S&&S.chats&&S.v===3){const F=['a','d','v','c','l','x'];S.chats=S.chats.filter(c=>!['a','g1','v','d','g2','x'].includes(c.id)&&!(c.who&&F.includes(c.who))).map(c=>c.mem?{...c,mem:c.mem.filter(m=>!F.includes(m))}:c);S.status=[];S.calls=(S.calls||[]).filter(c=>!F.includes(c.w));S.v=4;try{localStorage.setItem('vokkia3',JSON.stringify(S))}catch(e){}}
 if(!S||!S.chats||S.v!==4)S=seed();
+if(S.logged&&!phOk(S.me.ph)){S.logged=false;S.me.ph=''}
 const save=()=>{try{localStorage.setItem('vokkia3',JSON.stringify(S))}catch(e){}};
 let emoTab='e',tab='chats',flt='todos',q='',cur=null,replyTo=null,editId=null,selMsg=null,emoOpen=false,typing={},rec=null,playing=null,showArch=false,unlocked={},appOpen=false;
 
@@ -842,7 +844,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if('pubst' in d){const v=$('#stt').value.trim();if(!v&&!stImg){toast('Escriba un texto o agregue una foto');return}const nw={t:v,bg:$('#sp').dataset.c||'#00A884',ts:Date.now()};if(stImg)nw.img=stImg;try{S.mine.push(nw);localStorage.setItem('vokkia3',JSON.stringify(S))}catch(x){S.mine.pop();toast('No hay espacio para más fotos. Borre estados viejos');return}stImg='';const td=new Date().toDateString();if(S.stEarn.d!==td)S.stEarn={d:td,n:0};if(S.stEarn.n<3){S.stEarn.n++;earn(20,'Publicó un estado')}save();close();renderList();toast('Estado publicado por 24 horas'+(S.stEarn.n<=3?' · +20 SkyCoins':''))}
  else if('seemine' in d){close();showStatus(S.mine.map(s=>({...s,w:'me'})))}
  else if('l1' in d)login(1,$('#card').dataset.ph);
- else if('l2' in d){const p=$('#ph').value.replace(/\D/g,'');if(p.length<10){toast('Escriba un número de 10 dígitos');return}login(2,p)}
+ else if('l2' in d){const p=$('#ph').value.replace(/\D/g,'');if(p.length<10){toast('Escriba un número de 10 dígitos');return}if(!phOk(p)){toast('Vokkia aún no está abierto al público. Pronto podrá registrarse.');return}login(2,p)}
  else if('l3' in d){if($('#code').value!=='123456'){toast('Código incorrecto. En la prueba es 123456');return}login(3,$('#card').dataset.ph)}
  else if('l4' in d){const n=$('#ln').value.trim();if(!n){toast('Escriba su nombre');return}const lu=$('#lu').value.trim().replace(/^@/,'');if(lu){if(!PIX){toast('Revisando el usuario…');cargarProt().then(()=>t.click());return}const pr=nombreProtegido('',lu);if(pr){toast('«@'+lu+'» es un nombre protegido ('+NIVTXT[pr.niv]+'). Escoja otro usuario');return}}S.me.n=n;S.me.u=$('#lu').value.trim().replace(/^@/,'');S.me.ph=$('#card').dataset.ph;S.logged=true;save();close();renderAll();toast('¡Bienvenido a '+S.name+'!')}
 });
