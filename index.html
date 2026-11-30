@@ -475,7 +475,7 @@ function rtTimbre(tipo){rtSinTimbre();try{if(!rtAC)rtAC=new (window.AudioContext
  toque();rtRing=setInterval(toque,tipo==='in'?2000:3500)}
 function rtSinTimbre(){clearInterval(rtRing);rtRing=null;try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}}
 
-let RC=null;const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}];
+let RC=null;const ICE=[{"urls":["stun:stun.relay.metered.ca:80","stun:stun.l.google.com:19302"]},{"urls":["turn:standard.relay.metered.ca:80","turn:standard.relay.metered.ca:80?transport=tcp","turn:standard.relay.metered.ca:443","turns:standard.relay.metered.ca:443?transport=tcp"],"username":"b9064f26bbd385abc9b1c4eb","credential":"vZ2OcDleSjEv6zaA"}];
 function rtCallUI(st){const C=$('#call');if(!RC)return;const n=CT[RC.name]?.n||'Contacto',c=CT[RC.name]?.c||'#00A884';
  C.innerHTML=`<video id="rvid" autoplay playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#0b141a;${RC.v&&RC.ok?'':'display:none'}"></video><video id="lvid" autoplay playsinline muted style="position:absolute;right:14px;top:14px;width:110px;height:150px;object-fit:cover;border-radius:12px;z-index:2;${RC.v?'':'display:none'}"></video>
  <div style="position:relative;z-index:1"><p>${ic('lock')} Conexión cifrada (WebRTC)</p>${RC.v&&RC.ok?'':`<div class="av" style="background:${c}">${esc(ini(n))}</div>`}<h3>${esc(n)}</h3><p id="cst">${st}</p></div>
