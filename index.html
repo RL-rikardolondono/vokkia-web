@@ -857,7 +857,9 @@ const normP=x=>normT(x).replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim
 const SUF_G=['oficial','official','colombia','col','co'],SUF_N=SUF_G.concat(['store','tienda','latam','sa','sas','ltda']),SUF_U=SUF_G.concat(['store','tienda']);
 let PIX=null,PLOAD=null;
 function cargarProt(){if(PIX)return Promise.resolve(PIX);if(PLOAD)return PLOAD;
- PLOAD=fetch('prot.json').then(r=>r.json()).then(d=>{const EX=new Map(),GG=new Map(),SW=new Map(),MW=new Map(),UG=new Map(),UN=new Map(),FN=new Map(),FU=new Map();let i=0;const pon=(m,k,v)=>{if(!m.has(k))m.set(k,v)};
+ const PCONV=s=>{const p={},f={};(s.protegidos||[]).forEach(([n,v])=>{(p[v]=p[v]||[]).push(n)});(s.figuras||[]).forEach(([n,v])=>{(f[v]=f[v]||[]).push(n)});const J=o=>{Object.keys(o).forEach(k=>o[k]=o[k].join('\n'));return o};return{p:J(p),f:J(f)}};
+ // Lista ÚNICA compartida con SkyFanz (se actualiza con cada barrido); si no carga, usa la copia local prot.json
+ PLOAD=fetch('https://skyfanz.com/datos/nombres-protegidos.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(PCONV).catch(()=>fetch('prot.json').then(r=>r.json())).then(d=>{const EX=new Map(),GG=new Map(),SW=new Map(),MW=new Map(),UG=new Map(),UN=new Map(),FN=new Map(),FU=new Map();let i=0;const pon=(m,k,v)=>{if(!m.has(k))m.set(k,v)};
   ['propio','global','nacional','gobierno','generico'].forEach(niv=>(d.p[niv]||'').split('\n').forEach(p=>{if(!p)return;const pn=normP(p),pc=compP(p),e={p,niv,i:i++};pon(EX,pn,e);if(pc.length<2)return;
    if(niv==='generico'||niv==='gobierno'){pon(GG,pn,e);pon(UG,pc,e)}else{pon(pn.includes(' ')?MW:SW,pn,e);pon(UN,pc,e)}}));
   Object.entries(d.f).forEach(([fam,t])=>t.split('\n').forEach(p=>{if(p){FN.set(normP(p),p);FU.set(compP(p),p)}}));
