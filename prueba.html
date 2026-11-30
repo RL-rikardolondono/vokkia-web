@@ -377,20 +377,20 @@ const rtCont=x=>{if(typeof x==='string')return {t:'text',text:x};if(x&&x.vk==='p
 function rtArmar(name){const ch=getCh(name),t=tn.getTopic(name);if(!ch)return;const yo=tn.getCurrentUserID(),viejos={};ch.msgs.forEach(m=>viejos[m.id]=m);
  const raw=[];t.messages(m=>raw.push(m));const rep={},rx={},votos={},estado={};
  raw.forEach(m=>{const h=m.head||{};const c=m.content;
-  if(h.replace){const s2=+String(h.replace).replace(':','');if(h.webrtc)estado[s2]=h;else rep[s2]=m;m._skip=1}
+  if(h.replace&&+String(h.replace).replace(':','')!==m.seq){const s2=+String(h.replace).replace(':','');if(h.webrtc)estado[s2]=h;else rep[s2]=m;m._skip=1}
   else if(c&&c.vk==='rx'){(rx[c.s]=rx[c.s]||{})[m.from]=c.e;m._skip=1}
   else if(c&&c.vk==='vote'){(votos[c.s]=votos[c.s]||{})[m.from]=c.i;m._skip=1}});
  const ms=[];let nuevo=null;
  raw.forEach(m=>{if(m._skip)return;const id=name+':'+(m.seq||('p'+m.ts));const o=viejos[id]||{};const mine=m.from===yo||!m.from;
   if(!mine&&m.from&&!CT[m.from]){const u=t.userDesc&&t.userDesc(m.from);CT[m.from]={n:(u&&u.public&&u.public.fn)||'Participante',u:'',c:rtCol(m.from),on:0,i:'',k:1}}
   const h=m.head||{};
-  if(h.webrtc){const st=(estado[m.seq]&&estado[m.seq].webrtc)||h.webrtc;const d=estado[m.seq]&&estado[m.seq]['webrtc-duration'];const vid=!h.aonly;
+  if(h.webrtc){const st=(estado[m.seq]&&estado[m.seq].webrtc)||h.webrtc;const d=(estado[m.seq]&&estado[m.seq]['webrtc-duration'])||h['webrtc-duration'];const vid=!h.aonly;
    const txt={started:mine?'Llamando…':'Llamada entrante',accepted:'Llamada en curso',finished:'Llamada'+(d?' · '+dur(Math.round(d/1000)):''),missed:mine?'Sin respuesta':'Llamada perdida',declined:'Llamada rechazada',disconnected:'Llamada cortada'}[st]||'Llamada';
    ms.push({id,seq:m.seq,f:'me',t:'sys',ic:vid?'video':'phone',text:(vid?'Videollamada · ':'')+txt,ts:+new Date(m.ts||Date.now())});
    if(st==='started'&&!mine)rtEntrante(name,m);return}
-  const r=rep[m.seq];const base=rtCont(r?r.content:m.content);
+  const r=rep[m.seq];const base=rtCont(r?r.content:m.content);const editado=r||(h.replace&&!h.webrtc);
   let s=1;if(mine&&m.seq){s=t.msgReadCount(m.seq)>0?3:t.msgRecvCount(m.seq)>0?2:1}else if(mine)s=0;
-  const x={...o,id,seq:m.seq,f:mine?'me':m.from,...base,ts:+new Date(m.ts||Date.now()),s:mine?s:0};if(r)x.edited=1;
+  const x={...o,id,seq:m.seq,f:mine?'me':m.from,...base,ts:+new Date(m.ts||Date.now()),s:mine?s:0};if(editado)x.edited=1;
   if(h.reply){x.rep=name+':'+String(h.reply).replace(':','')}
   const rr=rx[m.seq];if(rr){x.rc={};Object.keys(rr).forEach(u=>{const e=rr[u];if(!e)return;(x.rc[e]=x.rc[e]||[]).push(u===yo?'me':u)})}else delete x.rc;
   if(x.t==='poll'){const vv=votos[m.seq]||{};Object.keys(vv).forEach(u=>{const k=vv[u];if(x.poll.o[k])x.poll.o[k].v.push(u===yo?'me':u)})}
