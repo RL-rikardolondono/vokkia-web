@@ -543,7 +543,7 @@ const TIMERS={0:'Desactivados',24:'24 horas',168:'7 días',2160:'90 días'};
 /* ---------- marca y tema ---------- */
 function applyBrand(){document.documentElement.style.setProperty('--font',"'Poppins'");
  $('#brand').innerHTML=logo()+`<b>${esc(S.name)}</b>${S.biz?'<span class="tagbiz">Business</span>':''}`;document.title=S.name+' · mensajería';
- const ac=ACC[S.accent||0];const rs=document.documentElement.style;if(S.accent){rs.setProperty('--brand',ac.c);rs.setProperty('--brand2',ac.c2);rs.setProperty('--brandD',ac.c)}else{rs.removeProperty('--brand');rs.removeProperty('--brand2');rs.removeProperty('--brandD')}
+ S.accent=0;const ac=ACC[0];const rs=document.documentElement.style;if(S.accent){rs.setProperty('--brand',ac.c);rs.setProperty('--brand2',ac.c2);rs.setProperty('--brandD',ac.c)}else{rs.removeProperty('--brand');rs.removeProperty('--brand2');rs.removeProperty('--brandD')}
  const t=S.priv.theme;if(t==='auto')document.documentElement.removeAttribute('data-vt');else document.documentElement.setAttribute('data-vt',t)}
 
 /* ---------- lista ---------- */
@@ -679,7 +679,16 @@ function showStatus(list,i=0){const s=list[i];if(!s)return;const E=$('#st');cons
   if(e.clientX>innerWidth/2&&i+1<list.length)showStatus(list,i+1);else if(e.clientX<=innerWidth/2&&i>0)showStatus(list,i-1);else{E.classList.remove('on');renderList()}}}
 
 /* ---------- ventanas ---------- */
-const open=h=>{$('#card').innerHTML=h;$('#ov').classList.add('on')};const close=()=>$('#ov').classList.remove('on');
+/* Ventanas: lo que se abre desde Configuración vuelve a Configuración; el botón atrás del teléfono cierra la ventana en vez de salir de la app */
+let volverA=null;const tituloOv=()=>($('#ov').classList.contains('on')&&$('#card h2')?.textContent||'').trim();
+const open=h=>{const antes=tituloOv(),abierta=$('#ov').classList.contains('on');$('#card').innerHTML=h;const ahora=tituloOv();
+ if(antes==='Configuración'&&ahora&&ahora!=='Configuración')volverA=settings;else if(ahora==='Configuración')volverA=null;
+ if(volverA&&ahora!=='Configuración'){const h2=$('#card h2');if(h2&&!h2.querySelector('[data-volver]')){const b=document.createElement('button');b.className='ib';b.setAttribute('data-volver','');b.setAttribute('aria-label','Volver');b.innerHTML='←';b.style.cssText='font-size:22px;margin-right:6px';h2.prepend(b)}}
+ $('#ov').classList.add('on');if(!abierta)try{history.pushState({vkov:1},'')}catch(e){}};
+const cerrarDel=()=>{volverA=null;$('#ov').classList.remove('on')};
+const close=()=>{if(volverA){const f=volverA;volverA=null;f();return}$('#ov').classList.remove('on')};
+document.addEventListener('click',e=>{if(e.target.closest('[data-volver]')){e.stopPropagation();close()}},true);
+addEventListener('popstate',()=>{if($('#ov').classList.contains('on')){close();if($('#ov').classList.contains('on'))try{history.pushState({vkov:1},'')}catch(e){}}});
 const hd=t=>`<h2>${t}<button class="ib" data-close aria-label="Cerrar">${ic('x')}</button></h2>`;
 const mi=(k,icn,t,red)=>`<button data-mi="${k}" class="${red?'red':''}">${ic(icn)}${t}</button>`;
 function chatMenu(){const ch=getCh(cur);const self=ch.type==='self';
@@ -706,7 +715,7 @@ function info(){const ch=getCh(cur);if(ch.type==='g'){open(hd('Información del 
 function pinPrompt(title,msg,cb,confirm){open(hd(title)+`<div class="cb" style="text-align:center"><p style="margin-top:0;color:var(--soft)">${msg}</p><input class="fld pinin" id="pin1" type="password" inputmode="numeric" maxlength="6" aria-label="Código de 6 dígitos" placeholder="••••••">${confirm?`<input class="fld pinin" id="pin2" type="password" inputmode="numeric" maxlength="6" aria-label="Repetir código" placeholder="Repetir" style="margin-top:10px">`:''}<button class="btn" data-pinok>Aceptar</button></div>`);pinCb={cb,confirm}}
 let pinCb=null;
 
-/* ---------- configuración (WhatsApp + Telegram) ---------- */
+/* ---------- configuración ---------- */
 const SEL=(k,t,d,opts)=>`<div class="srow" data-s="${esc((t+' '+d).toLowerCase())}"><div>${t}<small>${d}</small></div><select class="fld" data-psel="${k}" aria-label="${t}">${opts.map(([v,l])=>`<option value="${v}" ${String(S.priv[k])===String(v)?'selected':''}>${l}</option>`).join('')}</select></div>`;
 const TG=(k,t,d,dis)=>`<div class="srow" data-s="${esc((t+' '+d).toLowerCase())}"><div>${t}<small>${d}</small></div><button class="sw ${S.priv[k]?'on':''}" data-priv="${k}" role="switch" aria-checked="${!!S.priv[k]}" aria-label="${t}" ${dis?'disabled style="opacity:.5"':''}></button></div>`;
 const BT=(k,t,d,l)=>`<div class="srow" data-s="${esc((t+' '+d).toLowerCase())}"><div>${t}<small>${d}</small></div><button class="chip on" data-sbtn="${k}">${l}</button></div>`;
@@ -722,9 +731,9 @@ function settings(){const p=S.priv,st=p.strict;
  ${S.biz?BT('bizpanel','Panel de empresa',esc(S.biz.n)+' · plan '+PLANES.find(x=>x.id===S.biz.plan).n,'Abrir'):BT('bizform','Vokkia Business','Perfil de empresa, respuestas automáticas, citas y canal oficial · desde $49.900/mes','Cambiar')}
  <div class="shead" data-h>Privacidad</div>
  ${BT('checkup','Revisión de privacidad','Revise en un minuto qué tan protegida está su cuenta','Revisar')}
- ${SEL('last','Hora de últ. vez','Quién ve cuándo estuvo conectado',WHO)}${SEL('online','En línea','Quién ve si está en línea',[['igual','Igual que últ. vez'],['nadie','Nadie']])}
+ ${SEL('last','Hora de últ. vez','Quién ve cuándo estuvo conectado',WHO)}${SEL('online','En línea','Quién ve si está en línea',[['igual','Igual que últ. vez'],['contactos','Mis contactos'],['nadie','Nadie']])}
  ${SEL('photo','Foto de perfil','Quién ve su foto',WHO)}${SEL('about','Info','Quién ve su frase de perfil',WHO)}${SEL('status','Estados','Quién ve sus estados',WHO)}
- ${SEL('number','Número de teléfono','Quién ve su número (como Telegram)',WHO)}${SEL('groups','Grupos','Quién puede agregarlo a grupos',WHO)}
+ ${SEL('number','Número de teléfono','Quién ve su número',WHO)}${SEL('groups','Grupos','Quién puede agregarlo a grupos',WHO)}
  ${TG('read','Confirmaciones de lectura','Palomitas azules al leer (si lo apaga, tampoco ve las de otros)')}
  ${TG('fwdAnon','Ocultar mi nombre al reenviar','Sus mensajes reenviados no mostrarán quién los escribió')}
  ${SEL('defTimer','Mensajes temporales por defecto','Para todos los chats nuevos',Object.entries(TIMERS))}
@@ -737,16 +746,16 @@ function settings(){const p=S.priv,st=p.strict;
  ${BT('twostep','Verificación en dos pasos',p.twoStep?'Activada con código de 6 dígitos':'Pida un código si alguien intenta usar su número',p.twoStep?'Quitar':'Activar')}
  ${BT('applock','Bloqueo de la app',p.appPin?'Activado: pide código al abrir':'Pedir un código para abrir Vokkia',p.appPin?'Quitar':'Activar')}
  ${TG('secNotif','Avisos de seguridad','Avisarle si cambia el código de seguridad de un contacto')}
- <div class="srow" data-s="sesiones dispositivos"><div>Dispositivos conectados<small>Este navegador · activo ahora</small></div><button class="chip" data-sbtn="logoutall">Cerrar otras sesiones</button></div>
+ <div class="srow" data-s="sesiones dispositivos vincular"><div>Dispositivos conectados<small>Este dispositivo · activo ahora</small></div><button class="chip on" data-sbtn="vincular">Vincular</button></div><div class="srow" data-s="sesiones cerrar"><div>Cerrar otras sesiones<small>Salir de Vokkia en los demás dispositivos</small></div><button class="chip" data-sbtn="logoutall">Cerrar</button></div>
  <div class="shead" data-h>Chats</div>
  ${SEL('theme','Tema','Claro, oscuro o según el sistema',[['auto','Del sistema'],['light','Claro'],['dark','Oscuro']])}
- ${BT('folders','Carpetas de chats','Organice sus chats como en Telegram','Editar')}
- ${BT('wallp','Fondo de chat',WPS[S.wp].n,'Cambiar')}${BT('accent','Color de la app',ACC[S.accent].n,'Cambiar')}
+ ${BT('folders','Carpetas de chats','Organice sus chats por carpetas','Editar')}
+ ${BT('wallp','Fondo de chat',WPS[S.wp].n,'Cambiar')}
  ${TG('autoDl','Descarga automática','Descargar fotos al recibirlas (Wi-Fi y datos)')}
  <div class="shead" data-h>Notificaciones</div>
  ${TG('notif','Notificaciones de mensajes','Avisos en el celular')}${TG('sound','Sonidos','Al enviar y recibir')}
  <div class="shead" data-h>Ayuda</div>
- <div class="srow" data-s="ayuda soporte contacto"><div>${esc(S.name)} by SkyNet Genesis<small>contacto@skynetgenesis.com · WhatsApp 304 437 5758</small></div></div>
+ <div class="srow" data-s="ayuda soporte contacto"><div>${esc(S.name)} by SkyNet Genesis<small>Soporte: soporte@vokkia.com</small></div></div>
  ${BT('reset','Reiniciar la demostración','Borra los datos de prueba de este navegador','Reiniciar')}
  </div></div>`)}
 function checkup(){const p=S.priv;const items=[
@@ -792,11 +801,11 @@ const fmtC=n=>n.toLocaleString('es-CO');
 function renderCoins(){$('#bCoins').innerHTML=coinI+fmtC(S.coins)}
 function earn(a,t){S.coins+=a;S.ledger.unshift({t,a,ts:Date.now()});save();renderCoins()}
 function spend(a,t){if(S.coins<a){toast('Le faltan '+fmtC(a-S.coins)+' SkyCoins. Gánelas o cómprelas en la pestaña SkyNet');return false}S.coins-=a;S.ledger.unshift({t,a:-a,ts:Date.now()});save();renderCoins();return true}
-const SHOP=[{id:'plus',ico:'⭐',n:'Vokkia Plus',d:'Videos hasta 100 MB y documentos hasta 2 GB, igual que WhatsApp (gratis: 50 MB y 1 GB)',p:2000},{id:'flt',ico:'📸',n:'Filtros Pro',d:'Cine, Vivo, Retro, Frío, Cálido y Noche para sus fotos',p:300},
+const SHOP=[{id:'plus',ico:'⭐',n:'Vokkia Plus',d:'Videos hasta 100 MB y documentos hasta 2 GB (gratis: 50 MB y 1 GB)',p:2000},{id:'flt',ico:'📸',n:'Filtros Pro',d:'Cine, Vivo, Retro, Frío, Cálido y Noche para sus fotos',p:300},
  {id:'stk',ico:'🐱',n:'Stickers animados',d:'12 stickers que se mueven',p:200},
  {id:'fx',ico:'🎉',n:'Efectos al enviar',d:'Confeti, corazones y fuegos artificiales en pantalla',p:200},
  {id:'wp',ico:'🖼️',n:'Fondos de chat',d:'6 fondos exclusivos para sus conversaciones',p:150},
- {id:'acc',ico:'🎨',n:'Colores de la app',d:'Azul, morado, naranja y rosa',p:250},
+ 
  {id:'buzz',ico:'📳',n:'Zumbido',d:'Haga temblar la pantalla de un amigo',p:100},
  {id:'vfx',ico:'🤖',n:'Efectos de voz',d:'Robot, ardilla y cueva en sus audios',p:300},
  {id:'short',ico:'💎',n:'Usuario corto',d:'Un @usuario de 4 letras o menos',p:1000}];
@@ -1010,7 +1019,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
   if(k==='logoutall')toast('Otras sesiones cerradas');
   if(k==='folders'){fsel=new Set();folderMenu()}
   if(k==='bizform'){cargarProt();bizForm()}if(k==='bizpanel'){bizTab='perfil';bizPanel()}
-  if(k==='wallp')wpMenu();if(k==='accent')accMenu();
+  if(k==='wallp')wpMenu();if(k==='vincular')vincularDisp();
   if(k==='reset'){try{tn&&tn.disconnect();tn=null}catch(x){}try{localStorage.removeItem('vokkia3')}catch(x){}S=seed();cur=null;close();applyBrand();renderAll();login()}}
  else if(d.unblock){getCh(d.unblock).blocked=0;save();close();renderAll();toast('Contacto desbloqueado')}
  else if(d.fix!==undefined){const it=window._fixes[+d.fix];if(it[2]){Object.assign(S.priv,it[2]);save();checkup()}else{close();t.dataset.sbtn=it[3];settings();document.querySelector(`[data-sbtn="${it[3]}"]`)?.click()}}
@@ -1056,7 +1065,7 @@ $('#ov').addEventListener('click',e=>{if(e.target.id==='ov'&&S.logged)close()});
  document.addEventListener('contextmenu',e=>{if(e.target.matches('img[alt="Foto"],video'))e.preventDefault()},true)})();
 $('#vfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)confEnvio(f,'video')});
 $('#dfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)confEnvio(f,'doc')});
-/* Video en vivo (como el mensaje de video de WhatsApp): grabar hasta 45 s con la cámara y enviar */
+/* Video en vivo: grabar hasta 45 s con la cámara y enviar */
 let VN=null;
 function vnLimpiar(){if(!VN)return;clearInterval(VN.iv);clearTimeout(VN.to);try{VN.mr&&VN.mr.state!=='inactive'&&VN.mr.stop()}catch(e){}VN.ss&&VN.ss.getTracks().forEach(t=>t.stop());VN=null}
 function vnPintar(){const v=VN,g=v.estado==='grabando',l=v.estado==='listo';
@@ -1095,6 +1104,12 @@ document.addEventListener('click',async e=>{const a=e.target.closest('a[data-doc
  catch(x){if(w)w.location.href=href;else window.open(href,'_blank')}},true);
 /* Fotos y videos vencidos (el servidor los guarda 30 días) */
 document.addEventListener('error',e=>{const t=e.target;if(!(t&&(t.matches?.('img[alt="Foto"]')||t.tagName==='VIDEO'))||t.dataset.vencido||!/\/v0\/file\//.test(t.currentSrc||t.src||''))return;t.dataset.vencido=1;const d=document.createElement('div');d.className='sys';d.style.margin='0';d.textContent=(t.tagName==='VIDEO'?'🎥 Video':'📷 Foto')+' no disponible: Vokkia guarda los archivos 30 días';t.replaceWith(d)},true);
+/* Vincular otro dispositivo (teléfono, tableta o PC) */
+function vincularDisp(){const ph=(S.me&&S.me.ph)||'';open(hd('Vincular un dispositivo')+`<div class="cb"><p style="margin:0 0 10px">Use Vokkia en su teléfono, tableta y computador al mismo tiempo:</p>
+<ol style="margin:0 0 12px;padding-left:20px;line-height:1.7"><li>En el otro dispositivo abra <b>vokkia.com</b></li><li>Toque <b>Entrar</b> y escriba su número${ph?' <b>'+esc(ph)+'</b>':''}</li><li>Escriba su contraseña de Vokkia</li></ol>
+<p style="margin:0 0 14px;color:var(--soft);font-size:14px">Sus chats, llamadas y archivos aparecen en todos sus dispositivos.</p>
+<button class="btn" data-copylink>Copiar enlace vokkia.com</button></div>`)}
+document.addEventListener('click',e=>{if(!e.target.closest('[data-copylink]'))return;e.stopPropagation();navigator.clipboard?.writeText('https://vokkia.com').then(()=>toast('Enlace copiado'),()=>toast('vokkia.com'))},true);
 /* Confirmación antes de enviar un video o documento */
 let envPend=null;function confEnvio(f,tipo){envPend={f,tipo};const ch=getCh(cur);const u=tipo==='video'?URL.createObjectURL(f):'';envPend.u=u;
  open(hd(tipo==='video'?'¿Enviar este video?':'¿Enviar este documento?')+`<div class="cb" style="text-align:center">${tipo==='video'?`<video src="${u}" controls playsinline style="width:100%;max-height:300px;border-radius:10px;background:#000"></video>`:`<div style="font-size:52px">📄</div>`}<p style="margin:10px 0 4px;word-break:break-word"><b>${esc(f.name||'archivo')}</b></p><p style="margin:0 0 6px;color:var(--soft);font-size:14px">${pesoTxt(f.size)} · para ${esc(ch?cname(ch):'')}</p><div style="display:flex;gap:10px;margin-top:14px"><button class="btn" data-envno style="flex:1;background:#8696a0">Cancelar</button><button class="btn" data-envsi style="flex:1">${ic('send')}Enviar</button></div></div>`)}
