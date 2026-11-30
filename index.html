@@ -926,7 +926,7 @@ $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f||!cur)r
 $('#stfile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1080/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);stImg=c.toDataURL('image/jpeg',.75);const sp=$('#sp');if(sp){sp.style.backgroundImage=`url(${stImg})`;if(!$('#stt').value)sp.textContent='';$('#stnophoto').style.display=''}};img.onerror=()=>toast('No se pudo abrir esa imagen');img.src=r.result};r.readAsDataURL(f);e.target.value=''});
 $('#bSearch').innerHTML=ic('search');$('#bSet').innerHTML=ic('gear');
 applyBrand();renderAll();if(!S.logged)login();else if(S.priv.appPin)appLockScreen();
-if(S.logged&&S.rt)rtReanudar();
+if(S.logged&&S.rt)rtReanudar();else if(S.logged&&rtHay()&&S.me.ph){S.logged=false;save();login(2,S.me.ph);toast('Vokkia ya tiene servidor real: entre o cree su clave')}
 }
 </script>
 </body>
