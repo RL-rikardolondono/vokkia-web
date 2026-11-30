@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vokkia · mensajería</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2750%27 fill=%27%2300A884%27/%3E%3Cpath d=%27M57 25c-14.5 0-26 10-26 23.5 0 6.5 3 12.3 7.8 16.4L36.5 77l11.7-6c2.8.8 5.8 1.2 8.8 1.2 14.5 0 26-10.3 26-23.7S71.5 25 57 25z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
 <meta name="theme-color" content="#00A884">
 <meta name="description" content="Vokkia: mensajes, notas de voz, llamadas y videollamadas. Lo mejor de las apps de mensajería en una sola. By SkyNet Genesis.">
@@ -260,7 +261,7 @@ select.fld{padding:10px 12px}
  <aside class="side">
   <div class="top">
    <div class="brand" id="brand"></div>
-   <button class="coinpill" id="bCoins" aria-label="Mis SkyCoins"></button><button class="ib" id="bSearch" title="Buscar" aria-label="Buscar"></button>
+   <button class="coinpill" id="bInst" style="display:none;background:#00A884;color:#fff" aria-label="Instalar Vokkia">⬇ Instalar</button><button class="coinpill" id="bCoins" aria-label="Mis SkyCoins"></button><button class="ib" id="bSearch" title="Buscar" aria-label="Buscar"></button>
    <button class="ib" id="bSet" title="Configuración" aria-label="Configuración"></button>
   </div>
   <div class="tabs" id="tabs"></div>
@@ -1005,6 +1006,14 @@ $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f||!cur)r
 
 $('#stfile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1080/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);stImg=c.toDataURL('image/jpeg',.75);const sp=$('#sp');if(sp){sp.style.backgroundImage=`url(${stImg})`;if(!$('#stt').value)sp.textContent='';$('#stnophoto').style.display=''}};img.onerror=()=>toast('No se pudo abrir esa imagen');img.src=r.result};r.readAsDataURL(f);e.target.value=''});
 $('#bSearch').innerHTML=ic('search');$('#bSet').innerHTML=ic('gear');
+
+/* ---------- instalar como app ---------- */
+let instEv=null;const yaInst=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone||window.self!==window.top;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(!yaInst())$('#bInst').style.display=''});
+window.addEventListener('appinstalled',()=>{$('#bInst').style.display='none';toast('¡Vokkia quedó instalada! Ábrala desde el ícono')});
+if(!yaInst()&&location.protocol==='https:'){$('#bInst').style.display='';try{navigator.serviceWorker&&navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+$('#bInst').addEventListener('click',async()=>{if(instEv){instEv.prompt();const r=await instEv.userChoice;instEv=null;if(r.outcome==='accepted')$('#bInst').style.display='none';return}
+ const ios=/iphone|ipad/i.test(navigator.userAgent);open(hd('Instalar Vokkia')+`<div class="cb"><p style="margin-top:0">Así queda Vokkia como una app, con su ícono, sin buscarla en Google:</p>${ios?'<p>1. Toque <b>Compartir</b> (el cuadro con la flecha).<br>2. Toque <b>Agregar a inicio</b>.</p>':'<p>1. Toque el menú <b>⋮</b> del navegador (arriba a la derecha).<br>2. Toque <b>Instalar aplicación</b> o <b>Agregar a pantalla de inicio</b>.</p>'}<p style="color:var(--soft);font-size:13px">Use Chrome y escriba la dirección arriba, en la barra de direcciones: <b>vokkia.com</b></p></div>`)});
 applyBrand();renderAll();if(!S.logged)login();else if(S.priv.appPin)appLockScreen();
 if(S.logged&&S.rt)rtReanudar();else if(S.logged&&rtHay()&&S.me.ph){S.logged=false;save();login(2,S.me.ph);toast('Vokkia ya tiene servidor real: entre o cree su clave')}
 }
