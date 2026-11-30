@@ -431,11 +431,11 @@ const rtPub=async(name,cont,head)=>{if(!tn.isConnected())await rtConectar();cons
 const rtSeqDe=(ch,id)=>{const m=ch.msgs.find(x=>x.id===id);return m&&m.seq};
 let rtVisto={};
 const rtURL=ref=>{if(!/^\/?v0\//.test(ref))return ref;let u=tn.authorizeURL(ref.startsWith('/')?ref:'/'+ref);return u.startsWith('/')?'https://'+RTH+u:u};
-const pesoTxt=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+const pesoTxt=n=>n>=1073741824?(n/1073741824).toFixed(1)+' GB':n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 async function rtPOST(f){const fd=new FormData();fd.append('file',f,f.name||'archivo');const r=await fetch(rtURL('/v0/file/u/'),{method:'POST',body:fd});let j={};try{j=await r.json()}catch(e){}const c=j.ctrl||{};if(c.code>=300||!c.params||!c.params.url)throw new Error(c.text||('error '+r.status));return c.params.url}
 async function rtComprimir(f,prog){const v=document.createElement('video');v.src=URL.createObjectURL(f);v.playsInline=true;v.preload='auto';
  await new Promise((ok,ko)=>{v.onloadedmetadata=ok;v.onerror=()=>ko(new Error('No se pudo leer el video'))});
- const durS=v.duration||1;const objetivo=30*1048576*8*0.9;let vbps=Math.max(300000,Math.min(2500000,Math.floor(objetivo/durS)-64000));
+ const durS=v.duration||1;const objetivo=(S.owned.plus?98:48)*1048576*8*0.9;let vbps=Math.max(300000,Math.min(2500000,Math.floor(objetivo/durS)-64000));
  if(!v.captureStream&&!v.mozCaptureStream)throw new Error('Este teléfono no puede comprimir videos. Envíe uno más corto');
  const vs=(v.captureStream||v.mozCaptureStream).call(v);const ac=new (window.AudioContext||window.webkitAudioContext)();let tracks=[...vs.getVideoTracks()];
  try{const src=ac.createMediaElementSource(v);const dst=ac.createMediaStreamDestination();src.connect(dst);tracks=tracks.concat(dst.stream.getAudioTracks())}catch(e){}
@@ -451,9 +451,9 @@ async function rtSubir(f,tipo){const ch=getCh(cur);if(!ch||!ch.rt)return;const c
  (rtPend[cid]=rtPend[cid]||[]).push(p);ch.msgs.push(p);if(cur===cid)renderMain();
  let ult=0;const marca=n=>{p.pend=n;if(Date.now()-ult>600&&cur===cid){ult=Date.now();keepScroll(renderMain)}};
  const quitar=()=>{rtPend[cid]=(rtPend[cid]||[]).filter(x=>x!==p);const c2=getCh(cid);if(c2)c2.msgs=c2.msgs.filter(x=>x!==p);try{URL.revokeObjectURL(p.src)}catch(e){}};
- try{const umbral=+(localStorage.getItem('vkUmbral')||30*1048576);
-  if(tipo==='video'&&f.size>umbral){f=await rtComprimir(f,n=>marca(Math.round(n*.8)));if(f.size>32*1048576)throw new Error('El video es muy largo. Envíe uno más corto')}
-  if(f.size>32*1048576)throw new Error('El archivo pesa '+pesoTxt(f.size)+'. Máximo 32 MB');
+ try{const pl=!!S.owned.plus,MB=1048576,lv=(pl?100:50)*MB,ld=(pl?2048:1024)*MB,umbral=+(localStorage.getItem('vkUmbral')||lv-2*MB),mas=pl?'':' Con Vokkia Plus envía el doble';
+  if(tipo==='video'&&f.size>umbral){f=await rtComprimir(f,n=>marca(Math.round(n*.8)));if(f.size>lv)throw new Error('El video es muy largo. Envíe uno más corto.'+mas)}
+  const lim=tipo==='video'?lv:ld;if(f.size>lim)throw new Error('El archivo pesa '+pesoTxt(f.size)+'. Máximo '+(lim>=1024*MB?lim/1024/MB+' GB':lim/MB+' MB')+'.'+mas);
   if(!tn.isConnected())await rtConectar();marca(Math.max(p.pend,85));
   const ref=await rtPOST(f);marca(98);
   let data={mime:f.type||'application/octet-stream',ref,name:f.name,size:f.size};
@@ -781,7 +781,7 @@ const fmtC=n=>n.toLocaleString('es-CO');
 function renderCoins(){$('#bCoins').innerHTML=coinI+fmtC(S.coins)}
 function earn(a,t){S.coins+=a;S.ledger.unshift({t,a,ts:Date.now()});save();renderCoins()}
 function spend(a,t){if(S.coins<a){toast('Le faltan '+fmtC(a-S.coins)+' SkyCoins. Gánelas o cómprelas en la pestaña SkyNet');return false}S.coins-=a;S.ledger.unshift({t,a:-a,ts:Date.now()});save();renderCoins();return true}
-const SHOP=[{id:'flt',ico:'📸',n:'Filtros Pro',d:'Cine, Vivo, Retro, Frío, Cálido y Noche para sus fotos',p:300},
+const SHOP=[{id:'plus',ico:'⭐',n:'Vokkia Plus',d:'Videos hasta 100 MB y documentos hasta 2 GB, igual que WhatsApp (gratis: 50 MB y 1 GB)',p:2000},{id:'flt',ico:'📸',n:'Filtros Pro',d:'Cine, Vivo, Retro, Frío, Cálido y Noche para sus fotos',p:300},
  {id:'stk',ico:'🐱',n:'Stickers animados',d:'12 stickers que se mueven',p:200},
  {id:'fx',ico:'🎉',n:'Efectos al enviar',d:'Confeti, corazones y fuegos artificiales en pantalla',p:200},
  {id:'wp',ico:'🖼️',n:'Fondos de chat',d:'6 fondos exclusivos para sus conversaciones',p:150},
