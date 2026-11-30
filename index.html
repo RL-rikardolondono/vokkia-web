@@ -363,7 +363,7 @@ async function rtEntrar(ph,pw,nombre){const c=await rtConectar();
  S.rt={uid:c.getCurrentUserID(),tok:c.getAuthToken()};save();await rtIniciar()}
 async function rtReanudar(){if(!S.rt||!S.rt.tok||!rtHay())return;try{const c=await rtConectar();c.setAuthToken(S.rt.tok);await c.loginToken(S.rt.tok.token);S.rt.tok=c.getAuthToken();save();await rtIniciar()}catch(e){rtEst('');if(e&&(e.code===401||/401/.test(e.message||''))){S.rt=null;S.logged=false;save();login();toast('Su sesión venció. Entre de nuevo con su clave')}else{toast('Sin conexión con el servidor. Reintentando…');setTimeout(rtReanudar,15000)}}}
 async function rtIniciar(){const me=tn.getMeTopic();me.onSubsUpdated=()=>rtSync();me.onContactUpdate=()=>rtSync();
- if(!me.isSubscribed())await me.subscribe(me.startMetaQuery().withLaterSub().withDesc().build());rtSync()}
+ if(!me.isSubscribed())await me.subscribe(me.startMetaQuery().withLaterSub().withDesc().build());rtSync();setTimeout(rtPush,1500)}
 function rtSync(){const me=tn.getMeTopic();const vistos=[];
  me.contacts(c=>{const name=c.topic||c.name;if(!name||!/^(usr|grp)/.test(name))return;vistos.push(name);const g=name.startsWith('grp');
   if(!g)CT[name]={n:(c.public&&c.public.fn)||'Contacto',u:'',c:rtCol(name),on:c.online?1:0,i:'',k:1};
@@ -465,7 +465,16 @@ async function rtSubir(f,tipo){const ch=getCh(cur);if(!ch||!ch.rt)return;const c
  catch(e){quitar();rtArmar(cid);toast(e.message&&!/fetch|network/i.test(e.message)?e.message:'No se pudo enviar. Revise su conexión')}}
 function rtAviso(ch,m){try{if(!('Notification' in window)||Notification.permission!=='granted')return;if(ch.muted)return;if(!document.hidden&&cur===ch.id)return;
  const n=new Notification(cname(ch),{body:m.t==='img'?'📷 Foto':m.t==='voice'?'🎤 Nota de voz':m.t==='call'?'📞 Llamada':(m.text||'').slice(0,120),tag:ch.id,icon:'favicon.png'});n.onclick=()=>{window.focus();cur=ch.id;renderAll();n.close()}}catch(e){}}
-function rtPedirAvisos(){try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
+function rtPedirAvisos(){try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(p=>{if(p==='granted')rtPush()});else rtPush()}catch(e){}}
+/* Avisos con la app cerrada (Firebase Cloud Messaging) */
+const FB={apiKey:"AIzaSyDRvwjt2kEpizMur5UApCYsRKx53eQIbRs",authDomain:"vokkia.firebaseapp.com",projectId:"vokkia",storageBucket:"vokkia.firebasestorage.app",messagingSenderId:"780118996931",appId:"1:780118996931:web:ef6b9112367ec7d5ea6f76"};
+const FB_VAPID='BDgdxir0FGS0QVkiyEefRLM7xjrBZEs4T5H5NxZfVO2ma01QCGVUGXbL4bbLoWICHtsrK63VowRfGMno72zD3qg';
+const cargarJS=u=>new Promise((ok,no)=>{if(document.querySelector('script[src="'+u+'"]'))return ok();const sc=document.createElement('script');sc.src=u;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
+let pushTok='';
+async function rtPush(){try{if(!tn||!('serviceWorker' in navigator)||!('Notification' in window)||Notification.permission!=='granted'||location.protocol!=='https:')return;
+ await cargarJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');await cargarJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
+ if(!firebase.apps.length)firebase.initializeApp(FB);const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+ const t=await firebase.messaging().getToken({vapidKey:FB_VAPID,serviceWorkerRegistration:reg});if(t&&t!==pushTok){pushTok=t;tn.setDeviceToken(t)}}catch(e){console.warn('avisos',e)}}
 async function rtVoz(){const ss=await navigator.mediaDevices.getUserMedia({audio:true});const op=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?{mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:12000}:{audioBitsPerSecond:12000};const mr=new MediaRecorder(ss,op);const ch=[];mr.ondataavailable=e=>e.data.size&&ch.push(e.data);mr.start();return {mr,ss,ch}}
 const rtFin=r=>new Promise(ok=>{if(!r||!r.mr||r.mr.state==='inactive')return ok(null);r.mr.onstop=()=>{r.ss.getTracks().forEach(t=>t.stop());const b=new Blob(r.ch,{type:r.mr.mimeType||'audio/webm'});const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)};r.mr.stop()});
 /* llamadas 1 a 1 */
@@ -1099,7 +1108,7 @@ $('#bSearch').innerHTML=ic('search');$('#bSet').innerHTML=ic('gear');
 let instEv=null;const yaInst=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone||window.self!==window.top;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(!yaInst())$('#bInst').style.display=''});
 window.addEventListener('appinstalled',()=>{$('#bInst').style.display='none';toast('¡Vokkia quedó instalada! Ábrala desde el ícono')});
-if(!yaInst()&&location.protocol==='https:'){$('#bInst').style.display='';try{navigator.serviceWorker&&navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+if(location.protocol==='https:'){try{navigator.serviceWorker&&navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}if(!yaInst())$('#bInst').style.display=''}
 $('#bInst').addEventListener('click',async()=>{if(instEv){instEv.prompt();const r=await instEv.userChoice;instEv=null;if(r.outcome==='accepted')$('#bInst').style.display='none';return}
  const ios=/iphone|ipad/i.test(navigator.userAgent);open(hd('Instalar Vokkia')+`<div class="cb"><p style="margin-top:0">Así queda Vokkia como una app, con su ícono, sin buscarla en Google:</p>${ios?'<p>1. Toque <b>Compartir</b> (el cuadro con la flecha).<br>2. Toque <b>Agregar a inicio</b>.</p>':'<p>1. Toque el menú <b>⋮</b> del navegador (arriba a la derecha).<br>2. Toque <b>Instalar aplicación</b> o <b>Agregar a pantalla de inicio</b>.</p>'}<p style="color:var(--soft);font-size:13px">Use Chrome y escriba la dirección arriba, en la barra de direcciones: <b>vokkia.com</b></p></div>`)});
 applyBrand();renderAll();if(!S.logged)login();else if(S.priv.appPin)appLockScreen();
