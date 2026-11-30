@@ -337,7 +337,7 @@ const seed=()=>({biz:null,me:{n:'Yo',info:'Disponible',u:'',ph:''},name:'Vokkia'
  status:[],
  mine:[],
  calls:[]});
-const hx=s=>{let h=2166136261>>>0,g=5381;for(const c of s){h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;g=((g<<5)+g+c.charCodeAt(0))>>>0}return h.toString(36)+g.toString(36)};const OKPH=['9kfta5wyp1dr','dg8hqh2qcn7t','cm9onk2qcn7u'];const phOk=p=>OKPH.includes(hx(String(p||'').replace(/\D/g,'').slice(-10)));
+const hx=s=>{let h=2166136261>>>0,g=5381;for(const c of s){h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;g=((g<<5)+g+c.charCodeAt(0))>>>0}return h.toString(36)+g.toString(36)};const OKPH=['9kfta5wyp1dr','dg8hqh2qcn7t','cm9onk2qcn7u','1qgmn9i1rzz8jk','yeg92l1m8p3yp'];const phOk=p=>OKPH.includes(hx(String(p||'').replace(/\D/g,'').slice(-10)));
 let S;try{S=JSON.parse(localStorage.getItem('vokkia3'))}catch(e){}
 if(S&&S.chats&&S.v===3){const F=['a','d','v','c','l','x'];S.chats=S.chats.filter(c=>!['a','g1','v','d','g2','x'].includes(c.id)&&!(c.who&&F.includes(c.who))).map(c=>c.mem?{...c,mem:c.mem.filter(m=>!F.includes(m))}:c);S.status=[];S.calls=(S.calls||[]).filter(c=>!F.includes(c.w));S.v=4;try{localStorage.setItem('vokkia3',JSON.stringify(S))}catch(e){}}
 if(!S||!S.chats||S.v!==4)S=seed();
@@ -1143,7 +1143,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-11-30-v22';
+const VK_VER='2026-11-30-v23';
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
