@@ -754,6 +754,7 @@ function settings(){const p=S.priv,st=p.strict;
  ${TG('autoDl','Descarga automática','Descargar fotos al recibirlas (Wi-Fi y datos)')}
  <div class="shead" data-h>Notificaciones</div>
  ${TG('notif','Notificaciones de mensajes','Avisos en el celular')}${TG('sound','Sonidos','Al enviar y recibir')}
+ ${BT('probaviso','Probar avisos','Muestra un aviso de prueba en este dispositivo','Probar')}
  <div class="shead" data-h>Ayuda</div>
  <div class="srow" data-s="ayuda soporte contacto"><div>${esc(S.name)} by SkyNet Genesis<small>Soporte: soporte@vokkia.com</small></div></div>
  ${BT('reset','Reiniciar la demostración','Borra los datos de prueba de este navegador','Reiniciar')}
@@ -1021,7 +1022,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
   if(k==='logoutall')toast('Otras sesiones cerradas');
   if(k==='folders'){fsel=new Set();folderMenu()}
   if(k==='bizform'){cargarProt();bizForm()}if(k==='bizpanel'){bizTab='perfil';bizPanel()}
-  if(k==='wallp')wpMenu();if(k==='vincular')vincularDisp();
+  if(k==='wallp')wpMenu();if(k==='vincular')vincularDisp();if(k==='probaviso')probarAviso();
   if(k==='reset'){try{tn&&tn.disconnect();tn=null}catch(x){}try{localStorage.removeItem('vokkia3')}catch(x){}S=seed();cur=null;close();applyBrand();renderAll();login()}}
  else if(d.unblock){getCh(d.unblock).blocked=0;save();close();renderAll();toast('Contacto desbloqueado')}
  else if(d.fix!==undefined){const it=window._fixes[+d.fix];if(it[2]){Object.assign(S.priv,it[2]);save();checkup()}else{close();t.dataset.sbtn=it[3];settings();document.querySelector(`[data-sbtn="${it[3]}"]`)?.click()}}
@@ -1107,6 +1108,12 @@ document.addEventListener('click',async e=>{const a=e.target.closest('a[data-doc
 /* Fotos y videos vencidos (el servidor los guarda 30 días) */
 document.addEventListener('error',e=>{const t=e.target;if(!(t&&(t.matches?.('img[alt="Foto"]')||t.tagName==='VIDEO'))||t.dataset.vencido||!/\/v0\/file\//.test(t.currentSrc||t.src||''))return;t.dataset.vencido=1;const d=document.createElement('div');d.className='sys';d.style.margin='0';d.textContent=(t.tagName==='VIDEO'?'🎥 Video':'📷 Foto')+' no disponible: Vokkia guarda los archivos 30 días';t.replaceWith(d)},true);
 /* Vincular otro dispositivo (teléfono, tableta o PC) */
+async function probarAviso(){let r=[];try{if(!('Notification' in window)){alert('Este navegador no permite avisos');return}
+ if(Notification.permission!=='granted'){const q=await Notification.requestPermission();if(q!=='granted'){alert('Avisos: '+q+'. Actívelos en Información de la app → Notificaciones');return}}
+ r.push('Permiso: sí');await rtPush();r.push('Registro: '+(pushTok?pushTok.slice(0,8):'NO'));
+ const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();r.push('Canal: '+(sub?'sí':'NO'));
+ await reg.showNotification('Vokkia',{body:'Aviso de prueba local ✅',icon:'icon-192.png',badge:'icon-192.png',tag:'prueba'});r.push('Aviso local: enviado');
+}catch(e){r.push('Error: '+(e&&e.message||e))}alert(r.join('\n'))}
 function vincularDisp(){const ph=(S.me&&S.me.ph)||'';open(hd('Vincular un dispositivo')+`<div class="cb"><p style="margin:0 0 10px">Use Vokkia en su teléfono, tableta y computador al mismo tiempo:</p>
 <ol style="margin:0 0 12px;padding-left:20px;line-height:1.7"><li>En el otro dispositivo abra <b>vokkia.com</b></li><li>Toque <b>Entrar</b> y escriba su número${ph?' <b>'+esc(ph)+'</b>':''}</li><li>Escriba su contraseña de Vokkia</li></ol>
 <p style="margin:0 0 14px;color:var(--soft);font-size:14px">Sus chats, llamadas y archivos aparecen en todos sus dispositivos.</p>
@@ -1122,7 +1129,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-11-30-v20';
+const VK_VER='2026-11-30-v21';
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
