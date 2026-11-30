@@ -246,6 +246,12 @@ select.fld{padding:10px 12px}
 .etabs button{padding:6px 12px;border-radius:14px;font-weight:700;font-size:13px;color:var(--soft)}.etabs button.on{background:var(--panel);color:var(--brandD)}
 .tr{display:block;font-size:13px;color:var(--soft);border-top:1px dashed var(--line);margin-top:4px;padding-top:4px}
 .tab svg.i{display:none}@media(max-width:430px){.tab{font-size:13px;padding:10px 2px}}
+.bizt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.bizt button{padding:7px 12px;border-radius:16px;background:var(--panel2);font-weight:700;font-size:13px;color:var(--soft)}.bizt button.on{background:var(--brand);color:#fff}
+.plan{border:2px solid var(--line);border-radius:14px;padding:12px;margin-top:8px;display:block;width:100%;text-align:left}
+.plan.on{border-color:var(--brand);background:light-dark(#F0FDF4,#0F2A20)}.plan b{font-size:16px}.plan small{display:block;color:var(--soft)}
+.stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat div{background:var(--panel2);border-radius:12px;padding:12px}.stat b{font-size:24px;display:block;color:var(--brandD)}
+.tagbiz{font-size:11px;font-weight:800;background:var(--panel2);color:var(--soft);padding:1px 6px;border-radius:6px;margin-left:4px;vertical-align:2px}
 </style>
 </head>
 <body>
@@ -316,7 +322,7 @@ const CT={a:{n:'Andrea Torres',u:'andreat',c:'#E27396',on:1,i:'Disponible',k:1},
  re:{n:'Clínica Reina Elizabeth IPS',u:'reinaelizabeth',c:'#0B4F8A',on:1,i:'Cuenta de empresa verificada · Santa Marta',k:1,biz:1},an:{n:'Colegio Anglocolombiano',u:'anglocolombiano',c:'#1F5FAD',on:0,i:'Canal oficial del colegio',k:1,biz:1},po:{n:'POLIANDES',u:'poliandes',c:'#C98A00',on:0,i:'Canal oficial · Educación técnica laboral',k:1,biz:1},
  x:{n:'+57 311 555 0199',u:'',c:'#9AA5AD',on:0,i:'',k:0}};
 const M=(f,text,ago,extra={})=>({id:uid(),f,t:'text',text,ts:now-ago,s:3,...extra});
-const seed=()=>({me:{n:'Yo',info:'Disponible',u:'',ph:''},name:'Vokkia',logged:false,v:3,coins:1000,ledger:[{t:'Bienvenida a Vokkia',a:1000,ts:now}],owned:{},wp:0,accent:0,lastWeekly:0,profBonus:0,stEarn:{d:'',n:0},
+const seed=()=>({biz:null,me:{n:'Yo',info:'Disponible',u:'',ph:''},name:'Vokkia',logged:false,v:3,coins:1000,ledger:[{t:'Bienvenida a Vokkia',a:1000,ts:now}],owned:{},wp:0,accent:0,lastWeekly:0,profBonus:0,stEarn:{d:'',n:0},
  priv:{last:'todos',online:'igual',photo:'todos',about:'contactos',status:'contactos',groups:'contactos',number:'contactos',read:1,fwdAnon:0,strict:0,unknownCalls:0,linkPrev:1,unknownMedia:1,secNotif:1,notif:1,sound:1,autoDl:1,defTimer:0,theme:'auto',twoStep:'',appPin:'',chatPin:''},
  folders:[{id:'todos',n:'Todos'},{id:'noleidos',n:'No leídos'},{id:'grupos',n:'Grupos'},{id:'personales',n:'Personales'},{id:'empresas',n:'Empresas'}],
  chats:[
@@ -360,7 +366,7 @@ const TIMERS={0:'Desactivados',24:'24 horas',168:'7 días',2160:'90 días'};
 
 /* ---------- marca y tema ---------- */
 function applyBrand(){document.documentElement.style.setProperty('--font',"'Poppins'");
- $('#brand').innerHTML=logo()+`<b>${esc(S.name)}</b>`;document.title=S.name+' · mensajería';
+ $('#brand').innerHTML=logo()+`<b>${esc(S.name)}</b>${S.biz?'<span class="tagbiz">Business</span>':''}`;document.title=S.name+' · mensajería';
  const ac=ACC[S.accent||0];const rs=document.documentElement.style;if(S.accent){rs.setProperty('--brand',ac.c);rs.setProperty('--brand2',ac.c2);rs.setProperty('--brandD',ac.c)}else{rs.removeProperty('--brand');rs.removeProperty('--brand2');rs.removeProperty('--brandD')}
  const t=S.priv.theme;if(t==='auto')document.documentElement.removeAttribute('data-vt');else document.documentElement.setAttribute('data-vt',t)}
 
@@ -534,6 +540,8 @@ function settings(){const p=S.priv,st=p.strict;
  <div class="srow" data-s="nombre perfil info"><div style="display:flex;gap:12px;align-items:center">${av(S.me.n,'#54656F')}<div style="flex:1"><input class="fld" id="myn" value="${esc(S.me.n)}" maxlength="25" aria-label="Su nombre"><input class="fld" id="myi" value="${esc(S.me.info)}" maxlength="60" style="margin-top:6px" aria-label="Su info"></div></div></div>
  <div class="srow" data-s="nombre de usuario @ usuario"><div>Nombre de usuario<small>Para que lo encuentren sin dar su número</small></div><input class="fld" id="myu" value="${esc(S.me.u)}" maxlength="20" placeholder="@usuario" style="width:150px"></div>
  ${BT('savecta','Guardar cuenta','Nombre, info y usuario','Guardar')}
+ <div class="shead" data-h>Cuenta de empresa</div>
+ ${S.biz?BT('bizpanel','Panel de empresa',esc(S.biz.n)+' · plan '+PLANES.find(x=>x.id===S.biz.plan).n,'Abrir'):BT('bizform','Vokkia Business','Perfil de empresa, respuestas automáticas, citas y canal oficial · desde $49.900/mes','Cambiar')}
  <div class="shead" data-h>Privacidad</div>
  ${BT('checkup','Revisión de privacidad','Revise en un minuto qué tan protegida está su cuenta','Revisar')}
  ${SEL('last','Hora de últ. vez','Quién ve cuándo estuvo conectado',WHO)}${SEL('online','En línea','Quién ve si está en línea',[['igual','Igual que últ. vez'],['nadie','Nadie']])}
@@ -653,6 +661,63 @@ const QRR={'Confirmar cita':['✅ ¡Cita confirmada! Mañana 10:00 a. m., Calle 
  'Reprogramar':['Con gusto. Estos son los horarios disponibles:',['Lunes 9:00 a. m.','Martes 3:00 p. m.','Miércoles 11:00 a. m.']],
  'Hablar con un asesor':['Un asesor de la Clínica Reina Elizabeth le escribirá en breve. 💙',null]};
 
+/* ---------- Nombres protegidos (misma lista de SkyFanz: marcas, gobierno, genéricos, propios y figuras públicas) ---------- */
+const normT=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const normP=x=>normT(x).replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim(),compP=x=>normP(x).replace(/ /g,'');
+const SUF_G=['oficial','official','colombia','col','co'],SUF_N=SUF_G.concat(['store','tienda','latam','sa','sas','ltda']),SUF_U=SUF_G.concat(['store','tienda']);
+let PIX=null,PLOAD=null;
+function cargarProt(){if(PIX)return Promise.resolve(PIX);if(PLOAD)return PLOAD;
+ PLOAD=fetch('prot.json').then(r=>r.json()).then(d=>{const EX=new Map(),GG=new Map(),SW=new Map(),MW=new Map(),UG=new Map(),UN=new Map(),FN=new Map(),FU=new Map();let i=0;const pon=(m,k,v)=>{if(!m.has(k))m.set(k,v)};
+  ['propio','global','nacional','gobierno','generico'].forEach(niv=>(d.p[niv]||'').split('\n').forEach(p=>{if(!p)return;const pn=normP(p),pc=compP(p),e={p,niv,i:i++};pon(EX,pn,e);if(pc.length<2)return;
+   if(niv==='generico'||niv==='gobierno'){pon(GG,pn,e);pon(UG,pc,e)}else{pon(pn.includes(' ')?MW:SW,pn,e);pon(UN,pc,e)}}));
+  Object.entries(d.f).forEach(([fam,t])=>t.split('\n').forEach(p=>{if(p){FN.set(normP(p),p);FU.set(compP(p),p)}}));
+  return PIX={GG,SW,MW,UG,UN,FN,FU,total:i,fam:FN.size}}).catch(()=>null);return PLOAD}
+function nombreProtegido(nombre,usuario){const I=PIX;if(!I)return null;
+ const n0=normP(nombre),u=compP(usuario||''),w=n0?n0.split(' '):[];
+ if(n0){const f=I.FN.get(n0)||I.FN.get(n0.replace(/ (oficial|official|real|tv|music|musica)$/,''));if(f)return {p:f,niv:'famoso'}}
+ const uf=u.replace(/(oficial|official|real|tv)$/,'');if(uf.length>2&&I.FU.get(uf))return {p:I.FU.get(uf),niv:'famoso'};
+ let m=null;const ver=e=>{if(e&&(!m||e.i<m.i))m=e};
+ if(n0){ver(I.GG.get(n0));ver(I.SW.get(n0));
+  if(w.length>1&&SUF_G.includes(w[w.length-1]))ver(I.GG.get(w.slice(0,-1).join(' ')));
+  if(w.length>1&&SUF_N.includes(w[1]))ver(I.SW.get(w[0]));
+  for(let a=0;a<w.length;a++)for(let b=a+2;b<=w.length;b++)ver(I.MW.get(w.slice(a,b).join(' ')))}
+ if(u){ver(I.UG.get(u));ver(I.UN.get(u));SUF_G.forEach(x=>{if(u.endsWith(x))ver(I.UG.get(u.slice(0,-x.length)))});SUF_U.forEach(x=>{if(u.endsWith(x))ver(I.UN.get(u.slice(0,-x.length)))})}
+ return m?{p:m.p,niv:m.niv}:null}
+const NIVTXT={propio:'un nombre reservado de SkyNet Genesis y sus empresas',global:'una marca registrada internacional',nacional:'una marca registrada nacional',gobierno:'una entidad de gobierno',generico:'un nombre premium (palabra general)',famoso:'una figura pública'};
+function avisoProt(r,paraEmpresa){open(hd('🛡 Nombre protegido')+`<div class="cb"><p style="margin-top:0">«<b>${esc(r.p)}</b>» es ${NIVTXT[r.niv]}. Para evitar suplantaciones, en ${esc(S.name)} solo lo puede usar su titular.</p>${r.niv==='propio'?'<p>Este nombre está reservado y no se puede solicitar.</p>':`<p>${r.niv==='famoso'?'Si usted es esta persona, solicite la verificación con su documento de identidad y una red social oficial.':r.niv==='gobierno'?'Si es funcionario autorizado, solicite la cuenta con el NIT de la entidad y el acto de nombramiento.':'Si usted representa esta marca o empresa, solicite la verificación con el NIT, el certificado de Cámara de Comercio y el registro de la marca.'}</p><button class="btn" data-solver="${esc(r.p)}">Solicitar verificación</button>`}<button class="btn gh" data-close>Usar otro nombre</button></div>`)}
+
+/* ---------- Vokkia Business ---------- */
+const PLANES=[{id:'bas',n:'Básico',p:49900,d:'1 asesor · respuestas automáticas · citas y recordatorios',as:1},{id:'pro',n:'Profesional',p:99900,d:'5 asesores · canal oficial con sello · estadísticas',as:5},{id:'emp',n:'Empresa',p:199900,d:'Asesores ilimitados · varias sedes · envíos masivos de avisos',as:999}];
+const CATS=['Salud','Educación','Comercio','Restaurante','Servicios profesionales','Belleza','Transporte','Gobierno','Iglesia o fundación','Otro'];
+const pesos=n=>'$'+n.toLocaleString('es-CO');
+let bizTab='perfil',bizPlan='pro';
+function bizForm(){open(hd('Cambiar a cuenta de empresa')+`<div class="cb"><p style="margin-top:0;color:var(--soft)">Vokkia Business: atienda a sus clientes con perfil de empresa, respuestas automáticas, citas y canal oficial. <b>Mensajes ilimitados</b>, sin cobro por mensaje.</p>
+ <label for="bn">Nombre comercial</label><input class="fld" id="bn" maxlength="60" placeholder="Ej.: Panadería La Esquina">
+ <label for="bu">Usuario de la empresa (@)</label><input class="fld" id="bu" maxlength="30" placeholder="@panaderialaesquina">
+ <label for="bnit">NIT</label><input class="fld" id="bnit" maxlength="15" inputmode="numeric" placeholder="900123456-7">
+ <label for="bc">Categoría</label><select class="fld" id="bc">${CATS.map(c=>`<option>${c}</option>`).join('')}</select>
+ <label for="bci">Ciudad</label><input class="fld" id="bci" maxlength="40" placeholder="Santa Marta">
+ <label>Plan mensual</label>${PLANES.map(pl=>`<button class="plan ${bizPlan===pl.id?'on':''}" data-bplan="${pl.id}"><b>${pl.n} · ${pesos(pl.p)}/mes</b><small>${pl.d}</small></button>`).join('')}
+ <p id="bmsg" style="font-size:13px;color:var(--soft)">Revisamos el nombre contra ${PIX?PIX.total.toLocaleString('es-CO')+' nombres protegidos y '+PIX.fam.toLocaleString('es-CO')+' figuras públicas':'la lista de nombres protegidos'}.</p>
+ <button class="btn" data-bcrear>Crear cuenta de empresa</button></div>`)}
+function bizPanel(){const B=S.biz;const pl=PLANES.find(x=>x.id===B.plan);const T=[['perfil','Perfil'],['auto','Respuestas automáticas'],['catalogo','Catálogo'],['stats','Estadísticas'],['plan','Plan y pago']];
+ const chatsBiz=S.chats.filter(c=>c.type!=='self').length,msgs=S.chats.reduce((a,c)=>a+c.msgs.length,0);
+ let body='';
+ if(bizTab==='perfil')body=`<div class="srow"><div><b style="font-size:18px">${esc(B.n)}</b>${B.ok?VB:'<span class="tagbiz">Verificación en revisión</span>'}<small>@${esc(B.u)} · ${esc(B.cat)} · ${esc(B.ci)} · NIT ${esc(B.nit)}</small></div></div>
+  <label for="bh">Horario de atención</label><input class="fld" id="bh" value="${esc(B.h||'Lunes a sábado, 7:00 a. m. a 6:00 p. m.')}">
+  <label for="bd">Dirección</label><input class="fld" id="bd" value="${esc(B.dir||'')}" placeholder="Calle, número, ciudad">
+  <label for="bdesc">Descripción</label><input class="fld" id="bdesc" value="${esc(B.desc||'')}" maxlength="140" placeholder="Qué ofrece su empresa">
+  <button class="btn" data-bsave="perfil">Guardar perfil</button>`;
+ if(bizTab==='auto')body=`<label for="bw" style="margin-top:0">Mensaje de bienvenida</label><input class="fld" id="bw" value="${esc(B.wel||'¡Hola! Gracias por escribirnos. ¿En qué podemos ayudarle?')}">
+  <label for="bo">Mensaje fuera de horario</label><input class="fld" id="bo" value="${esc(B.off||'Estamos fuera de horario. Le responderemos apenas abramos.')}">
+  <label for="bq">Botones rápidos (uno por línea)</label><textarea class="fld" id="bq" rows="4">${esc((B.qr||['Pedir una cita','Ver precios','Hablar con un asesor']).join('\n'))}</textarea>
+  <button class="btn" data-bsave="auto">Guardar respuestas</button><p style="font-size:13px;color:var(--soft)">Así lo verán sus clientes al escribirle: el saludo y los botones aparecen solos.</p>`;
+ if(bizTab==='catalogo')body=`${(B.cat2||[]).map((it,i)=>`<div class="srow"><div><b>${esc(it.n)}</b><small>${pesos(it.p)}</small></div><button class="ib" data-bdel="${i}" aria-label="Quitar" style="color:#EA0038">${ic('trash')}</button></div>`).join('')||'<p style="color:var(--soft);margin-top:0">Aún no hay productos o servicios.</p>'}
+  <label for="bin">Producto o servicio</label><input class="fld" id="bin" maxlength="50" placeholder="Ej.: Consulta de medicina general"><label for="bip">Precio (pesos)</label><input class="fld" id="bip" inputmode="numeric" placeholder="50000"><button class="btn" data-badd>Agregar al catálogo</button>`;
+ if(bizTab==='stats')body=`<div class="stat"><div><b>${chatsBiz}</b>Conversaciones</div><div><b>${msgs}</b>Mensajes</div><div><b>${Math.max(1,Math.round(msgs/6))} min</b>Tiempo de respuesta</div><div><b>${pl.as>100?'∞':pl.as}</b>Asesores del plan</div></div><p style="font-size:13px;color:var(--soft)">Datos de prueba: en la versión publicada se calculan con sus conversaciones reales.</p>`;
+ if(bizTab==='plan')body=PLANES.map(x=>`<button class="plan ${B.plan===x.id?'on':''}" data-bchplan="${x.id}"><b>${x.n} · ${pesos(x.p)}/mes</b><small>${x.d}</small></button>`).join('')+`<p style="font-size:13px;color:var(--soft)">Pago mensual con Bold. Del día 1 al 5 se avisa; si no se paga, la cuenta vuelve a ser personal hasta ponerse al día.</p><button class="btn" data-bpay>Pagar ${pesos(pl.p)} con Bold</button><button class="btn gh" data-bquit>Volver a cuenta personal</button>`;
+ open(hd('Panel de empresa')+`<div class="cb"><div class="bizt">${T.map(([k,l])=>`<button class="${bizTab===k?'on':''}" data-btab="${k}">${l}</button>`).join('')}</div>${body}</div>`)}
+
 /* ---------- eventos ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],[data-chmenu],[data-gopin]');if(!t||t.disabled)return;const d=t.dataset;const ch=cur&&getCh(cur);
  if(d.tab){tab=d.tab;showArch=false;renderList()}
@@ -730,6 +795,22 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if('unwatch' in d){ch.watch=null;save();renderMain()}
  else if(d.qr){const m=ch.msgs.find(x=>x.id===d.qm);if(m)m.used=1;const r=QRR[d.qr];const mm={id:uid(),f:'me',t:'text',text:d.qr,ts:Date.now(),s:1,qr:1};push(ch,mm);renderAll();
   setTimeout(()=>{mm.s=3;push(ch,{id:uid(),f:ch.who,t:'text',text:r?r[0]:'✅ Listo, su nueva cita quedó para el '+d.qr+' ¡Le esperamos!',ts:Date.now(),s:0,...(r&&r[1]?{btns:r[1]}:{})});if(cur===ch.id)renderAll()},1300)}
+ else if(d.bplan){bizPlan=d.bplan;document.querySelectorAll('[data-bplan]').forEach(b=>b.classList.toggle('on',b.dataset.bplan===bizPlan))}
+ else if('bcrear' in d){const n=$('#bn').value.trim(),u=$('#bu').value.trim().replace(/^@/,''),nit=$('#bnit').value.trim();
+  if(n.length<3){toast('Escriba el nombre comercial');return}if(!/^[a-z0-9._]{3,30}$/i.test(u)){toast('El usuario debe tener de 3 a 30 letras o números, sin espacios');return}if(!/^\d{6,10}(-?\d)?$/.test(nit)){toast('Escriba un NIT válido');return}
+  const datos={n,u,nit,cat:$('#bc').value,ci:$('#bci').value.trim()||'Colombia'};
+  $('#bmsg').textContent='Revisando el nombre…';
+  cargarProt().then(I=>{if(!I){toast('No se pudo cargar la lista de nombres protegidos. Intente de nuevo');return}const r=nombreProtegido(datos.n,datos.u);if(r){avisoProt(r,1);return}
+   S.biz={...datos,plan:bizPlan,ok:0,since:Date.now()};save();bizTab='perfil';bizPanel();renderAll();toast('Cuenta de empresa creada · verificación en revisión')})}
+ else if(d.solver){toast('Solicitud enviada. Le pediremos los documentos por correo para verificar «'+d.solver+'»');close()}
+ else if(d.btab){bizTab=d.btab;bizPanel()}
+ else if(d.bsave==='perfil'){Object.assign(S.biz,{h:$('#bh').value.trim(),dir:$('#bd').value.trim(),desc:$('#bdesc').value.trim()});save();toast('Perfil guardado')}
+ else if(d.bsave==='auto'){Object.assign(S.biz,{wel:$('#bw').value.trim(),off:$('#bo').value.trim(),qr:$('#bq').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,6)});save();toast('Respuestas automáticas guardadas')}
+ else if('badd' in d){const n=$('#bin').value.trim(),pr=+$('#bip').value.replace(/\D/g,'');if(!n||!pr){toast('Escriba el nombre y el precio');return}(S.biz.cat2=S.biz.cat2||[]).push({n,p:pr});save();bizPanel()}
+ else if(d.bdel!==undefined){S.biz.cat2.splice(+d.bdel,1);save();bizPanel()}
+ else if(d.bchplan){S.biz.plan=d.bchplan;save();bizPanel();toast('Plan cambiado')}
+ else if('bpay' in d){toast('El pago con Bold se activa al publicar la app. Por ahora la cuenta queda en prueba')}
+ else if('bquit' in d){S.biz=null;save();close();renderAll();toast('Volvió a cuenta personal')}
  else if(t.id==='bSearch'){tab='chats';renderList();$('#q').focus()}
  else if(t.id==='bSet')settings();
  else if(t.id==='fab'){if(tab==='estados')myStatus();else newChat()}
@@ -738,13 +819,14 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
   if(d.priv==='strict'){if(S.priv.strict)Object.assign(S.priv,{last:'contactos',photo:'contactos',about:'contactos',groups:'contactos',number:'nadie',unknownCalls:1,linkPrev:0,unknownMedia:0});save();settings();toast(S.priv.strict?'Ajustes estrictos activados':'Ajustes estrictos desactivados');renderAll();return}
   t.classList.toggle('on');t.setAttribute('aria-checked',!!S.priv[d.priv]);save();renderList()}
  else if(d.sbtn){const k=d.sbtn;
-  if(k==='savecta'){const nu=$('#myu').value.trim().replace(/^@/,'');if(nu&&nu.length<=4&&!S.owned.short){toast('Los usuarios de 4 letras o menos se desbloquean en la tienda SkyCoins');return}S.me.n=$('#myn').value.trim()||'Yo';S.me.info=$('#myi').value.trim();S.me.u=$('#myu').value.trim().replace(/^@/,'');save();toast('Cuenta guardada');renderAll()}
+  if(k==='savecta'){const nu=$('#myu').value.trim().replace(/^@/,'');if(nu){if(!PIX){toast('Revisando el usuario…');cargarProt().then(()=>t.click());return}const pr=nombreProtegido('',nu);if(pr){avisoProt(pr);return}}if(nu&&nu.length<=4&&!S.owned.short){toast('Los usuarios de 4 letras o menos se desbloquean en la tienda SkyCoins');return}S.me.n=$('#myn').value.trim()||'Yo';S.me.info=$('#myi').value.trim();S.me.u=$('#myu').value.trim().replace(/^@/,'');save();toast('Cuenta guardada');renderAll()}
   if(k==='checkup')checkup();
   if(k==='blocked'){const b=S.chats.filter(c=>c.blocked);open(hd('Contactos bloqueados')+`<div class="cb">${b.length?b.map(c=>`<div class="srow"><div>${esc(cname(c))}</div><button class="chip on" data-unblock="${c.id}">Desbloquear</button></div>`).join(''):'<p style="color:var(--soft)">No ha bloqueado a nadie.</p>'}</div>`)}
   if(k==='twostep'){if(S.priv.twoStep){S.priv.twoStep='';save();settings();toast('Verificación en dos pasos desactivada')}else pinPrompt('Verificación en dos pasos','Cree un código de 6 dígitos. Se lo pediremos si alguien intenta registrar su número en otro celular.',p=>{S.priv.twoStep=p;save();settings();toast('Verificación en dos pasos activada')},1)}
   if(k==='applock'){if(S.priv.appPin){S.priv.appPin='';save();settings();toast('Bloqueo de la app quitado')}else pinPrompt('Bloqueo de la app','Cree un código de 6 dígitos. Se pedirá cada vez que abra Vokkia.',p=>{S.priv.appPin=p;save();settings();toast('Bloqueo de la app activado')},1)}
   if(k==='logoutall')toast('Otras sesiones cerradas');
   if(k==='folders'){fsel=new Set();folderMenu()}
+  if(k==='bizform'){cargarProt();bizForm()}if(k==='bizpanel'){bizTab='perfil';bizPanel()}
   if(k==='wallp')wpMenu();if(k==='accent')accMenu();
   if(k==='reset'){try{localStorage.removeItem('vokkia3')}catch(x){}S=seed();cur=null;close();applyBrand();renderAll();login()}}
  else if(d.unblock){getCh(d.unblock).blocked=0;save();close();renderAll();toast('Contacto desbloqueado')}
@@ -763,7 +845,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if('l1' in d)login(1,$('#card').dataset.ph);
  else if('l2' in d){const p=$('#ph').value.replace(/\D/g,'');if(p.length<10){toast('Escriba un número de 10 dígitos');return}login(2,p)}
  else if('l3' in d){if($('#code').value!=='123456'){toast('Código incorrecto. En la prueba es 123456');return}login(3,$('#card').dataset.ph)}
- else if('l4' in d){const n=$('#ln').value.trim();if(!n){toast('Escriba su nombre');return}S.me.n=n;S.me.u=$('#lu').value.trim().replace(/^@/,'');S.me.ph=$('#card').dataset.ph;S.logged=true;save();close();renderAll();toast('¡Bienvenido a '+S.name+'!')}
+ else if('l4' in d){const n=$('#ln').value.trim();if(!n){toast('Escriba su nombre');return}const lu=$('#lu').value.trim().replace(/^@/,'');if(lu){if(!PIX){toast('Revisando el usuario…');cargarProt().then(()=>t.click());return}const pr=nombreProtegido('',lu);if(pr){toast('«@'+lu+'» es un nombre protegido ('+NIVTXT[pr.niv]+'). Escoja otro usuario');return}}S.me.n=n;S.me.u=$('#lu').value.trim().replace(/^@/,'');S.me.ph=$('#card').dataset.ph;S.logged=true;save();close();renderAll();toast('¡Bienvenido a '+S.name+'!')}
 });
 document.addEventListener('change',e=>{const k=e.target.dataset.psel;if(!k)return;if(S.priv.strict&&['last','photo','about','groups','number'].includes(k)&&e.target.value==='todos'){toast('Desactive los ajustes estrictos para cambiar esto');e.target.value=S.priv[k];return}
  S.priv[k]=k==='defTimer'?+e.target.value:e.target.value;save();if(k==='theme')applyBrand();renderAll();toast('Guardado')});
