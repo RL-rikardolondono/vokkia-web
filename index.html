@@ -318,12 +318,12 @@ const RX=['❤️','👍','😂','😮','😢','🙏'];
 
 /* ---------- Datos de ejemplo ---------- */
 const now=Date.now(),H=3600e3,D=24*H;
-const CT={a:{n:'Andrea Torres',u:'andreat',c:'#E27396',on:1,i:'Disponible',k:1},d:{n:'Diego Martínez',u:'diegom',c:'#5B8DEF',on:0,i:'En el trabajo',k:1},v:{n:'Valentina Ríos',u:'valerios',c:'#F2A541',on:1,i:'¡Hola! Estoy usando Vokkia',k:1},
- c:{n:'Carlos Ruiz',u:'carlosr',c:'#8E7CC3',on:0,i:'Solo urgencias',k:1},l:{n:'Laura Gómez',u:'laurag',c:'#3FB6A8',on:1,i:'Viajando ✈️',k:1},s:{n:'Soporte Vokkia',u:'soporte',c:'#00A884',on:1,i:'Te ayudamos 24/7',k:1},
+const CT={a:{n:'Andrea Torres',u:'andreat',c:'#E27396',on:1,i:'Disponible',k:0},d:{n:'Diego Martínez',u:'diegom',c:'#5B8DEF',on:0,i:'En el trabajo',k:0},v:{n:'Valentina Ríos',u:'valerios',c:'#F2A541',on:1,i:'¡Hola! Estoy usando Vokkia',k:0},
+ c:{n:'Carlos Ruiz',u:'carlosr',c:'#8E7CC3',on:0,i:'Solo urgencias',k:0},l:{n:'Laura Gómez',u:'laurag',c:'#3FB6A8',on:1,i:'Viajando ✈️',k:0},s:{n:'Soporte Vokkia',u:'soporte',c:'#00A884',on:1,i:'Te ayudamos 24/7',k:1},
  re:{n:'Clínica Reina Elizabeth IPS',u:'reinaelizabeth',c:'#0B4F8A',on:1,i:'Cuenta de empresa verificada · Santa Marta',k:1,biz:1},an:{n:'Colegio Anglocolombiano',u:'anglocolombiano',c:'#1F5FAD',on:0,i:'Canal oficial del colegio',k:1,biz:1},po:{n:'POLIANDES',u:'poliandes',c:'#C98A00',on:0,i:'Canal oficial · Educación técnica laboral',k:1,biz:1},
  x:{n:'+57 311 555 0199',u:'',c:'#9AA5AD',on:0,i:'',k:0}};
 const M=(f,text,ago,extra={})=>({id:uid(),f,t:'text',text,ts:now-ago,s:3,...extra});
-const seed=()=>({biz:null,me:{n:'Yo',info:'Disponible',u:'',ph:''},name:'Vokkia',logged:false,v:3,coins:1000,ledger:[{t:'Bienvenida a Vokkia',a:1000,ts:now}],owned:{},wp:0,accent:0,lastWeekly:0,profBonus:0,stEarn:{d:'',n:0},
+const seed=()=>({biz:null,me:{n:'Yo',info:'Disponible',u:'',ph:''},name:'Vokkia',logged:false,v:4,coins:1000,ledger:[{t:'Bienvenida a Vokkia',a:1000,ts:now}],owned:{},wp:0,accent:0,lastWeekly:0,profBonus:0,stEarn:{d:'',n:0},
  priv:{last:'todos',online:'igual',photo:'todos',about:'contactos',status:'contactos',groups:'contactos',number:'contactos',read:1,fwdAnon:0,strict:0,unknownCalls:0,linkPrev:1,unknownMedia:1,secNotif:1,notif:1,sound:1,autoDl:1,defTimer:0,theme:'auto',twoStep:'',appPin:'',chatPin:''},
  folders:[{id:'todos',n:'Todos'},{id:'noleidos',n:'No leídos'},{id:'grupos',n:'Grupos'},{id:'personales',n:'Personales'},{id:'empresas',n:'Empresas'}],
  chats:[
@@ -331,18 +331,13 @@ const seed=()=>({biz:null,me:{n:'Yo',info:'Disponible',u:'',ph:''},name:'Vokkia'
   {id:'re',type:'c',who:'re',unread:1,msgs:[M('re','Hola 👋 Le recordamos su cita de *medicina general* mañana a las 10:00 a. m. en la Calle 22 No. 18-18, Santa Marta. ¿Nos confirma su asistencia?',20*60e3,{s:0,btns:['Confirmar cita','Reprogramar','Hablar con un asesor']})]},
   {id:'an',type:'ch',who:'an',unread:2,subs:1240,msgs:[M('an','📢 *Matrículas abiertas 2027.* Preescolar, primaria y bachillerato por ciclos. Escríbanos para agendar su visita.',D+3*H,{s:0,rc:{'❤️':['a','v'],'👍':['d']}}),M('an','Mañana no hay clases por jornada pedagógica. ¡Feliz fin de semana! 🌞',2*H,{s:0})]},
   {id:'po',type:'ch',who:'po',unread:1,subs:3870,msgs:[M('po','🎓 *Becas 500:* 500 cupos con beca para técnicos laborales. Inscríbase en poliandes.com',5*H,{s:0,rc:{'🔥':['c','l','a']}})]},
-  {id:'a',type:'c',who:'a',pin:1,unread:2,msgs:[M('a','¡Hola! ¿Cómo vas con el proyecto?',3*H),M('me','Muy bien, ya casi terminamos la *primera versión* 💪',2.9*H),M('a','¡Qué bueno! Mándame fotos cuando puedas',.4*H,{s:0}),M('a','¿Nos vemos mañana a las 3?',.38*H,{s:0})]},
-  {id:'g1',type:'g',name:'Equipo de trabajo',c:'#0E8F6E',mem:['d','v','c'],admin:true,unread:5,msgs:[M('d','Buenos días equipo ☀️',5*H),M('v','Ya subí el informe a la carpeta',4.5*H,{rc:{'👍':['d','c']}}),M('me','Gracias Valentina, lo reviso ahora',4.4*H),{...M('c','',1.3*H,{s:0}),t:'poll',poll:{q:'¿Hora de la reunión del viernes?',o:[{t:'9:00 a. m.',v:['d']},{t:'10:00 a. m.',v:['v','c']},{t:'2:00 p. m.',v:[]}]}},M('c','Reunión a las 10 en la sala 2',1.2*H,{s:0}),M('d','👍',1.1*H,{s:0}),M('v','Llevo el café ☕',1*H,{s:0}),M('d','Listo',.8*H,{s:0})]},
-  {id:'v',type:'c',who:'v',unread:0,msgs:[M('v','¿Viste el partido anoche? ⚽',D+2*H),M('me','¡Sí! Qué golazo el del final',D+H,{rc:{'😂':['v']}}),M('v','Increíble 😂',D)]},
-  {id:'d',type:'c',who:'d',unread:0,msgs:[M('me','Diego, ¿me envías la cotización?',2*D),M('d','Claro, te la paso en la tarde',2*D-H),{...M('d','',2*D-50*60e3),t:'voice',dur:14}]},
-  {id:'g2',type:'g',name:'Familia',c:'#D9822B',mem:['l','a'],unread:0,muted:1,msgs:[M('l','¡Feliz domingo a todos! 🌞',3*D),M('a','Igualmente ❤️',3*D-H),M('me','Un abrazo para todos 🙌',3*D-2*H)]},
-  {id:'x',type:'c',who:'x',unread:1,archived:1,msgs:[M('x','Hola, ganaste un premio, entra a este enlace para reclamarlo',6*H,{s:0})]},
   {id:'s',type:'c',who:'s',unread:1,msgs:[M('s','¡Bienvenido a Vokkia! 💚 Escribe aquí si necesitas ayuda. Esta es una versión de prueba: tus mensajes se guardan solo en este navegador.',10*60e3,{s:0})]}],
- status:[{w:'a',t:'¡Hoy es un gran día! 🌞',bg:'#00A884',ts:now-2*H,seen:0},{w:'l',t:'Llegando a Cartagena ✈️',bg:'#5B8DEF',ts:now-5*H,seen:0},{w:'v',t:'Café y buena música ☕🎶',bg:'#8E7CC3',ts:now-9*H,seen:1}],
+ status:[],
  mine:[],
- calls:[{w:'a',v:0,dir:'in',ok:1,ts:now-6*H,dur:252},{w:'d',v:1,dir:'out',ok:1,ts:now-D-3*H,dur:640},{w:'c',v:0,dir:'in',ok:0,ts:now-2*D,dur:0},{w:'l',v:1,dir:'in',ok:1,ts:now-3*D,dur:95}]});
+ calls:[]});
 let S;try{S=JSON.parse(localStorage.getItem('vokkia3'))}catch(e){}
-if(!S||!S.chats||S.v!==3)S=seed();
+if(S&&S.chats&&S.v===3){const F=['a','d','v','c','l','x'];S.chats=S.chats.filter(c=>!['a','g1','v','d','g2','x'].includes(c.id)&&!(c.who&&F.includes(c.who))).map(c=>c.mem?{...c,mem:c.mem.filter(m=>!F.includes(m))}:c);S.status=[];S.calls=(S.calls||[]).filter(c=>!F.includes(c.w));S.v=4;try{localStorage.setItem('vokkia3',JSON.stringify(S))}catch(e){}}
+if(!S||!S.chats||S.v!==4)S=seed();
 const save=()=>{try{localStorage.setItem('vokkia3',JSON.stringify(S))}catch(e){}};
 let emoTab='e',tab='chats',flt='todos',q='',cur=null,replyTo=null,editId=null,selMsg=null,emoOpen=false,typing={},rec=null,playing=null,showArch=false,unlocked={},appOpen=false;
 
