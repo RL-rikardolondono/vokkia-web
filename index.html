@@ -424,7 +424,7 @@ async function claveGuardar(code,pw,ph){await smsVerificar(code);const {lg}=awai
  try{await e2eReclave(pw,ph)}catch(e){console.warn('e2e reclave',e)}}
 
 /* Para sesiones abiertas antes del cifrado: pide la clave una vez */
-function e2ePedir(){if(E2E.ok||S.e2eNo>Date.now()||!S.rt)return;if($('#ov').classList.contains('on'))return;open(hd('Cifrado de punta a punta')+`<div class="cb"><p style="margin-top:0">Desde ahora sus chats van cifrados: ni siquiera Vokkia puede leerlos. Para activarlo en este dispositivo escriba su clave de Vokkia (la misma con la que entra).</p><div style="position:relative"><input class="fld" id="e2epw" type="password" placeholder="Su clave" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="padding-right:52px"><button type="button" data-ojo="e2epw" aria-label="Ver la clave" title="Ver la clave" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:22px;background:none;border:0;padding:8px">👁</button></div><button class="btn" data-e2eok>Activar</button><p style="font-size:11px;color:var(--soft);text-align:center;margin:6px 0 0">Versión ${VK_VER.slice(-3)}</p><button class="btn gh" data-ccini>¿No recuerda su clave? Cámbiela con un SMS</button><button class="btn gh" data-e2eno>Más tarde</button></div>`)}
+function e2ePedir(forzar){if(E2E.ok||!S.rt)return;if(!forzar&&(S.e2eNo>Date.now()||$('#ov').classList.contains('on')))return;open(hd('Cifrado de punta a punta')+`<div class="cb"><p style="margin-top:0">Desde ahora sus chats van cifrados: ni siquiera Vokkia puede leerlos. Para activarlo en este dispositivo escriba su clave de Vokkia (la misma con la que entra).</p><div style="position:relative"><input class="fld" id="e2epw" type="password" placeholder="Su clave" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="padding-right:52px"><button type="button" data-ojo="e2epw" aria-label="Ver la clave" title="Ver la clave" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:22px;background:none;border:0;padding:8px">👁</button></div><button class="btn" data-e2eok>Activar</button><p style="font-size:11px;color:var(--soft);text-align:center;margin:6px 0 0">Versión ${VK_VER.slice(-3)}</p><button class="btn gh" data-ccini>¿No recuerda su clave? Cámbiela con un SMS</button><button class="btn gh" data-e2eno>Más tarde</button></div>`)}
 async function e2eLogin(){try{const me=tn.getMeTopic();try{await me.getMeta(me.startMetaQuery().withTags().build())}catch(e){}const tg=(typeof me.tags==='function'?me.tags():me._tags)||[];const b=tg.find(x=>/^basic:/.test(x));if(b)return b.slice(6)}catch(e){}return null}
 async function e2eActivarCon(pw0){const ph0=String(S.me.ph||'').replace(/\D/g,'').slice(-10);const lg=await e2eLogin();const lph=lg&&/^v\d{10}$/.test(lg)?lg.slice(1):'';const ph=lph||ph0;const phs=[...new Set([ph,ph0])].filter(Boolean);const cand=[...new Set([pw0,pw0.trim()])].filter(Boolean);
  /* 1) Si la cuenta ya tiene llave guardada, la clave correcta la abre: no hace falta entrar otra vez */
@@ -1449,7 +1449,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if(d.ccok){const ph=d.ccok,c=($('#cccode').value||'').replace(/\D/g,''),p1=$('#ccpw1').value,p2=$('#ccpw2').value;if(c.length!==6){toast('Escriba los 6 números del SMS');return}if(p1.length<6){toast('La clave nueva debe tener mínimo 6 caracteres');return}if(p1!==p2){toast('Las dos claves no son iguales');return}
   t.disabled=true;t.textContent='Guardando…';claveGuardar(c,p1,ph).then(()=>{close();toast(E2E.ok?'Clave cambiada. Cifrado activo en este dispositivo':'Clave cambiada');renderAll()}).catch(e=>{t.disabled=false;t.textContent='Guardar clave nueva';toast(e&&e.code&&/auth\//.test(e.code)?smsErr(e):'No se pudo cambiar la clave. Intente de nuevo')})}
  else if('e2eno' in d){S.e2eNo=Date.now()+86400000;save();close()}
- else if('e2eact' in d){S.e2eNo=0;close();e2ePedir()}
+ else if('e2eact' in d){S.e2eNo=0;e2ePedir(true)}
  else if('tnewg' in d){close();gsel=new Set();newGroup()}
  else if('tjoin' in d){close();unirseVentana()}
  else if('tset' in d){close();settings('')}
@@ -1570,7 +1570,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-02-v59';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-02-v60';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
