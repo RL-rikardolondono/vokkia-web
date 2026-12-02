@@ -542,6 +542,8 @@ function rtArmar(name){const ch=getCh(name),t=tn.getTopic(name);if(!ch)return;co
   if(!mine&&m.seq&&!viejos[id]&&rtVisto[name]&&m.seq>rtVisto[name])nuevo=x;
   ms.push(x)});
  const mx=Math.max(0,...raw.map(m=>m.seq||0));if(nuevo)rtAviso(ch,nuevo);rtVisto[name]=Math.max(rtVisto[name]||0,mx);
+ {/* La caché del servidor a veces suelta mensajes viejos: se conservan los que ya se veían, salvo los borrados */const ya=new Set(ms.map(x=>x.id)),dl=[];try{t._messages.forEach(x=>{if(x&&x._deleted)dl.push([x.low||x.seq,x.hi||((x.low||x.seq)+1)])})}catch(e){}
+ const borrado=q=>dl.some(([a,b])=>q>=a&&q<b);Object.values(viejos).forEach(o=>{if(o&&o.seq&&!ya.has(o.id)&&!borrado(o.seq)&&o.t!=='sys')ms.push(o)});ms.sort((a,b)=>(a.seq||1e12)-(b.seq||1e12)||(a.ts||0)-(b.ts||0))}
  ch.msgs=ms.concat(rtPend[name]||[]);{let mi=0;raw.forEach(m=>{if(m.from&&m.from!==yo&&m.seq>mi)mi=m.seq});if(mi>(t._rcv||0)){t._rcv=mi;try{t.noteRecv(mi)}catch(e){}}}if(cur===name&&!document.hidden){if(mx&&S.priv.read&&!esSol(ch))t.noteRead(mx);ch.unread=0}
  if(cur===name)keepScroll(renderMain);renderList()}
 async function rtAbrir(name){const t=tn.getTopic(name);if(t._vk)return;t._vk=1;
@@ -1572,7 +1574,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-02-v62';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-02-v63';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
