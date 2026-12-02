@@ -334,7 +334,7 @@ const CT={a:{n:'Andrea Torres',u:'andreat',c:'#E27396',on:1,i:'Disponible',k:0},
  re:{n:'Clínica Reina Elizabeth IPS',u:'reinaelizabeth',c:'#0B4F8A',on:1,i:'Cuenta de empresa verificada · Santa Marta',k:1,biz:1},an:{n:'Colegio Anglocolombiano',u:'anglocolombiano',c:'#1F5FAD',on:0,i:'Canal oficial del colegio',k:1,biz:1},po:{n:'POLIANDES',u:'poliandes',c:'#C98A00',on:0,i:'Canal oficial · Educación técnica laboral',k:1,biz:1},
  x:{n:'+57 311 555 0199',u:'',c:'#9AA5AD',on:0,i:'',k:0}};
 const M=(f,text,ago,extra={})=>({id:uid(),f,t:'text',text,ts:now-ago,s:3,...extra});
-const seed=()=>({biz:null,me:{n:'Yo',info:'Disponible',u:'',ph:''},name:'Vokkia',logged:false,v:4,coins:1000,ledger:[{t:'Bienvenida a Vokkia',a:1000,ts:now}],owned:{},wp:0,accent:0,lastWeekly:0,profBonus:0,stEarn:{d:'',n:0},
+const seed=()=>({biz:null,me:{n:'Yo',info:'Disponible',u:'',ph:''},name:'Vokkia',logged:false,v:4,coins:0,ledger:[],owned:{},wp:0,accent:0,lastWeekly:0,profBonus:0,stEarn:{d:'',n:0},
  priv:{last:'todos',online:'igual',photo:'todos',about:'contactos',status:'contactos',groups:'contactos',number:'contactos',read:1,fwdAnon:0,strict:0,unknownCalls:0,linkPrev:1,unknownMedia:1,secNotif:1,notif:1,sound:1,autoDl:1,defTimer:0,theme:'auto',twoStep:'',appPin:'',chatPin:''},
  folders:[{id:'todos',n:'Todos'},{id:'noleidos',n:'No leídos'},{id:'grupos',n:'Grupos'},{id:'personales',n:'Personales'},{id:'empresas',n:'Empresas'}],
  chats:[
@@ -373,7 +373,7 @@ function rtNom(u,pub){S.alias=S.alias||{};S.phones=S.phones||{};const ph=(pub&&p
  return fmtPh(ph)||'Contacto nuevo'}
 function rtGuardaCT(){S.rtCT={};Object.keys(CT).forEach(k=>{if(/^(usr|grp)/.test(k))S.rtCT[k]=CT[k]});save()}
 async function rtEntrar(ph,pw,nombre){const c=await rtConectar(true);
- if(nombre!==undefined){await c.createAccountBasic('v'+ph,pw,{public:{fn:nombre,ph},tags:['vk'+ph],login:true});setTimeout(async()=>{try{const rf=localStorage.getItem('vkRef');if(!rf||rf===ph)return;localStorage.removeItem('vkRef');const u=await rtBuscarUno(rf);if(u){await rtAbrir(u);await rtPub(u,{vk:'ref'})}}catch(e){}},4000)}
+ if(nombre!==undefined){await c.createAccountBasic('v'+ph,pw,{public:{fn:nombre,ph},tags:['vk'+ph],login:true});setTimeout(async()=>{try{const rf=localStorage.getItem('vkRef');if(!rf||rf===ph)return;localStorage.removeItem('vkRef');try{earn(5000,'Bienvenida por invitación');save();toast('+5.000 SkyCoins de bienvenida')}catch(e){}const u=await rtBuscarUno(rf);if(u){await rtAbrir(u);await rtPub(u,{vk:'ref'})}}catch(e){}},4000)}
  else await c.loginBasic('v'+ph,pw);
  S.rt={uid:c.getCurrentUserID(),tok:c.getAuthToken()};save();await rtIniciar()}
 async function rtReanudar(){if(!S.rt||!S.rt.tok||!rtHay())return;try{const c=await rtConectar(true);c.setAuthToken(S.rt.tok);await c.loginToken(S.rt.tok.token);S.rt.tok=c.getAuthToken();save();await rtIniciar()}catch(e){rtEst('');if(e&&(e.code===401||/401/.test(e.message||''))){S.rt=null;S.logged=false;save();login();toast('Su sesión venció. Entre de nuevo con su clave')}else{toast('Sin conexión con el servidor. Reintentando…');setTimeout(rtReanudar,15000)}}}
@@ -877,10 +877,10 @@ function skyTab(){const lw=Date.now()-(S.lastWeekly||0)>=7*D;const prof=!S.profB
  <a class="appcard" href="https://red.skynetgenesis.com" target="_blank" rel="noopener"><span class="ai" style="background:linear-gradient(135deg,#E8710A,#D63384)">SF</span><div><b>SkyFanz</b><small>La red social: publique, siga y gane SkyCoins</small></div>${ic('arrOut')}</a>
  <div class="appcard"><span class="ai" style="background:#0E8F6E">${ic('tv')}</span><div><b>Ver juntos</b><small>En cualquier chat: menú ⋮ › «Ver juntos». Vea un canal con su gente mientras chatean</small></div></div>
  <div class="sec">Gane SkyCoins</div>
- <div class="earn"><span style="font-size:24px">🤝</span><div><b>Invite a sus amigos</b><small>+20.000 por cada contacto nuevo que se registre con su enlace</small></div><button data-copyinv="${esc(inv)}">Compartir</button></div>
+ <div class="earn"><span style="font-size:24px">🤝</span><div><b>Invite a sus amigos</b><small>+20.000 por cada contacto nuevo que se registre con su enlace. Quien entra con su enlace recibe 5.000</small></div><button data-copyinv="${esc(inv)}">Compartir</button></div>
  <div class="earn"><span style="font-size:24px">👤</span><div><b>Complete su perfil</b><small>Nombre de usuario e info · +200 una vez</small></div><button data-claim="prof" ${prof?'':'disabled'}>${S.profBonus?'Recibido':prof?'Reclamar':'Pendiente'}</button></div>
- <div class="earn"><span style="font-size:24px">📸</span><div><b>Publique estados</b><small>+20 por estado, hasta 3 al día</small></div><button data-tab="estados">Ir</button></div>
- <div class="earn"><span style="font-size:24px">📅</span><div><b>Bono semanal</b><small>+100 cada 7 días</small></div><button data-claim="week" ${lw?'':'disabled'}>${lw?'Reclamar':'Listo esta semana'}</button></div>
+ 
+ 
  <div class="sec">Tienda</div><div class="shopg">${SHOP.map(it=>`<div class="item"><span class="ico">${it.ico}</span><b>${it.n}</b><small>${it.d}</small>${S.owned[it.id]?`<button class="own" disabled>${ic('check')}Ya es suyo</button>`:`<button data-buy="${it.id}">${coinI}${fmtC(it.p)}</button>`}</div>`).join('')}</div>
  <div class="sec">Comprar SkyCoins</div><div class="shopg">${PACKS.map(([c,p])=>`<div class="item"><span class="ico">${coinI}</span><b>${fmtC(c)} SkyCoins</b><small>${ENPLAY?'Pago con Google Play':'Pago con Bold'}</small><button data-pack="${c}">${p}</button></div>`).join('')}</div>
  <div class="sec">Movimientos</div>${S.ledger.slice(0,12).map(l=>`<div class="earn"><div>${esc(l.t)}<small>${when(l.ts)}</small></div><b style="color:${l.a>0?'var(--brandD)':'#EA0038'}">${l.a>0?'+':''}${fmtC(l.a)}</b></div>`).join('')}`}
@@ -1042,7 +1042,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if(t.id==='bCoins'){tab='skynet';cur=null;renderAll()}
  else if(d.buy){buy(d.buy);if(d.buy==='flt'&&fltSrc&&$('#ov').classList.contains('on'))drawFlt();else if(d.buy==='wp'&&$('#ov').classList.contains('on'))wpMenu();else if(d.buy==='acc'&&$('#ov').classList.contains('on'))accMenu();else if(S.owned[d.buy])close()}
  else if(d.pack){if(ENPLAY)comprarPack(d.pack);else toast('Compra de '+fmtC(+d.pack)+' SkyCoins: el pago con Bold se activa muy pronto')}
- else if(d.claim){if(d.claim==='prof'&&!S.profBonus&&S.me.u&&S.me.info){S.profBonus=1;earn(200,'Completó su perfil');toast('+200 SkyCoins')}if(d.claim==='week'&&Date.now()-(S.lastWeekly||0)>=7*D){S.lastWeekly=Date.now();earn(100,'Bono semanal');toast('+100 SkyCoins')}renderList()}
+ else if(d.claim){if(d.claim==='prof'&&!S.profBonus&&S.me.u&&S.me.info){S.profBonus=1;earn(200,'Completó su perfil');toast('+200 SkyCoins')}renderList()}
  else if(d.copyinv){const tx='Hablemos por Vokkia, mensajes y llamadas: '+d.copyinv;if(navigator.share)navigator.share({title:'Vokkia',text:tx,url:d.copyinv}).catch(()=>{});else navigator.clipboard?.writeText(tx).then(()=>toast('Enlace copiado. Gana 20.000 SkyCoins por cada contacto nuevo que se registre'),()=>toast(d.copyinv))}
  else if(d.flt){const i=+d.flt;if(FLT[i][2]&&!S.owned.flt){toast('Filtro Pro: desbloquéelo por 300 SkyCoins');return}fltSel=i;drawFlt()}
  else if('sendimg' in d){const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');x.filter=FLT[fltSel][1];x.drawImage(img,0,0);close();sendMsg({t:fltOnce?'once':'img',src:c.toDataURL('image/jpeg',.8)});fltSrc=''};img.src=fltSrc}
@@ -1103,7 +1103,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if(d.sc){$('#sp').style.background=d.sc;$('#sp').dataset.c=d.sc;document.querySelectorAll('[data-sc]').forEach(b=>b.style.borderColor=b===t?'var(--ink)':'transparent')}
  else if('stphoto' in d){$('#stfile').click()}
  else if('stnophoto' in d){stImg='';const sp=$('#sp');sp.style.backgroundImage='';$('#stnophoto').style.display='none'}
- else if('pubst' in d){const v=$('#stt').value.trim();if(!v&&!stImg){toast('Escriba un texto o agregue una foto');return}const nw={t:v,bg:$('#sp').dataset.c||'#0B8F7A',ts:Date.now()};if(stImg)nw.img=stImg;try{S.mine.push(nw);localStorage.setItem('vokkia3',JSON.stringify(S))}catch(x){S.mine.pop();toast('No hay espacio para más fotos. Borre estados viejos');return}stImg='';const td=new Date().toDateString();if(S.stEarn.d!==td)S.stEarn={d:td,n:0};if(S.stEarn.n<3){S.stEarn.n++;earn(20,'Publicó un estado')}save();close();renderList();toast('Estado publicado por 24 horas'+(S.stEarn.n<=3?' · +20 SkyCoins':''))}
+ else if('pubst' in d){const v=$('#stt').value.trim();if(!v&&!stImg){toast('Escriba un texto o agregue una foto');return}const nw={t:v,bg:$('#sp').dataset.c||'#0B8F7A',ts:Date.now()};if(stImg)nw.img=stImg;try{S.mine.push(nw);localStorage.setItem('vokkia3',JSON.stringify(S))}catch(x){S.mine.pop();toast('No hay espacio para más fotos. Borre estados viejos');return}stImg='';const td=new Date().toDateString();if(S.stEarn.d!==td)S.stEarn={d:td,n:0};save();close();renderList();toast('Estado publicado por 24 horas')}
  else if('seemine' in d){close();showStatus(S.mine.map(s=>({...s,w:'me'})))}
  else if('l1' in d)login(1,$('#card').dataset.ph);
  else if('l2' in d){const p=$('#ph').value.replace(/\D/g,'');if(p.length<10){toast('Escriba un número de 10 dígitos');return}if(phOk(p)||smsOk(p)){login(2,p);return}t.disabled=true;toast('Enviando código por SMS…');smsEnviar(p).then(()=>{login('sms',p)}).catch(e=>{t.disabled=false;console.warn('sms',e);toast(smsErr(e))})}
@@ -1214,7 +1214,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-02-v35';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-02-v36';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
