@@ -391,9 +391,9 @@ let stTop='';const ST={};const stLog=[];window.vkDiag=()=>({stTop,ST:Object.from
 async function stMiCanal(){if(stTop)return stTop;await rtConectar();const me=tn.getMeTopic();const pu=me.public||{};
  if(pu.st){stTop=pu.st}else{const t=tn.getTopic(tn.newGroupTopicName());await t.subscribe(null,{desc:{public:{fn:'Estados',vkst:1},defacs:{auth:'JR',anon:'N'}}});stTop=t.name;await me.setMeta({desc:{public:{...(me.public||{}),st:stTop}}})}
  const t=tn.getTopic(stTop);if(!t._vkst){t._vkst=1;t.onData=()=>stArmarMio();t.onMetaSub=()=>stArmarMio();try{await t.subscribe(t.startMetaQuery().withLaterData(60).withLaterSub().build())}catch(e){t._vkst=0}}stArmarMio();return stTop}
-function stLista(t,w){const L=[];t.messages(m=>{const c=m.content;if(c&&c.vk==='st'){const ts=+new Date(m.ts||Date.now());if(Date.now()-ts<DIA)L.push({id:t.name+':'+m.seq,top:t.name,seq:m.seq,w,t:c.t||'',bg:c.bg||'#0B8F7A',img:c.img?rtURL(c.img):'',vid:c.vid?rtURL(c.vid):'',ts})}});return L}
+function stLista(t,w){const L=[];t.messages(m=>{const c=m.content;if(c&&c.vk==='st'&&m.seq&&m.seq<0xFFFFFFF){const ts=+new Date(m.ts||Date.now());if(Date.now()-ts<DIA)L.push({id:t.name+':'+m.seq,top:t.name,seq:m.seq,w,t:c.t||'',bg:c.bg||'#0B8F7A',img:c.img?rtURL(c.img):'',vid:c.vid?rtURL(c.vid):'',ts})}});return L}
 function stArmarMio(){if(!stTop)return;const t=tn.getTopic(stTop);stMios=stLista(t,'me');
- const viejos=[];t.messages(m=>{if(m.seq&&Date.now()-+new Date(m.ts||0)>DIA)viejos.push(m.seq)});if(viejos.length&&!t._limp){t._limp=1;t.delMessagesList(viejos,true).catch(()=>{}).finally(()=>t._limp=0)}
+ const viejos=[];t.messages(m=>{if(m.seq&&m.seq<0xFFFFFFF&&m.ts&&!m._sending&&Date.now()-+new Date(m.ts)>DIA)viejos.push(m.seq)});if(viejos.length&&!t._limp){t._limp=1;t.delMessagesList(viejos,true).catch(()=>{}).finally(()=>t._limp=0)}
  if(tab==='estados')renderList()}
 function stVistos(s){if(!stTop)return [];const t=tn.getTopic(stTop),yo=tn.getCurrentUserID(),r=[];t.subscribers(x=>{if(x.user!==yo&&(x.read||0)>=s.seq)r.push(x.user)});return r}
 async function stCargar(){stLog.push('cargar');if(!tn||!tn.isAuthenticated())return;try{await stMiCanal()}catch(e){stLog.push('micanal err '+(e&&e.message))}stLog.push('cts '+Object.keys(CT).filter(u=>CT[u]&&CT[u].st).length);
@@ -409,7 +409,7 @@ async function stPublicar(){const v=$('#stt').value.trim();if(!v&&!stImg&&!stVid
  try{const name=await stMiCanal();const c={vk:'st',t:v,bg};const refs=[];
   if(stImg){const b=await (await fetch(stImg)).blob();const ref=await rtPOST(new File([b],'estado.jpg',{type:'image/jpeg'}));c.img=ref;refs.push(ref)}
   if(stVid){let f=stVid;if(f.size>48*1048576){toast('Preparando el video…');f=await rtComprimir(f,()=>{})}const ref=await rtPOST(f);c.vid=ref;refs.push(ref)}
-  const t=tn.getTopic(name);const m=t.createMessage(c,false);await t.publishMessage(m,refs.length?refs:undefined);
+  const t=tn.getTopic(name);const m=t.createMessage(c,false);await t.publishMessage(m,refs.length?refs:undefined);try{await t.getMeta(t.startMetaQuery().withLaterData(60).build())}catch(e){}
   stImg='';stVid=null;const td=new Date().toDateString();if(S.stEarn.d!==td)S.stEarn={d:td,n:0};let stG=0;if(S.stEarn.n<3){S.stEarn.n++;earn(10,'Publicó un estado');stG=1}save();close();stArmarMio();renderList();toast('Estado publicado por 24 horas'+(stG?' · +10 SkyCoins':''))}
  catch(e){if(btn){btn.disabled=false;btn.textContent='Publicar estado'}toast('No se pudo publicar. Revise su conexión')}}
 function stVerVistos(seq){const s=stMios.find(x=>x.seq===seq);if(!s)return;const l=stVistos(s);
@@ -1358,7 +1358,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-02-v47';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-02-v48';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
