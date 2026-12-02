@@ -391,7 +391,7 @@ let stTop='';const ST={};const stLog=[];window.vkDiag=()=>({raw:(()=>{try{const 
 async function stMiCanal(){if(stTop)return stTop;await rtConectar();const me=tn.getMeTopic();const pu=me.public||{};
  if(pu.st){stTop=pu.st}else{const t=tn.getTopic(tn.newGroupTopicName());await t.subscribe(null,{desc:{public:{fn:'Estados',vkst:1},defacs:{auth:'JR',anon:'N'}}});stTop=t.name;await me.setMeta({desc:{public:{...(me.public||{}),st:stTop}}})}
  const t=tn.getTopic(stTop);if(!t._vkst){t._vkst=1;t.onData=()=>stArmarMio();t.onMetaSub=()=>stArmarMio();try{await t.subscribe(t.startMetaQuery().withLaterData(60).withLaterSub().build())}catch(e){t._vkst=0}}stArmarMio();return stTop}
-function stLista(t,w){const L=[];t.messages(m=>{const c=m.content;if(c&&c.vk==='st'&&m.seq&&m.seq<0xFFFFFFF){const ts=+new Date(m.ts||Date.now());if(Date.now()-ts<DIA)L.push({id:t.name+':'+m.seq,top:t.name,seq:m.seq,w,t:c.t||'',bg:c.bg||'#0B8F7A',img:c.img?rtURL(c.img):'',vid:c.vid?rtURL(c.vid):'',ts})}});return L}
+const stCache={};function stLista(t,w){const C=stCache[t.name]=stCache[t.name]||{};t.messages(m=>{const c=m.content;if(c&&c.vk==='st'&&m.seq&&m.seq<0xFFFFFFF){const ts=+new Date(m.ts||Date.now());C[m.seq]={id:t.name+':'+m.seq,top:t.name,seq:m.seq,w,t:c.t||'',bg:c.bg||'#0B8F7A',img:c.img?rtURL(c.img):'',vid:c.vid?rtURL(c.vid):'',ts}}});Object.keys(C).forEach(k=>{if(Date.now()-C[k].ts>=DIA)delete C[k]});return Object.values(C).sort((a,b)=>a.seq-b.seq)}
 function stArmarMio(){if(!stTop)return;const t=tn.getTopic(stTop);stMios=stLista(t,'me');
  const viejos=[];t.messages(m=>{if(m.seq&&m.seq<0xFFFFFFF&&m.ts&&!m._sending&&Date.now()-+new Date(m.ts)>DIA)viejos.push(m.seq)});if(viejos.length&&!t._limp){t._limp=1;t.delMessagesList(viejos,true).catch(()=>{}).finally(()=>t._limp=0)}
  if(tab==='estados')renderList()}
@@ -1227,7 +1227,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if(d.stu){const l=stDe(d.stu);const k=l.findIndex(x=>!((S.stSeen||{})[x.top]>=x.seq));showStatus(l,k<0?0:k)}
  else if('newst' in d)myStatus();
  else if(d.stvistos){clearTimeout($('#st')._t);$('#st').classList.remove('on');stVerVistos(+d.stvistos)}
- else if(d.stdel){if(!confirm('¿Eliminar este estado? Nadie más lo verá.'))return;const sq=+d.stdel;$('#st').classList.remove('on');tn.getTopic(stTop).delMessagesList([sq],true).then(()=>{stArmarMio();toast('Estado eliminado')}).catch(()=>toast('No se pudo eliminar'))}
+ else if(d.stdel){if(!confirm('¿Eliminar este estado? Nadie más lo verá.'))return;const sq=+d.stdel;$('#st').classList.remove('on');tn.getTopic(stTop).delMessagesList([sq],true).then(()=>{try{delete stCache[stTop][sq]}catch(e){}stArmarMio();toast('Estado eliminado')}).catch(()=>toast('No se pudo eliminar'))}
  else if('seemine' in d){close();showStatus(stMios)}
  else if('l1' in d)login(1,$('#card').dataset.ph);
  else if('l2' in d){const p=$('#ph').value.replace(/\D/g,'');if(p.length<10){toast('Escriba un número de 10 dígitos');return}if(phOk(p)||smsOk(p)){login(2,p);return}t.disabled=true;toast('Enviando código por SMS…');smsEnviar(p).then(()=>{login('sms',p)}).catch(e=>{t.disabled=false;console.warn('sms',e);toast(smsErr(e))})}
@@ -1358,7 +1358,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-02-v49';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-02-v50';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
