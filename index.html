@@ -697,7 +697,7 @@ function rtCallUI(st){const C=$('#call');if(!RC)return;const n=CT[RC.name]?.n||'
 async function rtMedios(){RC.ls=await navigator.mediaDevices.getUserMedia({audio:true,video:RC.v?{facingMode:'user',width:{ideal:640}}:false});return RC.ls}
 function rtPC(){const pc=new RTCPeerConnection({iceServers:(tn.getServerParam&&tn.getServerParam('iceServers'))||ICE});const t=tn.getTopic(RC.name);
  pc.onicecandidate=e=>{if(e.candidate&&RC)t.videoCall('ice-candidate',RC.seq,e.candidate.toJSON())};
- pc.ontrack=e=>{RC.rs=e.streams[0];RC.ok=1;RC.t0=RC.t0||Date.now();rtCallUI('Conectado');clearInterval(RC.ti);RC.ti=setInterval(()=>{const el=$('#cst');if(el&&RC)el.textContent=dur(Math.round((Date.now()-RC.t0)/1000))},1000)};
+ pc.ontrack=e=>{const mismo=RC.ok&&RC.rs===e.streams[0]&&$('#rvid');RC.rs=e.streams[0];RC.ok=1;RC.t0=RC.t0||Date.now();if(mismo){const r=$('#rvid');if(RC.v)r.style.display='';return}rtCallUI('Conectado');clearInterval(RC.ti);RC.ti=setInterval(()=>{const el=$('#cst');if(el&&RC)el.textContent=dur(Math.round((Date.now()-RC.t0)/1000))},1000)};
  pc.onconnectionstatechange=()=>{if(RC&&['failed'].includes(pc.connectionState)){toast('La llamada no pudo conectar en esta red');rtColgar(true)}};
  RC.ls.getTracks().forEach(tr=>pc.addTrack(tr,RC.ls));RC.pc=pc;return pc}
 async function rtLlamar(name,v){if(RC){toast('Ya hay una llamada en curso');return}if(!name.startsWith('usr')){toast('Las llamadas de grupo llegan en la siguiente etapa');return}
@@ -858,6 +858,9 @@ const bars=id=>{let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return Ar
 function syncSend(){const tx=$('#tx'),b=$('#sendb');if(!tx||!b)return;const has=tx.value.trim()||editId;b.innerHTML=ic(editId?'check':has?'send':'mic');b.setAttribute('aria-label',has?'Enviar':'Grabar nota de voz')}
 const keepScroll=fn=>{const e=$('#msgs'),s=e?e.scrollTop:0;fn();const n=$('#msgs');if(n)n.scrollTop=s};
 
+/* Al volver a dibujar el chat (escribir, «escribiendo…», chulitos) los videos no se recargan: se conservan los mismos */
+{const _rm=renderMain;renderMain=function(){const vs={};document.querySelectorAll('#msgs video').forEach(v=>{const k=v.getAttribute('src')||'';if(k)vs[k]=v});const r=_rm.apply(this,arguments);
+ if(Object.keys(vs).length)document.querySelectorAll('#msgs video').forEach(n=>{const k=n.getAttribute('src')||'';const o=vs[k];if(o&&o!==n){n.replaceWith(o);delete vs[k]}});return r}}
 /* ---------- enviar y respuestas de prueba ---------- */
 const REPL=['¡Claro que sí! 😊','Jaja, me encanta 😂','Perfecto, quedamos así 👍','Ya te confirmo en un rato','¡Qué buena noticia! 🎉','Dale, gracias 🙏','Ahorita lo reviso','¡Cuenta conmigo! 💪'];
 function push(ch,m){ch.msgs.push(m);save()}
@@ -1575,7 +1578,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-02-v66';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-02-v67';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
