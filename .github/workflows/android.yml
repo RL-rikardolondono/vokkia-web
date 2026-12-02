@@ -1,0 +1,26 @@
+name: android
+on:
+  push:
+    branches: [android]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compilar
+        run: chmod +x gradlew && ./gradlew --no-daemon bundleRelease assembleRelease
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-build -y --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create android-build app/build/outputs/bundle/release/*.aab app/build/outputs/apk/release/*.apk --prerelease --title "Vokkia Android" --notes "$GITHUB_SHA" --target "$GITHUB_SHA" -R "$GITHUB_REPOSITORY"
