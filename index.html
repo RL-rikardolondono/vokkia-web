@@ -530,7 +530,7 @@ function rtArmar(name){const ch=getCh(name),t=tn.getTopic(name);if(!ch)return;co
  raw.forEach(m=>{if(m._skip)return;const id=name+':'+(m.seq||('p'+m.ts));const o=viejos[id]||{};const mine=m.from===yo||!m.from;
   if(!mine&&m.from&&!CT[m.from]){const u=t.userDesc&&t.userDesc(m.from);CT[m.from]={n:rtNom(m.from,u&&u.public),u:'',c:rtCol(m.from),on:0,i:'',k:1}}
   const h=m.head||{};
-  if(h.webrtc){const st=(estado[m.seq]&&estado[m.seq].webrtc)||h.webrtc;const d=(estado[m.seq]&&estado[m.seq]['webrtc-duration'])||h['webrtc-duration'];const vid=!h.aonly;
+  if(h.webrtc){const st=(estado[m.seq]&&estado[m.seq].webrtc)||h.webrtc;const d=(estado[m.seq]&&estado[m.seq]['webrtc-duration'])||h['webrtc-duration'];const vce=m.content&&m.content.ent&&m.content.ent.find&&m.content.ent.find(e=>e.tp==='VC');const vid=!(h.aonly||(vce&&vce.data&&vce.data.aonly)||(estado[m.seq]&&estado[m.seq].aonly));
    const txt={started:mine?'Llamando…':'Llamada entrante',accepted:'Llamada en curso',finished:'Llamada'+(d?' · '+dur(Math.round(d/1000)):''),missed:mine?'Sin respuesta':'Llamada perdida',declined:'Llamada rechazada',disconnected:'Llamada cortada'}[st]||'Llamada';
    ms.push({id,seq:m.seq,f:'me',t:'sys',ic:vid?'video':'phone',text:(vid?'Videollamada · ':'')+txt,ts:+new Date(m.ts||Date.now())});
    if(st==='started'&&!mine)rtEntrante(name,m);return}
@@ -705,7 +705,7 @@ async function rtLlamar(name,v){if(RC){toast('Ya hay una llamada en curso');retu
  try{await rtMedios();rtCallUI(v?'Videollamada · llamando…':'Llamando…');const ctrl=await rtPub(name,tinode.Drafty.videoCall(!v),{webrtc:'started',aonly:!v});RC.seq=ctrl&&ctrl.params&&ctrl.params.seq;if(!RC.seq)throw new Error('sin seq');
   RC.to=setTimeout(()=>{if(RC&&!RC.ok){toast('No contestó');rtColgar(true)}},35000)}
  catch(e){toast(/NotAllowed|Permission/i.test(e.name||e.message||'')?'Permita el micrófono'+(v?' y la cámara':'')+' para llamar':/501|not implemented/i.test(e.message||'')?'Las llamadas se están activando en el servidor; intente en un minuto':'No se pudo iniciar la llamada');rtColgar(false)}}
-function rtEntrante(name,m){if(RC||!m.seq)return;if(Date.now()-new Date(m.ts)>40000)return;if(S.priv.unknownCalls&&/^usr/.test(name)&&!(S.alias||{})[name]&&!(CT[name]&&(CT[name].biz||CT[name].vf))){S.calls.push({w:name,v:!(m.head&&m.head.aonly)?1:0,dir:'in',ok:0,ts:Date.now(),dur:0,sil:1});save();renderList();return}RC={name,seq:m.seq,v:!(m.head&&m.head.aonly),role:'in',cand:[]};tn.getTopic(name).videoCall('ringing',m.seq);rtCallUI(RC.v?'Videollamada entrante…':'Llamada entrante…');rtTimbre('in');
+function rtEntrante(name,m){if(RC||!m.seq)return;if(Date.now()-new Date(m.ts)>40000)return;if(S.priv.unknownCalls&&/^usr/.test(name)&&!(S.alias||{})[name]&&!(CT[name]&&(CT[name].biz||CT[name].vf))){S.calls.push({w:name,v:!(m.head&&m.head.aonly)?1:0,dir:'in',ok:0,ts:Date.now(),dur:0,sil:1});save();renderList();return}const vce=m.content&&m.content.ent&&m.content.ent.find&&m.content.ent.find(e=>e.tp==='VC');RC={name,seq:m.seq,v:!((m.head&&m.head.aonly)||(vce&&vce.data&&vce.data.aonly)),role:'in',cand:[]};tn.getTopic(name).videoCall('ringing',m.seq);rtCallUI(RC.v?'Videollamada entrante…':'Llamada entrante…');rtTimbre('in');
  const ch=getCh(name);if(ch)rtAviso(ch,{t:'call'});try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){}RC.to=setTimeout(()=>{if(RC&&!RC.ok)rtColgar(false)},40000)}
 async function rtContestar(){rtSinTimbre();try{await rtMedios();rtPC();RC.ok=0;tn.getTopic(RC.name).videoCall('accept',RC.seq);rtCallUI('Conectando…')}catch(e){toast('Permita el micrófono'+(RC&&RC.v?' y la cámara':'')+' para contestar');rtColgar(true)}}
 async function rtEvento(name,i){if(!RC||RC.name!==name||i.seq!==RC.seq){return}const t=tn.getTopic(name);
@@ -1575,7 +1575,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-02-v65';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-02-v66';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
