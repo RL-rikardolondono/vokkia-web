@@ -215,6 +215,13 @@ select.fld{padding:10px 12px}
 .item .ico{font-size:26px}.item b{font-size:14.5px}.item small{color:var(--soft);font-size:12.5px;flex:1}
 .item button{border-radius:18px;padding:7px 10px;font-weight:800;font-size:13px;background:var(--brand);color:#fff;display:flex;gap:5px;align-items:center;justify-content:center}
 .item button.own{background:var(--panel2);color:var(--brandD)}
+.sug{margin:10px 12px;padding:16px;border-radius:22px;background:linear-gradient(135deg,#0B8F7A,#1F63D6);color:#fff}
+.sug h3{margin:0 0 4px;font-size:19px;line-height:1.2}.sug p{margin:0 0 12px;opacity:.92;font-size:14px}
+.sug .bar{height:8px;border-radius:8px;background:rgba(255,255,255,.25);overflow:hidden}.sug .bar i{display:block;height:100%;background:#FFE08A;border-radius:8px}
+.sug small{display:block;margin-top:6px;font-size:13px;opacity:.95}
+.sug .b2{display:flex;gap:8px;margin-top:14px}.sug .b2 button{flex:1;padding:11px 8px;border-radius:24px;font-weight:700;font-size:14px}
+.sug .bp{background:#fff;color:#0B6E5E}.sug .bs{background:rgba(255,255,255,.18);color:#fff}
+.sug .nx{display:block;margin:10px auto 0;color:#fff;opacity:.8;font-size:13px;background:none}
 .earn{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
 .earn div{flex:1}.earn small{display:block;color:var(--soft);font-size:13px}
 .earn button{padding:7px 12px;border-radius:18px;background:var(--brand);color:#fff;font-weight:800;font-size:13px;white-space:nowrap}
@@ -334,7 +341,7 @@ const CT={a:{n:'Andrea Torres',u:'andreat',c:'#E27396',on:1,i:'Disponible',k:0},
  re:{n:'Clínica Reina Elizabeth IPS',u:'reinaelizabeth',c:'#0B4F8A',on:1,i:'Cuenta de empresa verificada · Santa Marta',k:1,biz:1},an:{n:'Colegio Anglocolombiano',u:'anglocolombiano',c:'#1F5FAD',on:0,i:'Canal oficial del colegio',k:1,biz:1},po:{n:'POLIANDES',u:'poliandes',c:'#C98A00',on:0,i:'Canal oficial · Educación técnica laboral',k:1,biz:1},
  x:{n:'+57 311 555 0199',u:'',c:'#9AA5AD',on:0,i:'',k:0}};
 const M=(f,text,ago,extra={})=>({id:uid(),f,t:'text',text,ts:now-ago,s:3,...extra});
-const seed=()=>({biz:null,me:{n:'Yo',info:'Disponible',u:'',ph:''},name:'Vokkia',logged:false,v:4,coins:0,ledger:[],owned:{},wp:0,accent:0,lastWeekly:0,profBonus:0,stEarn:{d:'',n:0},
+const seed=()=>({biz:null,me:{n:'Yo',info:'Disponible',u:'',ph:''},name:'Vokkia',logged:false,v:4,coins:1000,ledger:[{t:'Bienvenida a Vokkia',a:1000,ts:now}],owned:{},wp:0,accent:0,lastWeekly:0,profBonus:0,stEarn:{d:'',n:0},
  priv:{last:'todos',online:'igual',photo:'todos',about:'contactos',status:'contactos',groups:'contactos',number:'contactos',read:1,fwdAnon:0,strict:0,unknownCalls:0,linkPrev:1,unknownMedia:1,secNotif:1,notif:1,sound:1,autoDl:1,defTimer:0,theme:'auto',twoStep:'',appPin:'',chatPin:''},
  folders:[{id:'todos',n:'Todos'},{id:'noleidos',n:'No leídos'},{id:'grupos',n:'Grupos'},{id:'personales',n:'Personales'},{id:'empresas',n:'Empresas'}],
  chats:[
@@ -373,7 +380,7 @@ function rtNom(u,pub){S.alias=S.alias||{};S.phones=S.phones||{};const ph=(pub&&p
  return fmtPh(ph)||'Contacto nuevo'}
 function rtGuardaCT(){S.rtCT={};Object.keys(CT).forEach(k=>{if(/^(usr|grp)/.test(k))S.rtCT[k]=CT[k]});save()}
 async function rtEntrar(ph,pw,nombre){const c=await rtConectar(true);
- if(nombre!==undefined){await c.createAccountBasic('v'+ph,pw,{public:{fn:nombre,ph},tags:['vk'+ph],login:true});setTimeout(async()=>{try{const rf=localStorage.getItem('vkRef');if(!rf||rf===ph)return;localStorage.removeItem('vkRef');try{earn(5000,'Bienvenida por invitación');save();toast('+5.000 SkyCoins de bienvenida')}catch(e){}const u=await rtBuscarUno(rf);if(u){await rtAbrir(u);await rtPub(u,{vk:'ref'})}}catch(e){}},4000)}
+ if(nombre!==undefined){await c.createAccountBasic('v'+ph,pw,{public:{fn:nombre,ph},tags:['vk'+ph],login:true});setTimeout(async()=>{try{const rf=localStorage.getItem('vkRef');if(!rf||rf===ph)return;localStorage.removeItem('vkRef');try{earn(3000,'Bienvenida por invitación');save();toast('+3.000 SkyCoins de bienvenida')}catch(e){}const u=await rtBuscarUno(rf);if(u){await rtAbrir(u);await rtPub(u,{vk:'ref'})}}catch(e){}},4000)}
  else await c.loginBasic('v'+ph,pw);
  S.rt={uid:c.getCurrentUserID(),tok:c.getAuthToken()};save();await rtIniciar()}
 async function rtReanudar(){if(!S.rt||!S.rt.tok||!rtHay())return;try{const c=await rtConectar(true);c.setAuthToken(S.rt.tok);await c.loginToken(S.rt.tok.token);S.rt.tok=c.getAuthToken();save();await rtIniciar()}catch(e){rtEst('');if(e&&(e.code===401||/401/.test(e.message||''))){S.rt=null;S.logged=false;save();login();toast('Su sesión venció. Entre de nuevo con su clave')}else{toast('Sin conexión con el servidor. Reintentando…');setTimeout(rtReanudar,15000)}}}
@@ -406,7 +413,7 @@ function rtArmar(name){const ch=getCh(name),t=tn.getTopic(name);if(!ch)return;co
    const txt={started:mine?'Llamando…':'Llamada entrante',accepted:'Llamada en curso',finished:'Llamada'+(d?' · '+dur(Math.round(d/1000)):''),missed:mine?'Sin respuesta':'Llamada perdida',declined:'Llamada rechazada',disconnected:'Llamada cortada'}[st]||'Llamada';
    ms.push({id,seq:m.seq,f:'me',t:'sys',ic:vid?'video':'phone',text:(vid?'Videollamada · ':'')+txt,ts:+new Date(m.ts||Date.now())});
    if(st==='started'&&!mine)rtEntrante(name,m);return}
-  const r=rep[m.seq];const base=rtCont(r?r.content:m.content);if(base.ref&&!mine&&m.from){S.refOk=S.refOk||{};if(!S.refOk[m.from]){S.refOk[m.from]=1;earn(20000,'Invitó a un contacto nuevo');toast('+20.000 SkyCoins: un contacto se registró con su invitación')}}const editado=r||(h.replace&&!h.webrtc);
+  const r=rep[m.seq];const base=rtCont(r?r.content:m.content);if(base.ref&&!mine&&m.from){S.refOk=S.refOk||{};if(!S.refOk[m.from]){S.refOk[m.from]=1;earn(5000,'Invitó a un contacto nuevo');toast('+5.000 SkyCoins: un contacto se registró con su invitación')}}const editado=r||(h.replace&&!h.webrtc);
   let s=1;if(mine&&m.seq){s=t.msgReadCount(m.seq)>0?3:t.msgRecvCount(m.seq)>0?2:1}else if(mine)s=0;
   const x={...o,id,seq:m.seq,f:mine?'me':m.from,...base,ts:+new Date(m.ts||Date.now()),s:mine?s:0};if(editado)x.edited=1;
   if(h.reply){x.rep=name+':'+String(h.reply).replace(':','')}
@@ -593,6 +600,19 @@ function chatRow(c){const m=last(c),ty=typing[c.id];const fr=c.type==='g'&&m.f!=
  const pv=c.locked?'🔒 Chat bloqueado':ty?'<b style="color:var(--brand2)">escribiendo…</b>':(m.f==='me'&&m.t!=='del'&&m.t!=='sys'&&c.type!=='self'?tick(m.s):'')+fr+esc(prev(m));
  const icons=(c.timer?`<span class="mini">${ic('timer')}</span>`:'')+(c.muted?`<span class="mini">${ic('mute')}</span>`:'')+(c.pin&&!c.archived?`<span class="mini">${ic('pin')}</span>`:'');
  return `<button class="row ${cur===c.id?'on':''}" data-chat="${c.id}">${chAv(c)}<div class="rb"><div class="r1"><b>${nm(c)}</b><small class="${c.unread&&!c.muted?'u':''}">${m.ts?when(m.ts):''}</small></div><div class="r2"><span>${pv}</span><span style="display:flex;gap:4px;align-items:center;overflow:visible;flex:none">${icons}${c.unread?`<i class="badge" style="${c.muted?'background:var(--soft)':''}">${c.unread}</i>`:''}</span></div></div></button>`}
+function invLink(){return `https://vokkia.com/?ref=${String(S.me.ph||'').replace(/\D/g,'').slice(-10)}`}
+function sugCard(){if(S.sugHide&&Date.now()-S.sugHide<3*D)return '';const n=Object.keys(S.refOk||{}).length,pc=Math.min(100,Math.round((S.coins||0)/2000));
+ return `<div class="sug"><h3>Invite a su gente a Vokkia</h3><p>Por cada contacto que se registre con su enlace recibe 5.000 SkyCoins. Júntelas para Vokkia Plus.</p><div class="bar"><i style="width:${pc}%"></i></div><small>${fmtC(S.coins||0)} de 200.000 para Vokkia Plus · ${n} invitado${n===1?'':'s'}</small><div class="b2"><button class="bp" data-sugct>Mis contactos</button><button class="bs" data-copyinv="${esc(invLink())}">Compartir enlace</button></div><button class="nx" data-sughide>No me interesa por ahora</button></div>`}
+async function sugContactos(){if(!(navigator.contacts&&navigator.contacts.select)){toast('Este teléfono no deja abrir los contactos. Use «Compartir enlace»');return}
+ let sel;try{sel=await navigator.contacts.select(['name','tel'],{multiple:true})}catch(e){return}if(!sel||!sel.length)return;
+ const L=[];sel.forEach(c=>{const t=(c.tel||[]).map(x=>String(x).replace(/\D/g,'').slice(-10)).find(x=>/^3\d{9}$/.test(x));if(t&&!L.some(y=>y.t===t))L.push({n:(c.name&&c.name[0])||fmtPh(t),t})});
+ if(!L.length){toast('Esos contactos no tienen celular de Colombia');return}
+ open(hd('Sus contactos')+`<div class="cb" style="padding-top:0">${L.slice(0,40).map((c,i)=>`<div class="row" id="sg${i}">${av(c.n,'#54656F','sm')}<div style="flex:1"><b>${esc(c.n)}</b><br><small style="color:var(--soft)">Buscando…</small></div></div>`).join('')}</div>`);
+ for(let i=0;i<Math.min(L.length,40);i++){const c=L[i];let u=null;try{u=await rtBuscarUno(c.t)}catch(e){}const el=document.getElementById('sg'+i);if(!el)return;
+  if(u){S.alias=S.alias||{};if(!S.alias[u])S.alias[u]=c.n;CT[u]={...(CT[u]||{}),n:S.alias[u],u:'',c:rtCol(u),on:0,i:'',k:1};rtGuardaCT();
+   el.lastElementChild.outerHTML=`<div style="flex:1"><b>${esc(c.n)}</b><br><small style="color:var(--brand)">Ya está en Vokkia</small></div><button class="btn" style="margin:0;width:auto;padding:8px 14px" data-rtto="${esc(u)}">Escribir</button>`}
+  else el.lastElementChild.outerHTML=`<div style="flex:1"><b>${esc(c.n)}</b><br><small style="color:var(--soft)">${esc(fmtPh(c.t))}</small></div><button class="btn gh" style="margin:0;width:auto;padding:8px 14px" data-smsinv="${c.t}">Invitar</button>`}
+ save()}
 function renderList(){renderTabs();const L=$('#list'),F=$('#filters');
  if(tab==='chats'){
   F.innerHTML=(srchOn||q?`<div class="search">${ic('search')}<input id="q" placeholder="Buscar" value="${esc(q)}"></div>`:'')+`<div class="chips">${S.folders.map(f=>`<button class="chip ${flt===f.id?'on':''}" data-f="${f.id}">${esc(f.n)}</button>`).join('')}<button class="chip" data-newfolder aria-label="Nueva carpeta">+ Carpeta</button></div>`;
@@ -602,7 +622,7 @@ function renderList(){renderTabs();const L=$('#list'),F=$('#filters');
   cs.sort((a,b)=>(b.pin||0)-(a.pin||0)||(last(b).ts-last(a).ts));
   const na=S.chats.filter(c=>c.archived).length;
   L.innerHTML=(na&&!q&&flt==='todos'?`<button class="row" data-arch><div class="av sm" style="background:var(--panel2);color:var(--brandD)">${ic('arch')}</div><div class="rb"><div class="r1"><b>Archivados</b><small>${na}</small></div></div></button>`:'')+
-   (cs.length?cs.map(chatRow).join(''):`<p style="padding:30px;text-align:center;color:var(--soft)">No hay chats en esta carpeta.</p>`);
+   (cs.length?cs.map((c,i)=>chatRow(c)+(i===Math.min(2,cs.length-1)&&!q&&flt==='todos'?sugCard():'')).join(''):`<p style="padding:30px;text-align:center;color:var(--soft)">No hay chats en esta carpeta.</p>`+(!q&&flt==='todos'?sugCard():''));
  }else if(tab==='skynet'){F.innerHTML='';L.innerHTML=skyTab();
  }else if(tab==='estados'){F.innerHTML='';
   const my=S.mine.filter(s=>Date.now()-s.ts<D);
@@ -877,7 +897,9 @@ function skyTab(){const lw=Date.now()-(S.lastWeekly||0)>=7*D;const prof=!S.profB
  <a class="appcard" href="https://red.skynetgenesis.com" target="_blank" rel="noopener"><span class="ai" style="background:linear-gradient(135deg,#E8710A,#D63384)">SF</span><div><b>SkyFanz</b><small>La red social: publique, siga y gane SkyCoins</small></div>${ic('arrOut')}</a>
  <div class="appcard"><span class="ai" style="background:#0E8F6E">${ic('tv')}</span><div><b>Ver juntos</b><small>En cualquier chat: menú ⋮ › «Ver juntos». Vea un canal con su gente mientras chatean</small></div></div>
  <div class="sec">Gane SkyCoins</div>
- <div class="earn"><span style="font-size:24px">🤝</span><div><b>Invite a sus amigos</b><small>+20.000 por cada contacto nuevo que se registre con su enlace. Quien entra con su enlace recibe 5.000</small></div><button data-copyinv="${esc(inv)}">Compartir</button></div>
+ <div class="earn"><span style="font-size:24px">🤝</span><div><b>Invite a sus amigos</b><small>+5.000 por cada contacto nuevo que se registre con su enlace. Quien entra con su enlace recibe 3.000</small></div><button data-copyinv="${esc(inv)}">Compartir</button></div>
+ <div class="earn"><span style="font-size:24px">📸</span><div><b>Publique estados</b><small>+10 por estado, hasta 3 al día</small></div><button data-tab="estados">Ir</button></div>
+ <div class="earn"><span style="font-size:24px">📅</span><div><b>Bono semanal</b><small>+200 cada 7 días</small></div><button data-claim="week" ${lw?'':'disabled'}>${lw?'Reclamar':'Listo esta semana'}</button></div>
  <div class="earn"><span style="font-size:24px">👤</span><div><b>Complete su perfil</b><small>Nombre de usuario e info · +200 una vez</small></div><button data-claim="prof" ${prof?'':'disabled'}>${S.profBonus?'Recibido':prof?'Reclamar':'Pendiente'}</button></div>
  
  
@@ -1042,8 +1064,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if(t.id==='bCoins'){tab='skynet';cur=null;renderAll()}
  else if(d.buy){buy(d.buy);if(d.buy==='flt'&&fltSrc&&$('#ov').classList.contains('on'))drawFlt();else if(d.buy==='wp'&&$('#ov').classList.contains('on'))wpMenu();else if(d.buy==='acc'&&$('#ov').classList.contains('on'))accMenu();else if(S.owned[d.buy])close()}
  else if(d.pack){if(ENPLAY)comprarPack(d.pack);else toast('Compra de '+fmtC(+d.pack)+' SkyCoins: el pago con Bold se activa muy pronto')}
- else if(d.claim){if(d.claim==='prof'&&!S.profBonus&&S.me.u&&S.me.info){S.profBonus=1;earn(200,'Completó su perfil');toast('+200 SkyCoins')}renderList()}
- else if(d.copyinv){const tx='Hablemos por Vokkia, mensajes y llamadas: '+d.copyinv;if(navigator.share)navigator.share({title:'Vokkia',text:tx,url:d.copyinv}).catch(()=>{});else navigator.clipboard?.writeText(tx).then(()=>toast('Enlace copiado. Gana 20.000 SkyCoins por cada contacto nuevo que se registre'),()=>toast(d.copyinv))}
+ else if(d.claim){if(d.claim==='prof'&&!S.profBonus&&S.me.u&&S.me.info){S.profBonus=1;earn(200,'Completó su perfil');toast('+200 SkyCoins')}if(d.claim==='week'&&Date.now()-(S.lastWeekly||0)>=7*D){S.lastWeekly=Date.now();earn(200,'Bono semanal');toast('+200 SkyCoins')}renderList()}
+ else if(d.copyinv){const tx='Hablemos por Vokkia, mensajes y llamadas: '+d.copyinv;if(navigator.share)navigator.share({title:'Vokkia',text:tx,url:d.copyinv}).catch(()=>{});else navigator.clipboard?.writeText(tx).then(()=>toast('Enlace copiado. Gana 5.000 SkyCoins por cada contacto nuevo que se registre'),()=>toast(d.copyinv))}
  else if(d.flt){const i=+d.flt;if(FLT[i][2]&&!S.owned.flt){toast('Filtro Pro: desbloquéelo por 300 SkyCoins');return}fltSel=i;drawFlt()}
  else if('sendimg' in d){const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');x.filter=FLT[fltSel][1];x.drawImage(img,0,0);close();sendMsg({t:fltOnce?'once':'img',src:c.toDataURL('image/jpeg',.8)});fltSrc=''};img.src=fltSrc}
  else if(d.wp!==undefined&&t.closest('.wpg')){const i=+d.wp;if(WPS[i].p&&!S.owned.wp){toast('Fondo exclusivo: desbloquéelo por 150 SkyCoins');return}S.wp=i;save();wpMenu();renderMain()}
@@ -1103,7 +1125,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if(d.sc){$('#sp').style.background=d.sc;$('#sp').dataset.c=d.sc;document.querySelectorAll('[data-sc]').forEach(b=>b.style.borderColor=b===t?'var(--ink)':'transparent')}
  else if('stphoto' in d){$('#stfile').click()}
  else if('stnophoto' in d){stImg='';const sp=$('#sp');sp.style.backgroundImage='';$('#stnophoto').style.display='none'}
- else if('pubst' in d){const v=$('#stt').value.trim();if(!v&&!stImg){toast('Escriba un texto o agregue una foto');return}const nw={t:v,bg:$('#sp').dataset.c||'#0B8F7A',ts:Date.now()};if(stImg)nw.img=stImg;try{S.mine.push(nw);localStorage.setItem('vokkia3',JSON.stringify(S))}catch(x){S.mine.pop();toast('No hay espacio para más fotos. Borre estados viejos');return}stImg='';const td=new Date().toDateString();if(S.stEarn.d!==td)S.stEarn={d:td,n:0};save();close();renderList();toast('Estado publicado por 24 horas')}
+ else if('pubst' in d){const v=$('#stt').value.trim();if(!v&&!stImg){toast('Escriba un texto o agregue una foto');return}const nw={t:v,bg:$('#sp').dataset.c||'#0B8F7A',ts:Date.now()};if(stImg)nw.img=stImg;try{S.mine.push(nw);localStorage.setItem('vokkia3',JSON.stringify(S))}catch(x){S.mine.pop();toast('No hay espacio para más fotos. Borre estados viejos');return}stImg='';const td=new Date().toDateString();if(S.stEarn.d!==td)S.stEarn={d:td,n:0};let stG=0;if(S.stEarn.n<3){S.stEarn.n++;earn(10,'Publicó un estado');stG=1}save();close();renderList();toast('Estado publicado por 24 horas'+(stG?' · +10 SkyCoins':''))}
  else if('seemine' in d){close();showStatus(S.mine.map(s=>({...s,w:'me'})))}
  else if('l1' in d)login(1,$('#card').dataset.ph);
  else if('l2' in d){const p=$('#ph').value.replace(/\D/g,'');if(p.length<10){toast('Escriba un número de 10 dígitos');return}if(phOk(p)||smsOk(p)){login(2,p);return}t.disabled=true;toast('Enviando código por SMS…');smsEnviar(p).then(()=>{login('sms',p)}).catch(e=>{t.disabled=false;console.warn('sms',e);toast(smsErr(e))})}
@@ -1113,7 +1135,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
   if('rtnew' in d){rtPw=pw;login(3,ph);return}
   rtPedirAvisos();t.disabled=true;rtEntrar(ph,pw).then(()=>{const me=tn.getMeTopic();S.me.n=(me.public&&me.public.fn)||S.me.n;S.me.ph=ph;S.logged=true;save();close();renderAll();toast('¡Bienvenido de nuevo!')}).catch(e=>{t.disabled=false;rtEst('');toast(/401/.test(e.message||'')||e.code===401?'Clave incorrecta, o ese número aún no tiene cuenta':'No se pudo conectar. Intente de nuevo')})}
  else if('rtfind' in d)rtBuscar();
- else if(d.rtto)rtNuevo(d.rtto);
+ else if(d.rtto){close();rtNuevo(d.rtto)}
+ else if('sugct' in d)sugContactos();
+ else if('sughide' in d){S.sugHide=Date.now();save();renderList();toast('Listo. Lo verá de nuevo en unos días')}
+ else if(d.smsinv){location.href=`sms:+57${d.smsinv}?body=${encodeURIComponent('Hablemos por Vokkia, mensajes y llamadas: '+invLink())}`;t.textContent='Invitado';t.disabled=true}
  else if(d.rtcall){const u=d.rtcall;let ch=getCh(u);if(!ch){ch={id:u,rt:1,type:'c',who:u,unread:0,msgs:[]};S.chats.push(ch);rtGuardaCT()}close();rtAbrir(u);rtLlamar(u,d.v==='1')}
  else if(d.rtsave)guardarContacto(d.rtsave);
  else if('dial' in d)marcar();
@@ -1214,7 +1239,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-02-v36';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-02-v37';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
