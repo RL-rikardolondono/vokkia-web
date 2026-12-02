@@ -367,7 +367,7 @@ const rtCol=s=>rtCols[[...String(s)].reduce((a,c)=>a+c.charCodeAt(0),0)%rtCols.l
 const rtHay=()=>typeof tinode!=='undefined'&&tinode.Tinode;
 if(S.rtCT)Object.assign(CT,S.rtCT);
 function rtCli(){if(!tn){tn=new tinode.Tinode({appName:'Vokkia',host:RTH,apiKey:RTK,transport:'ws',secure:true,persist:false},null,true);
- {const pm=tn.publishMessage.bind(tn);tn.publishMessage=async(pub,att)=>{try{if(pub&&pub.content!=null&&!(pub.head&&pub.head.webrtc)&&e2eChat(pub.topic)){pub={...pub,content:await e2eCifrar(pub.topic,pub.content),head:{...(pub.head||{}),mime:'text/x-drafty'}}}}catch(e){console.warn('e2e cifrar',e)}return pm(pub,att)}}
+ {const pm=tn.publishMessage.bind(tn);E2E.pm=pm;tn.publishMessage=async(pub,att)=>{try{const c=pub&&pub.content;if(c!=null&&!(pub.head&&pub.head.webrtc)&&!(c&&(c.vk==='gk'||c.vk==='st'))){if(e2eChat(pub.topic)){pub={...pub,content:await e2eCifrar(pub.topic,c),head:{...(pub.head||{}),mime:'text/x-drafty'}}}else if(/^grp/.test(pub.topic||'')){const g=await e2eGrupoListo(pub.topic);if(g)pub={...pub,content:await e2eCifrarG(g,c),head:{...(pub.head||{}),mime:'text/x-drafty'}}}}}catch(e){console.warn('e2e cifrar',e)}return pm(pub,att)}}
  tn.onDisconnect=()=>{rtEst('Reconectando…');clearTimeout(rtRT);rtRT=setTimeout(()=>{if(S.rt&&S.rt.tok&&!tn.isConnected())rtConectar().catch(()=>{})},3000)};tn.onConnect=()=>{rtEst('');if(S.rt&&S.rt.tok&&!tn.isAuthenticated()&&!rtLog)rtRelogin().catch(()=>{})}}return tn}
 let rtRT=null,rtLog=null;
 function rtRelogin(){if(rtLog)return rtLog;rtLog=(async()=>{try{tn.setAuthToken(S.rt.tok);await tn.loginToken(S.rt.tok.token);S.rt.tok=tn.getAuthToken();save();S.chats.forEach(c=>{if(c.rt){try{tn.getTopic(c.id)._vk=0}catch(e){}}});await rtIniciar()}finally{rtLog=null}})();return rtLog}
@@ -421,9 +421,40 @@ async function e2eClave(pk){const k=pk.x+'.'+pk.y;if(E2E.claves[k])return E2E.cl
 const e2eChat=name=>/^usr/.test(name||'')&&E2E.ok&&!!e2ePeer(name);
 async function e2eCifrar(name,content){const pk=e2ePeer(name);const k=await e2eClave(pk);const txt=JSON.stringify(content);const o=await aesEnc(k,txt);E2E.dec[o.iv]=content;return {txt:'🔒 Mensaje nuevo',e2e:{v:1,iv:o.iv,ct:o.ct,a:{x:E2E.pub.x,y:E2E.pub.y},b:{x:pk.x,y:pk.y}}}}
 function e2eVer(m,name){const c=m&&m.content;if(!c||!c.e2e)return m;const e=c.e2e;if(e.iv in E2E.dec)return {...m,content:E2E.dec[e.iv]};
- if(E2E.ok&&!E2E.pend[e.iv]){E2E.pend[e.iv]=1;(async()=>{try{const otro=(e.a&&e.a.x===E2E.pub.x)?e.b:e.a;const k=await e2eClave(otro);E2E.dec[e.iv]=JSON.parse(await aesDec(k,e))}catch(x){E2E.dec[e.iv]='🔒 Este mensaje no se pudo descifrar en este dispositivo'}
+ if(E2E.ok&&!E2E.pend[e.iv]){E2E.pend[e.iv]=1;(async()=>{try{let k;if(e.g){if(!(E2E.gk[name]&&E2E.gk[name][e.g]))await e2eGrupoLeer(name);k=E2E.gk[name]&&E2E.gk[name][e.g];if(!k){E2E.pend[e.iv]=0;E2E.dec[e.iv]='🔒 Mensaje cifrado antes de que usted tuviera la llave de este grupo';throw 0}}else{const otro=(e.a&&e.a.x===E2E.pub.x)?e.b:e.a;k=await e2eClave(otro)}E2E.dec[e.iv]=JSON.parse(await aesDec(k,e))}catch(x){if(!(e.iv in E2E.dec))E2E.dec[e.iv]='🔒 Este mensaje no se pudo descifrar en este dispositivo'}
   clearTimeout(E2E.rearmar[name]);E2E.rearmar[name]=setTimeout(()=>{try{rtArmar(name)}catch(x){}},60)})()}
  return {...m,content:E2E.ok?'🔒 Descifrando…':'🔒 Mensaje cifrado. Active el cifrado en este dispositivo (Tú › Seguridad)'}}
+/* ---------- Cifrado de grupos: una llave por grupo, repartida a cada miembro cifrada con su llave ---------- */
+E2E.gk={};E2E.gkCur={};E2E.gkRaw={};E2E.gkW={};E2E.gkSeq={};E2E.gkLeyendo={};E2E.gkRot={};E2E.med={};E2E.medInfo={};
+const rndB64=n=>b64e(crypto.getRandomValues(new Uint8Array(n)));
+async function e2eGrupoLeer(name){if(!E2E.ok||E2E.gkLeyendo[name])return;E2E.gkLeyendo[name]=1;try{const t=tn.getTopic(name),yo=tn.getCurrentUserID();const L=[];t.messages(m=>{const c=m.content;if(c&&c.vk==='gk'&&c.id&&c.w)L.push(m)});
+ L.sort((a,b)=>(a.seq||0)-(b.seq||0));
+ for(const m of L){const c=m.content;const W=E2E.gkW[c.id]=E2E.gkW[c.id]||new Set();Object.keys(c.w).forEach(u=>W.add(u));
+  if(c.w[yo]){if(!(E2E.gk[name]&&E2E.gk[name][c.id])){try{const k=await e2eClave(c.a);const raw=await aesDec(k,c.w[yo]);E2E.gkRaw[c.id]=raw;(E2E.gk[name]=E2E.gk[name]||{})[c.id]=await crypto.subtle.importKey('raw',b64d(raw),'AES-GCM',false,['encrypt','decrypt'])}catch(e){}}
+   if(E2E.gk[name]&&E2E.gk[name][c.id]&&(m.seq||0)>=(E2E.gkSeq[name]||0)){E2E.gkSeq[name]=m.seq||0;E2E.gkCur[name]=c.id}}}}finally{E2E.gkLeyendo[name]=0}}
+async function e2eGkPublicar(name,id,raw,uids,pks){const w={};for(const u of uids){try{const k=await e2eClave(pks[u]);w[u]=await aesEnc(k,raw)}catch(e){}}
+ if(!Object.keys(w).length)return;const t=tn.getTopic(name);const m=t.createMessage({vk:'gk',id,a:{x:E2E.pub.x,y:E2E.pub.y},w},false);await E2E.pm(m);const W=E2E.gkW[id]=E2E.gkW[id]||new Set();Object.keys(w).forEach(u=>W.add(u))}
+async function e2eGrupoListo(name){if(!E2E.ok||!/^grp/.test(name||'')||name===stTop)return null;const t=tn.getTopic(name);try{if(t.public&&t.public.vkst)return null}catch(e){}
+ const yo=tn.getCurrentUserID();const pks={};t.subscribers(x=>{pks[x.user]=(x.public&&x.public.pk)||(CT[x.user]&&CT[x.user].pk)||null});pks[yo]=E2E.pub;
+ const uids=Object.keys(pks);if(uids.length<2||uids.some(u=>!pks[u]||!pks[u].x))return null;
+ await e2eGrupoLeer(name);let id=E2E.gkCur[name];
+ if(!id||E2E.gkRot[name]||!E2E.gkRaw[id]){id=rndB64(9).replace(/[^a-zA-Z0-9]/g,'x');const raw=rndB64(32);E2E.gkRaw[id]=raw;(E2E.gk[name]=E2E.gk[name]||{})[id]=await crypto.subtle.importKey('raw',b64d(raw),'AES-GCM',false,['encrypt','decrypt']);
+  await e2eGkPublicar(name,id,raw,uids,pks);E2E.gkCur[name]=id;E2E.gkRot[name]=0}
+ else{const W=E2E.gkW[id]||new Set();const faltan=uids.filter(u=>!W.has(u));if(faltan.length)await e2eGkPublicar(name,id,E2E.gkRaw[id],faltan,pks)}
+ return {id,key:E2E.gk[name][id]}}
+async function e2eCifrarG(g,content){const o=await aesEnc(g.key,JSON.stringify(content));E2E.dec[o.iv]=content;return {txt:'🔒 Mensaje nuevo',e2e:{v:2,g:g.id,iv:o.iv,ct:o.ct}}}
+/* ---------- Archivos cifrados (videos y documentos) ---------- */
+async function e2eCifrarArchivo(f){const raw=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12));const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt']);
+ const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,await f.arrayBuffer());return {file:new File([ct],'vk'+Date.now()+'.bin',{type:'application/octet-stream'}),ek:{k:b64e(raw),iv:b64e(iv)}}}
+function e2eArchURL(ref){const u=rtURL(ref);const mm=u.match(/\/v0\/file\/s\/([^?]+)\?(.*)$/);return mm?ARCH+'/f/'+mm[1]+'?'+mm[2]:u}
+async function e2eBajar(ref){const inf=E2E.medInfo[ref];if(!inf)throw new Error('sin datos');const st=E2E.med[ref]=E2E.med[ref]||{};if(st.url)return st.url;if(st.p)return st.p;
+ st.p=(async()=>{const r=await fetch(e2eArchURL(ref));if(r.status===404)throw new Error('vencido');if(!r.ok)throw new Error('red');const ct=await r.arrayBuffer();
+  const k=await crypto.subtle.importKey('raw',b64d(inf.ek.k),'AES-GCM',false,['decrypt']);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(inf.ek.iv)},k,ct);
+  st.url=URL.createObjectURL(new Blob([pt],{type:inf.mime||'application/octet-stream'}));return st.url})();
+ try{return await st.p}catch(e){st.p=null;st.err=e.message;throw e}}
+function e2eMedio(d,tipo){const ref=d.ref;E2E.medInfo[ref]={ek:d.ek,mime:d.mime,name:d.name,size:d.size||0};const st=E2E.med[ref]||{};
+ if(!st.url&&!st.p&&tipo==='video'&&(d.size||0)<=16*1048576){e2eBajar(ref).then(()=>{if(cur)try{rtArmar(cur)}catch(e){}}).catch(()=>{})}
+ return st.url||''}
 /* ---------- Estados reales: cada cuenta tiene un canal de estados (grupo de solo lectura, sin avisos) ---------- */
 let stTop='';const ST={};const stLog=[];window.vkDiag=()=>({raw:(()=>{try{const r=[];tn.getTopic(stTop).messages(m=>r.push([m.seq,String(m.ts),m.content&&m.content.vk]));return r}catch(e){return String(e)}})(),mine:stMios.map(x=>x.seq),stTop,ST:Object.fromEntries(Object.entries(ST).map(([k,v])=>[k,v.length])),log:stLog.slice(-15)});let stMios=[];const DIA=86400000;
 async function stMiCanal(){if(stTop)return stTop;await rtConectar();const me=tn.getMeTopic();const pu=me.public||{};
@@ -463,13 +494,13 @@ function rtSync(){const me=tn.getMeTopic();const vistos=[];
  rtGuardaCT();renderAll();setTimeout(stCargar,800)}
 const rtCont=x=>{if(typeof x==='string')return {t:'text',text:x};if(x&&x.vk==='ref')return {t:'sys',ic:'user',text:'Se unió a Vokkia con su invitación',ref:1};if(x&&x.vk==='poll')return {t:'poll',poll:{q:x.q,o:(x.o||[]).map(t=>({t,v:[]}))}};
  if(x&&x.ent){const im=x.ent.find(e=>e.tp==='IM');if(im&&im.data)return {t:'img',src:im.data.ref?rtURL(im.data.ref):('data:'+(im.data.mime||'image/jpeg')+';base64,'+im.data.val),text:(x.txt||'').trim()};
-  const vd=x.ent.find(e=>e.tp==='VD');if(vd&&vd.data&&vd.data.ref)return {t:'video',src:rtURL(vd.data.ref),name:vd.data.name||'video'};
-  const ex=x.ent.find(e=>e.tp==='EX');if(ex&&ex.data&&ex.data.ref)return {t:'doc',src:rtURL(ex.data.ref),name:ex.data.name||'archivo',size:ex.data.size||0};
+  const vd=x.ent.find(e=>e.tp==='VD');if(vd&&vd.data&&vd.data.ref)return vd.data.ek?{t:'video',src:e2eMedio(vd.data,'video'),enc:vd.data.ref,size:vd.data.size||0,name:vd.data.name||'video'}:{t:'video',src:rtURL(vd.data.ref),name:vd.data.name||'video'};
+  const ex=x.ent.find(e=>e.tp==='EX');if(ex&&ex.data&&ex.data.ref){if(ex.data.ek){e2eMedio(ex.data,'doc');return {t:'doc',src:'',enc:ex.data.ref,name:ex.data.name||'archivo',size:ex.data.size||0}}return {t:'doc',src:rtURL(ex.data.ref),name:ex.data.name||'archivo',size:ex.data.size||0}}
   const au=x.ent.find(e=>e.tp==='AU');if(au&&au.data)return {t:'voice',src:au.data.ref||('data:'+(au.data.mime||'audio/webm')+';base64,'+au.data.val),dur:Math.max(1,Math.round((au.data.duration||1000)/1000))};
   if(x.ent.find(e=>e.tp==='VC'))return {t:'call'}}
  try{return {t:'text',text:tinode.Drafty.toPlainText(x)}}catch(e){return {t:'text',text:''}}};
 function rtArmar(name){const ch=getCh(name),t=tn.getTopic(name);if(!ch)return;const yo=tn.getCurrentUserID(),viejos={};ch.msgs.forEach(m=>viejos[m.id]=m);
- const raw=[];t.messages(m=>raw.push(e2eVer(m,name)));const rep={},rx={},votos={},estado={};
+ const raw=[];let hayGk=0;t.messages(m=>{if(m.content&&m.content.vk==='gk'){hayGk=1;return}raw.push(e2eVer(m,name))});if(hayGk&&E2E.ok&&/^grp/.test(name)&&!E2E.gkCur[name])e2eGrupoLeer(name).then(()=>{if(E2E.gkCur[name])rtArmar(name)});const rep={},rx={},votos={},estado={};
  raw.forEach(m=>{const h=m.head||{};const c=m.content;
   if(h.replace&&+String(h.replace).replace(':','')!==m.seq){const s2=+String(h.replace).replace(':','');if(h.webrtc)estado[s2]=h;else rep[s2]=m;m._skip=1}
   else if(c&&c.vk==='rx'){(rx[c.s]=rx[c.s]||{})[m.from]=c.e;m._skip=1}
@@ -589,8 +620,9 @@ async function rtSubir(f,tipo){const ch=getCh(cur);if(!ch||!ch.rt)return;const c
   if(tipo==='video'&&f.size>umbral){f=await rtComprimir(f,n=>marca(Math.round(n*.8)));if(f.size>lv)throw new Error('El video es muy largo. Envíe uno más corto.'+mas)}
   const lim=tipo==='video'?lv:ld;if(f.size>lim)throw new Error('El archivo pesa '+pesoTxt(f.size)+'. Máximo '+(lim>=1024*MB?lim/1024/MB+' GB':lim/MB+' MB')+'.'+mas);
   if(!tn.isConnected())await rtConectar();marca(Math.max(p.pend,85));
-  const ref=await rtPOST(f);marca(98);
-  let data={mime:f.type||'application/octet-stream',ref,name:f.name,size:f.size};
+  let subir=f,ek=null;try{const cifra=e2eChat(cid)||!!(await e2eGrupoListo(cid));if(cifra&&f.size<=200*1048576){const r=await e2eCifrarArchivo(f);subir=r.file;ek=r.ek}}catch(x){console.warn('e2e archivo',x)}
+  const ref=await rtPOST(subir);marca(98);
+  let data={mime:f.type||'application/octet-stream',ref,name:f.name,size:f.size};if(ek)data.ek=ek;
   if(tipo==='video'){try{const v=document.createElement('video');v.preload='metadata';v.src=URL.createObjectURL(f);await new Promise((ok)=>{v.onloadedmetadata=ok;v.onerror=ok;setTimeout(ok,4000)});data.width=v.videoWidth;data.height=v.videoHeight;data.duration=Math.round((v.duration||0)*1000);URL.revokeObjectURL(v.src)}catch(e){}}
   const cont={txt:' ',fmt:[{at:0,len:1,key:0}],ent:[{tp:tipo==='video'?'VD':'EX',data}]};
   const t=tn.getTopic(cid);const m=t.createMessage(cont,false);await t.publishMessage(m,[ref]);quitar();rtArmar(cid)}
@@ -743,8 +775,10 @@ function bubble(ch,m,cont){
  if(m.fwd)body+=`<div class="fw">${ic('fwd')} Reenviado</div>`;
  if(m.rep){const r=ch.msgs.find(x=>x.id===m.rep);if(r)body+=`<div class="q"><b>${r.f==='me'?'Tú':esc(CT[r.f]?.n||'')}</b><span>${esc(prev(r))}</span></div>`}
  if(m.t==='img')body+=(!me&&!m.f.length?'':'')+(S.priv.unknownMedia||CT[m.f]?.k!==0||me?`<img src="${esc(m.src)}" alt="Foto">`:`<div class="sys" style="margin:0">${ic('shield')} Foto de un número desconocido bloqueada</div>`);
- if(m.t==='video')body+=m.pend!=null?`<div style="position:relative"><video muted playsinline preload="metadata" src="${esc(m.src)}" style="max-width:100%;max-height:60vh;border-radius:8px;display:block;background:#000;filter:brightness(.55)"></video><div style="position:absolute;inset:0;display:grid;place-items:center"><div style="width:58px;height:58px;border-radius:50%;background:conic-gradient(#fff ${m.pend*3.6}deg,rgba(255,255,255,.25) 0);display:grid;place-items:center"><div style="width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700">${m.pend}%</div></div></div></div>`:`<video controls preload="metadata" playsinline src="${esc(m.src)}" style="max-width:100%;max-height:60vh;border-radius:8px;display:block;background:#000"></video>`;
- if(m.t==='doc')body+=`<a data-docabrir href="${esc(m.src)}" target="_blank" rel="noopener" download="${esc(m.name)}" style="display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;background:rgba(0,0,0,.06);color:inherit;text-decoration:none"><span style="font-size:26px">📄</span><span><b>${esc(m.name)}</b><br><small>${pesoTxt(m.size||0)} · ${m.pend!=null?'Enviando '+m.pend+'%':'Toque para abrir'}</small></span></a>`;
+ if(m.t==='video'&&m.enc&&!m.src)body+=`<button data-encget="${esc(m.enc)}" style="width:240px;max-width:100%;height:150px;border-radius:8px;background:#111b21;color:#fff;display:grid;place-items:center;text-align:center;font-size:14px">${ic('lock')}<span>🎥 Video cifrado<br><small>${E2E.med[m.enc]&&E2E.med[m.enc].p?'Descifrando…':'Toque para ver · '+pesoTxt(m.size||0)}</small></span></button>`;
+ else if(m.t==='video')body+=m.pend!=null?`<div style="position:relative"><video muted playsinline preload="metadata" src="${esc(m.src)}" style="max-width:100%;max-height:60vh;border-radius:8px;display:block;background:#000;filter:brightness(.55)"></video><div style="position:absolute;inset:0;display:grid;place-items:center"><div style="width:58px;height:58px;border-radius:50%;background:conic-gradient(#fff ${m.pend*3.6}deg,rgba(255,255,255,.25) 0);display:grid;place-items:center"><div style="width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700">${m.pend}%</div></div></div></div>`:`<video controls preload="metadata" playsinline src="${esc(m.src)}" style="max-width:100%;max-height:60vh;border-radius:8px;display:block;background:#000"></video>`;
+ if(m.t==='doc'&&m.enc)body+=`<button data-encdoc="${esc(m.enc)}" style="display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;background:rgba(0,0,0,.06);color:inherit;text-align:left;width:100%"><span style="font-size:26px">📄</span><span><b>${esc(m.name)}</b><br><small>${pesoTxt(m.size||0)} · 🔒 Toque para abrir</small></span></button>`;
+ else if(m.t==='doc')body+=`<a data-docabrir href="${esc(m.src)}" target="_blank" rel="noopener" download="${esc(m.name)}" style="display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;background:rgba(0,0,0,.06);color:inherit;text-decoration:none"><span style="font-size:26px">📄</span><span><b>${esc(m.name)}</b><br><small>${pesoTxt(m.size||0)} · ${m.pend!=null?'Enviando '+m.pend+'%':'Toque para abrir'}</small></span></a>`;
  if(m.t==='once')body+=m.opened?`<div class="once" style="color:var(--soft)"><i>1</i>Abierta</div>`:`<button class="once" data-once="${m.id}"><i>1</i>Foto · ver una vez</button>`;
  if(m.t==='voice'){const p=playing&&playing.id===m.id?playing.p:0;body+=`<div class="vc"><button class="pl" data-play="${m.id}" aria-label="Reproducir">${ic(playing&&playing.id===m.id?'pause':'play')}</button><div style="flex:1"><div class="wave">${bars(m.id).map((h,i)=>`<i class="${i/30<p?'p':''}" style="height:${h}%"></i>`).join('')}</div><small>${dur(playing&&playing.id===m.id?Math.round(m.dur*p):m.dur)}</small></div></div>`}
  if(m.t==='poll'){const tot=m.poll.o.reduce((a,o)=>a+o.v.length,0)||1;body+=`<div class="poll"><b>📊 ${esc(m.poll.q)}</b>${m.poll.o.map((o,i)=>`<button class="po ${o.v.includes('me')?'mine':''}" data-vote="${m.id}" data-i="${i}">${o.v.includes('me')?'✔ ':''}${esc(o.t)} · ${o.v.length}<div class="bar"><i style="width:${o.v.length/tot*100}%"></i></div></button>`).join('')}<small style="color:var(--soft)">Toca una opción para votar</small></div>`}
@@ -769,7 +803,7 @@ function renderMain(){const Mn=$('#main');$('#app').classList.toggle('inchat',!!
  let sub;if(ch.type==='self')sub='<small>Solo usted ve estos mensajes</small>';else if(ch.type==='ch')sub=`<small>Canal · ${ch.subs.toLocaleString('es-CO')} seguidores</small>`;else if(CT[ch.who]?.biz&&!typing[ch.id])sub='<small>Cuenta de empresa verificada</small>';else if(typing[ch.id])sub=`<small class="ty">${ch.type==='g'?esc(CT[typing[ch.id]].n.split(' ')[0])+' está ':''}escribiendo…</small>`;else if(ch.type==='g')sub=`<small>${ch.mem.length?ch.mem.map(k=>esc((CT[k]?CT[k].n:'').split(' ')[0])).join(', ')+', Tú':'Toque aquí para ver la información del grupo'}</small>`;else if(ch.blocked)sub='<small>Bloqueado</small>';else sub=`<small>${CT[ch.who].on?'en línea':ultVez(CT[ch.who].ls)}</small>`;
  let html='',lastDay='',prevF='';
  if(ch.rt&&ch.type==='c'&&!(S.alias||{})[ch.who]&&!ch.blocked&&!(CT[ch.who]&&(CT[ch.who].biz||CT[ch.who].vf)))html+=`<div class="sys" style="display:block">Este número no está en sus contactos<div style="display:flex;gap:8px;justify-content:center;margin-top:8px"><button class="chip" data-mi="block" style="color:#D93025">${ic('ban')} Bloquear</button><button class="chip on" data-rtsave="${esc(ch.who)}">${ic('user')} Guardar</button></div></div>`;
- html+=ch.type==='self'?'':`<div class="sys">${ic('lock')} ${ch.rt&&e2eChat(ch.id)?'Los mensajes de este chat están cifrados de punta a punta: solo usted y esta persona pueden leerlos.':ch.rt?'Los mensajes y llamadas viajan protegidos hasta el servidor de Vokkia.':'Los mensajes y las llamadas viajan protegidos (HTTPS).'}${ch.timer?' Mensajes temporales: '+TIMERS[ch.timer]+'.':''}${ch.noshare?' Privacidad avanzada activada.':''}</div>`;
+ html+=ch.type==='self'?'':`<div class="sys">${ic('lock')} ${ch.rt&&e2eChat(ch.id)?'Los mensajes de este chat están cifrados de punta a punta: solo usted y esta persona pueden leerlos.':ch.rt&&ch.type==='g'&&E2E.gkCur[ch.id]?'Los mensajes de este grupo están cifrados de punta a punta: solo sus miembros pueden leerlos.':ch.rt?'Los mensajes y llamadas viajan protegidos hasta el servidor de Vokkia.':'Los mensajes y las llamadas viajan protegidos (HTTPS).'}${ch.timer?' Mensajes temporales: '+TIMERS[ch.timer]+'.':''}${ch.noshare?' Privacidad avanzada activada.':''}</div>`;
  if(ch.type==='c'&&CT[ch.who].k===0)html+=`<div class="sys" style="background:light-dark(#FDE7EA,#3A1F24)">${ic('shield')} Este número no está en sus contactos. Cuidado con enlaces y pedidos de dinero. <button data-act2="block" style="color:#EA0038;font-weight:800">Bloquear</button></div>`;
  const ms=ch.msgs.filter(m=>visible(ch,m));
  const normal=ms.filter(m=>!(m.sched&&m.sched>Date.now())),sch=ms.filter(m=>m.sched&&m.sched>Date.now());
@@ -1277,6 +1311,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
   rtPedirAvisos();t.disabled=true;rtEntrar(ph,pw).then(()=>{const me=tn.getMeTopic();S.me.n=(me.public&&me.public.fn)||S.me.n;S.me.ph=ph;S.logged=true;save();close();renderAll();toast('¡Bienvenido de nuevo!')}).catch(e=>{t.disabled=false;rtEst('');toast(/401/.test(e.message||'')||e.code===401?'Clave incorrecta, o ese número aún no tiene cuenta':'No se pudo conectar. Intente de nuevo')})}
  else if('rtfind' in d)rtBuscar();
  else if(d.rtto){close();rtNuevo(d.rtto)}
+ else if(d.encget){t.disabled=true;toast('Descifrando el video…');e2eBajar(d.encget).then(()=>rtArmar(cur)).catch(e=>{t.disabled=false;toast(e.message==='vencido'?'Este archivo ya no está disponible: Vokkia guarda los archivos 30 días':'No se pudo abrir. Revise su conexión')})}
+ else if(d.encdoc){const inf=E2E.medInfo[d.encdoc]||{};const pdf=/pdf/.test(inf.mime||'')||/\.pdf$/i.test(inf.name||'');const w=pdf?window.open('','_blank'):null;toast('Abriendo '+(inf.name||'documento')+'…');e2eBajar(d.encdoc).then(u=>{if(w)w.location.href=u;else{const a=document.createElement('a');a.href=u;a.download=inf.name||'documento';document.body.appendChild(a);a.click();a.remove()}}).catch(e=>{if(w)w.close();toast(e.message==='vencido'?'Este archivo ya no está disponible: Vokkia guarda los archivos 30 días':'No se pudo abrir. Revise su conexión')})}
  else if('e2eok' in d){const pw=$('#e2epw').value;if(!pw){toast('Escriba su clave');return}t.disabled=true;t.textContent='Activando…';e2eActivarCon(pw).then(()=>{close();toast('Cifrado activado en este dispositivo');renderAll()}).catch(e=>{t.disabled=false;t.textContent='Activar';toast(e.message==='clave'?'Esa no es la clave de su cuenta':'No se pudo activar. Intente de nuevo')})}
  else if('e2eno' in d){S.e2eNo=Date.now()+86400000;save();close()}
  else if('e2eact' in d){S.e2eNo=0;close();e2ePedir()}
@@ -1293,7 +1329,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if('gpriv' in d)gHaz(async tp=>{await tp.setMeta({tags:[]});await tp.setMeta({desc:{defacs:{auth:'N',anon:'N'}}})},'El grupo volvió a ser privado');
  else if(d.gopt)gOpt(d.gopt);
  else if(d.gadm){const u=d.gadm,on=d.v==='1';gHaz(tp=>tp.setMeta({sub:{user:u,mode:on?GM.admin:GM.miem}}),on?'Ahora es administrador':'Ya no es administrador')}
- else if(d.gkick){if(!confirm('¿Sacar a esta persona del grupo?'))return;const u=d.gkick;gHaz(tp=>tp.delSubscription(u),'Salió del grupo')}
+ else if(d.gkick){if(!confirm('¿Sacar a esta persona del grupo?'))return;const u=d.gkick;E2E.gkRot[cur]=1;gHaz(tp=>tp.delSubscription(u),'Salió del grupo')}
  else if('gren' in d){const n=prompt('Nuevo nombre del grupo',getCh(cur).name||'');if(n&&n.trim())gHaz(tp=>tp.setMeta({desc:{public:{...(tp.public||{}),fn:n.trim().slice(0,40)}}}).then(()=>{getCh(cur).name=n.trim();renderAll()}),'Nombre cambiado')}
  else if('gsalir' in d){if(!confirm('¿Salir de este grupo?'))return;const id=cur;close();tn.getTopic(id).leave(true).catch(()=>{});S.chats=S.chats.filter(c=>c.id!==id);cur=null;save();renderAll();toast('Salió del grupo')}
  else if('sugct' in d)sugContactos();
@@ -1400,7 +1436,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-02-v51';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-02-v52';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
