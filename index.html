@@ -330,9 +330,6 @@ const seed=()=>({biz:null,me:{n:'Yo',info:'Disponible',u:'',ph:''},name:'Vokkia'
  folders:[{id:'todos',n:'Todos'},{id:'noleidos',n:'No leídos'},{id:'grupos',n:'Grupos'},{id:'personales',n:'Personales'},{id:'empresas',n:'Empresas'}],
  chats:[
   {id:'yo',type:'self',pin:1,unread:0,msgs:[M('me','Aquí guarda notas, enlaces y archivos para usted. Solo usted los ve. 📌',30*60e3,{s:3})]},
-  {id:'re',type:'c',who:'re',unread:1,msgs:[M('re','Hola 👋 Le recordamos su cita de *medicina general* mañana a las 10:00 a. m. en la Calle 22 No. 18-18, Santa Marta. ¿Nos confirma su asistencia?',20*60e3,{s:0,btns:['Confirmar cita','Reprogramar','Hablar con un asesor']})]},
-  {id:'an',type:'ch',who:'an',unread:2,subs:1240,msgs:[M('an','📢 *Matrículas abiertas 2027.* Preescolar, primaria y bachillerato por ciclos. Escríbanos para agendar su visita.',D+3*H,{s:0,rc:{'❤️':['a','v'],'👍':['d']}}),M('an','Mañana no hay clases por jornada pedagógica. ¡Feliz fin de semana! 🌞',2*H,{s:0})]},
-  {id:'po',type:'ch',who:'po',unread:1,subs:3870,msgs:[M('po','🎓 *Becas 500:* 500 cupos con beca para técnicos laborales. Inscríbase en poliandes.com',5*H,{s:0,rc:{'🔥':['c','l','a']}})]},
   {id:'s',type:'c',who:'s',unread:1,msgs:[M('s','¡Bienvenido a Vokkia! 💚 Escribe aquí si necesitas ayuda. Esta es una versión de prueba.',10*60e3,{s:0})]}],
  status:[],
  mine:[],
@@ -341,6 +338,7 @@ const hx=s=>{let h=2166136261>>>0,g=5381;for(const c of s){h=Math.imul(h^c.charC
 let S;try{S=JSON.parse(localStorage.getItem('vokkia3'))}catch(e){}
 if(S&&S.chats&&S.v===3){const F=['a','d','v','c','l','x'];S.chats=S.chats.filter(c=>!['a','g1','v','d','g2','x'].includes(c.id)&&!(c.who&&F.includes(c.who))).map(c=>c.mem?{...c,mem:c.mem.filter(m=>!F.includes(m))}:c);S.status=[];S.calls=(S.calls||[]).filter(c=>!F.includes(c.w));S.v=4;try{localStorage.setItem('vokkia3',JSON.stringify(S))}catch(e){}}
 if(!S||!S.chats||S.v!==4)S=seed();
+try{S.chats=S.chats.filter(c=>!['re','an','po'].includes(c.id))}catch(e){}
 if(S.logged&&!phOk(S.me.ph)&&!smsOk(S.me.ph)){S.logged=false;S.me.ph=''}
 const save=()=>{try{localStorage.setItem('vokkia3',JSON.stringify({...S,chats:S.chats.map(c=>c.rt?{...c,msgs:[]}:c)}))}catch(e){}};
 let emoTab='e',tab='chats',flt='todos',q='',cur=null,replyTo=null,editId=null,selMsg=null,emoOpen=false,typing={},rec=null,playing=null,showArch=false,unlocked={},appOpen=false;
@@ -1181,7 +1179,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-01-v29';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-01-v30';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
