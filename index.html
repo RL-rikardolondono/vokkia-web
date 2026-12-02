@@ -411,10 +411,14 @@ async function e2eIniciar(pw){try{const ph=String(S.me.ph||'').replace(/\D/g,'')
   localStorage.setItem('vkE2E',JSON.stringify(jwk));await e2eUsar(jwk);renderAll()}catch(e){console.warn('e2e',e)}}
 /* Para sesiones abiertas antes del cifrado: pide la clave una vez */
 function e2ePedir(){if(E2E.ok||S.e2eNo>Date.now()||!S.rt)return;if($('#ov').classList.contains('on'))return;open(hd('Cifrado de punta a punta')+`<div class="cb"><p style="margin-top:0">Desde ahora sus chats van cifrados: ni siquiera Vokkia puede leerlos. Para activarlo en este dispositivo escriba su clave de Vokkia (la misma con la que entra).</p><input class="fld" id="e2epw" type="password" placeholder="Su clave" autocomplete="current-password"><button class="btn" data-e2eok>Activar</button><button class="btn gh" data-e2eno>Más tarde</button></div>`)}
-async function e2eActivarCon(pw){const ph=String(S.me.ph||'').replace(/\D/g,'').slice(-10);
- const c2=new tinode.Tinode({appName:'Vokkia',host:RTH,apiKey:RTK,transport:'ws',secure:true,persist:false},null,true);
- try{await c2.connect();await c2.loginBasic('v'+ph,pw)}catch(e){try{c2.disconnect()}catch(x){}throw new Error('clave')}try{c2.disconnect()}catch(x){}
- await e2eIniciar(pw);if(!E2E.ok)throw new Error('llave')}
+async function e2eActivarCon(pw0){const ph=String(S.me.ph||'').replace(/\D/g,'').slice(-10);const cand=[...new Set([pw0,pw0.trim()])].filter(Boolean);
+ /* 1) Si la cuenta ya tiene llave guardada, la clave correcta la abre: no hace falta entrar otra vez */
+ try{const t=await e2eCaja();const pv=(t.private&&typeof t.private==='object')?t.private:{};if(pv.e2e){for(const pw of cand){try{const w=await e2eKdf(pw,ph);const jwk=JSON.parse(await aesDec(w,pv.e2e));localStorage.setItem('vkE2E',JSON.stringify(jwk));await e2eUsar(jwk);renderAll();return}catch(e){}}}}catch(e){}
+ /* 2) Sin llave guardada: se comprueba la clave con el servidor antes de crearla */
+ let ok=null,red=false;for(const pw of cand){const c2=new tinode.Tinode({appName:'Vokkia',host:RTH,apiKey:RTK,transport:'ws',secure:true,persist:false},null,true);
+  try{await c2.connect();await c2.loginBasic('v'+ph,pw);ok=pw}catch(e){if(!(e&&(e.code===401||e.code===403||/401|403|auth|fail/i.test(String(e.message||'')))))red=true}try{c2.disconnect()}catch(x){}if(ok)break}
+ if(!ok)throw new Error(red?'red':'clave');
+ await e2eIniciar(ok);if(!E2E.ok)throw new Error('llave')}
 function e2ePeer(name){const c=CT[name]||{};let pk=c.pk;if(!pk){try{const p=tn.getTopic(name).public;pk=p&&p.pk}catch(e){}}return pk&&pk.x&&pk.y?pk:null}
 async function e2eClave(pk){const k=pk.x+'.'+pk.y;if(E2E.claves[k])return E2E.claves[k];const pub=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:pk.x,y:pk.y,ext:true},{name:'ECDH',namedCurve:'P-256'},false,[]);
  const r=await crypto.subtle.deriveKey({name:'ECDH',public:pub},E2E.priv,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);E2E.claves[k]=r;return r}
@@ -1421,7 +1425,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if(d.versol!==undefined&&t.matches('[data-versol]')){verSol=d.versol==='1';renderList()}
  else if(d.solok){S.solOk=S.solOk||{};S.solOk[d.solok]=1;save();renderAll();toast('Solicitud aceptada')}
  else if(d.soldel){if(!confirm('¿Eliminar esta solicitud?'))return;const c0=getCh(d.soldel);if(c0){cur=null;try{borrarChat(c0.id)}catch(e){S.chats=S.chats.filter(x=>x.id!==c0.id);save()}}renderAll()}
- else if('e2eok' in d){const pw=$('#e2epw').value;if(!pw){toast('Escriba su clave');return}t.disabled=true;t.textContent='Activando…';e2eActivarCon(pw).then(()=>{close();toast('Cifrado activado en este dispositivo');renderAll()}).catch(e=>{t.disabled=false;t.textContent='Activar';toast(e.message==='clave'?'Esa no es la clave de su cuenta':'No se pudo activar. Intente de nuevo')})}
+ else if('e2eok' in d){const pw=$('#e2epw').value;if(!pw){toast('Escriba su clave');return}t.disabled=true;t.textContent='Activando…';e2eActivarCon(pw).then(()=>{close();toast('Cifrado activado en este dispositivo');renderAll()}).catch(e=>{t.disabled=false;t.textContent='Activar';toast(e.message==='clave'?'Esa no es la clave de su cuenta. Revise mayúsculas y que no quede un espacio al final':e.message==='red'?'No hay conexión con el servidor. Intente de nuevo en un momento':'No se pudo activar. Intente de nuevo')})}
  else if('e2eno' in d){S.e2eNo=Date.now()+86400000;save();close()}
  else if('e2eact' in d){S.e2eNo=0;close();e2ePedir()}
  else if('tnewg' in d){close();gsel=new Set();newGroup()}
@@ -1538,13 +1542,13 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-copylink]'))re
 function barraAvisos(){try{const old=document.getElementById('barAv');if(!('Notification' in window)||!S.logged||!tn){old&&old.remove();return}
  const pm=Notification.permission;if(pm==='granted'){old&&old.remove();return}if(old)return;
  const b=document.createElement('div');b.id='barAv';b.style.cssText='position:fixed;left:12px;right:12px;bottom:72px;z-index:50;background:var(--grad);color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 18px #0004;font-size:15px;max-width:520px;margin:0 auto';
- b.innerHTML=pm==='denied'?'<span style="flex:1">🔕 Los avisos están bloqueados. Mantenga presionado el ícono de Vokkia › <b>Información de la app</b> › <b>Notificaciones</b> › Permitir</span><button data-avx style="color:#fff;font-size:20px">✕</button>':'<span style="flex:1">🔔 Active los avisos para recibir mensajes y llamadas con Vokkia cerrada</span><button data-avok style="background:#fff;color:#0B6E63;border-radius:20px;padding:8px 14px;font-weight:700">Activar</button><button data-avx style="color:#fff;font-size:20px">✕</button>';
+ b.innerHTML=pm==='denied'?'<span style="flex:1">🔕 Los avisos están bloqueados. '+(/Android|iPhone|iPad/i.test(navigator.userAgent)&&!/Windows|Macintosh/.test(navigator.userAgent)?'Mantenga presionado el ícono de Vokkia › <b>Información de la app</b> › <b>Notificaciones</b> › Permitir':'Toque el candado 🔒 junto a la dirección vokkia.com › <b>Notificaciones</b> › Permitir, y recargue la página')+'</span><button data-avx style="color:#fff;font-size:20px">✕</button>':'<span style="flex:1">🔔 Active los avisos para recibir mensajes y llamadas con Vokkia cerrada</span><button data-avok style="background:#fff;color:#0B6E63;border-radius:20px;padding:8px 14px;font-weight:700">Activar</button><button data-avx style="color:#fff;font-size:20px">✕</button>';
  document.body.appendChild(b)}catch(e){}}
 document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){document.getElementById('barAv')?.remove();return}
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-02-v54';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-02-v55';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
