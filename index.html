@@ -247,7 +247,16 @@ select.fld{padding:10px 12px}
 .etabs button{padding:6px 12px;border-radius:14px;font-weight:700;font-size:13px;color:var(--soft)}.etabs button.on{background:var(--panel);color:var(--brandD)}
 .emo .chip{font-size:14px;height:auto;padding:8px 14px;margin-top:8px}
 .tr{display:block;font-size:13px;color:var(--soft);border-top:1px dashed var(--line);margin-top:4px;padding-top:4px}
-.tab svg.i{display:none}@media(max-width:430px){.tab{font-size:13px;padding:10px 2px}}
+.tabs{order:9;display:flex;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--panel)}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;border-radius:0;background:none!important;color:var(--ink);font-weight:600;font-size:12.5px}
+.tab .ti{position:relative;display:grid;place-items:center;width:58px;height:32px;border-radius:16px}
+.tab.on .ti{background:light-dark(#CDEFE8,#123443);color:var(--brandD)}
+.tab.on{color:var(--brandD);font-weight:800}
+.tab svg.i{width:24px;height:24px}
+.tab .n{position:absolute;top:-4px;right:2px;background:var(--brand2);color:#fff;font-size:11px;border-radius:9px;padding:0 6px;min-width:18px;line-height:18px}
+.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:6px 12px 8px}.chips::-webkit-scrollbar{display:none}.chip{flex:none}
+.row{padding-top:12px!important;padding-bottom:12px!important}
+@media(max-width:700px){#bCoins{display:none!important}}
 .bizt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .bizt button{padding:7px 12px;border-radius:16px;background:var(--panel2);font-weight:700;font-size:13px;color:var(--soft)}.bizt button.on{background:var(--brand);color:#fff}
 .plan{border:2px solid var(--line);border-radius:14px;padding:12px;margin-top:8px;display:block;width:100%;text-align:left}
@@ -264,13 +273,12 @@ select.fld{padding:10px 12px}
    <button class="coinpill" id="bInst" style="display:none;background:var(--grad);color:#fff" aria-label="Instalar Vokkia">⬇ Instalar</button><button class="coinpill" id="bCoins" aria-label="Mis SkyCoins"></button><button class="ib" id="bSearch" title="Buscar" aria-label="Buscar"></button>
    <button class="ib" id="bSet" title="Configuración" aria-label="Configuración"></button>
   </div>
-  <div class="tabs" id="tabs"></div>
   <div class="sidewrap">
    <div id="filters"></div>
    <div class="list" id="list"></div>
    <button class="fab" id="fab" aria-label="Nuevo"></button>
   </div>
-  <div class="foot">Versión de prueba · <b>by SkyNet Genesis</b></div>
+  <nav class="tabs" id="tabs" aria-label="Secciones"></nav>
  </aside>
  <main class="main" id="main"></main>
 </div>
@@ -340,7 +348,7 @@ if(!S||!S.chats||S.v!==4)S=seed();
 try{S.chats=S.chats.filter(c=>!['re','an','po','s'].includes(c.id))}catch(e){}
 if(S.logged&&!phOk(S.me.ph)&&!smsOk(S.me.ph)){S.logged=false;S.me.ph=''}
 const save=()=>{try{localStorage.setItem('vokkia3',JSON.stringify({...S,chats:S.chats.map(c=>c.rt?{...c,msgs:[]}:c)}))}catch(e){}};
-let emoTab='e',tab='chats',flt='todos',q='',cur=null,replyTo=null,editId=null,selMsg=null,emoOpen=false,typing={},rec=null,playing=null,showArch=false,unlocked={},appOpen=false;
+let srchOn=false,emoTab='e',tab='chats',flt='todos',q='',cur=null,replyTo=null,editId=null,selMsg=null,emoOpen=false,typing={},rec=null,playing=null,showArch=false,unlocked={},appOpen=false;
 
 
 /* ---------- servidor real (Tinode) ---------- */
@@ -561,7 +569,7 @@ function applyBrand(){document.documentElement.style.setProperty('--font',"'Popp
 function inFolder(c,f){if(f==='todos')return true;if(f==='noleidos')return !!c.unread;if(f==='grupos')return c.type==='g';if(f==='personales')return c.type==='c'&&!CT[c.who].biz;if(f==='empresas')return (c.type==='c'||c.type==='ch')&&!!CT[c.who].biz;
  const fo=S.folders.find(x=>x.id===f);return fo&&fo.ids?fo.ids.includes(c.id):true}
 function renderTabs(){const un=S.chats.filter(c=>c.unread&&!c.archived&&!c.muted).length,ns=S.status.filter(s=>!s.seen).length;
- $('#tabs').innerHTML=[['chats','Chats',un],['estados','Estados',ns],['llamadas','Llamadas',0],['skynet','SkyNet',0]].map(([k,l,n])=>`<button class="tab ${tab===k?'on':''}" data-tab="${k}">${ic(k==='chats'?'chats':k==='estados'?'status':k==='skynet'?'spark':'phone')}${l}${n?`<span class="n">${n}</span>`:''}</button>`).join('');
+ $('#tabs').innerHTML=[['chats','Chats',un],['estados','Estados',ns],['llamadas','Llamadas',0],['skynet','SkyNet',0],['tu','Tú',0]].map(([k,l,n])=>`<button class="tab ${tab===k?'on':''}" data-tab="${k}"><span class="ti">${ic(k==='chats'?'chats':k==='estados'?'status':k==='skynet'?'spark':k==='tu'?'user':'phone')}${n?`<span class="n">${n}</span>`:''}</span>${l}</button>`).join('');
  $('#fab').innerHTML=ic(tab==='chats'?'pen':tab==='estados'?'cam':'phone');$('#fab').style.display=tab==='skynet'?'none':'';renderCoins()}
 function chatRow(c){const m=last(c),ty=typing[c.id];const fr=c.type==='g'&&m.f!=='me'&&CT[m.f]?esc(CT[m.f].n.split(' ')[0])+': ':'';
  const pv=c.locked?'🔒 Chat bloqueado':ty?'<b style="color:var(--brand2)">escribiendo…</b>':(m.f==='me'&&m.t!=='del'&&m.t!=='sys'&&c.type!=='self'?tick(m.s):'')+fr+esc(prev(m));
@@ -569,7 +577,7 @@ function chatRow(c){const m=last(c),ty=typing[c.id];const fr=c.type==='g'&&m.f!=
  return `<button class="row ${cur===c.id?'on':''}" data-chat="${c.id}">${chAv(c)}<div class="rb"><div class="r1"><b>${nm(c)}</b><small class="${c.unread&&!c.muted?'u':''}">${m.ts?when(m.ts):''}</small></div><div class="r2"><span>${pv}</span><span style="display:flex;gap:4px;align-items:center;overflow:visible;flex:none">${icons}${c.unread?`<i class="badge" style="${c.muted?'background:var(--soft)':''}">${c.unread}</i>`:''}</span></div></div></button>`}
 function renderList(){renderTabs();const L=$('#list'),F=$('#filters');
  if(tab==='chats'){
-  F.innerHTML=`<div class="search">${ic('search')}<input id="q" placeholder="Buscar chats, mensajes o @usuarios" value="${esc(q)}"></div><div class="chips">${S.folders.map(f=>`<button class="chip ${flt===f.id?'on':''}" data-f="${f.id}">${esc(f.n)}</button>`).join('')}<button class="chip" data-newfolder aria-label="Nueva carpeta">+ Carpeta</button></div>`;
+  F.innerHTML=(srchOn||q?`<div class="search">${ic('search')}<input id="q" placeholder="Buscar" value="${esc(q)}"></div>`:'')+`<div class="chips">${S.folders.map(f=>`<button class="chip ${flt===f.id?'on':''}" data-f="${f.id}">${esc(f.n)}</button>`).join('')}<button class="chip" data-newfolder aria-label="Nueva carpeta">+ Carpeta</button></div>`;
   if(showArch){const ar=S.chats.filter(c=>c.archived);L.innerHTML=`<button class="row" data-arch>${ic('back')}<b>Archivados</b></button>`+(ar.map(chatRow).join('')||'<p style="padding:24px;text-align:center;color:var(--soft)">No hay chats archivados.</p>');return}
   let cs=S.chats.filter(c=>!c.archived&&inFolder(c,flt));
   if(q){const k=q.toLowerCase().replace(/^@/,'');cs=S.chats.filter(c=>cname(c).toLowerCase().includes(k)||(c.type==='c'&&CT[c.who].u.includes(k))||(!c.locked&&c.msgs.some(m=>(m.text||'').toLowerCase().includes(k))))}
@@ -953,7 +961,7 @@ function bizPanel(){const B=S.biz;const pl=PLANES.find(x=>x.id===B.plan);const T
 
 /* ---------- eventos ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],[data-chmenu],[data-gopin]');if(!t||t.disabled)return;const d=t.dataset;const ch=cur&&getCh(cur);
- if(d.tab){tab=d.tab;showArch=false;renderList()}
+ if(d.tab){if(d.tab==='tu'){settings();return}tab=d.tab;showArch=false;renderList()}
  else if(d.f){flt=d.f;showArch=false;renderList()}
  else if('arch' in d){showArch=!showArch;renderList()}
  else if(d.chat||d.chat2){cur=d.chat||d.chat2;selMsg=null;replyTo=null;editId=null;emoOpen=false;close();renderAll()}
@@ -1046,7 +1054,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if(d.bchplan){S.biz.plan=d.bchplan;save();bizPanel();toast('Plan cambiado')}
  else if('bpay' in d){if(ENPLAY)pagarPlanPlay();else toast('El pago con Bold se activa muy pronto. Por ahora la cuenta queda en prueba')}
  else if('bquit' in d){S.biz=null;save();close();renderAll();toast('Volvió a cuenta personal')}
- else if(t.id==='bSearch'){tab='chats';renderList();$('#q').focus()}
+ else if(t.id==='bSearch'){tab='chats';srchOn=!srchOn;if(!srchOn)q='';renderList();const qq=$('#q');if(qq)qq.focus()}
  else if(t.id==='bSet')settings();
  else if(t.id==='fab'){if(tab==='estados')myStatus();else newChat()}
  else if('close' in d)close();
