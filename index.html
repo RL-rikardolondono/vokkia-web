@@ -365,17 +365,21 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tn&&S.rt&
 function rtEst(t){let b=$('#rtbar');if(!b){b=document.createElement('div');b.id='rtbar';b.style.cssText='position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:60;background:#111b21;color:#fff;font-size:13px;padding:6px 14px;border-radius:0 0 12px 12px;display:none';document.body.appendChild(b)}b.textContent=t;b.style.display=t?'block':'none'}
 async function rtConectar(sinSesion){const c=rtCli();if(!c.isConnected()){rtEst('Conectando con el servidor…');const tm=setTimeout(()=>rtEst('Despertando el servidor, puede tardar hasta un minuto…'),4000);try{await c.connect()}finally{clearTimeout(tm)}rtEst('')}
  if(!sinSesion&&S.rt&&S.rt.tok&&!c.isAuthenticated())await rtRelogin();return c}
+const fmtPh=p=>{p=String(p||'').replace(/\D/g,'').slice(-10);return p.length===10?'+57 '+p.slice(0,3)+' '+p.slice(3,6)+' '+p.slice(6):''};
+function rtNom(u,pub){S.alias=S.alias||{};S.phones=S.phones||{};const ph=(pub&&pub.ph)||S.phones[u];if(pub&&pub.ph)S.phones[u]=pub.ph;
+ if(S.alias[u])return S.alias[u];if((typeof VERIF!=='undefined'&&VERIF.has(u))||(typeof CREADOR!=='undefined'&&u===CREADOR))return (pub&&pub.fn)||'Contacto';
+ return fmtPh(ph)||'Contacto nuevo'}
 function rtGuardaCT(){S.rtCT={};Object.keys(CT).forEach(k=>{if(/^(usr|grp)/.test(k))S.rtCT[k]=CT[k]});save()}
 async function rtEntrar(ph,pw,nombre){const c=await rtConectar(true);
  if(nombre!==undefined)await c.createAccountBasic('v'+ph,pw,{public:{fn:nombre},tags:['vk'+ph],login:true});
  else await c.loginBasic('v'+ph,pw);
  S.rt={uid:c.getCurrentUserID(),tok:c.getAuthToken()};save();await rtIniciar()}
 async function rtReanudar(){if(!S.rt||!S.rt.tok||!rtHay())return;try{const c=await rtConectar(true);c.setAuthToken(S.rt.tok);await c.loginToken(S.rt.tok.token);S.rt.tok=c.getAuthToken();save();await rtIniciar()}catch(e){rtEst('');if(e&&(e.code===401||/401/.test(e.message||''))){S.rt=null;S.logged=false;save();login();toast('Su sesión venció. Entre de nuevo con su clave')}else{toast('Sin conexión con el servidor. Reintentando…');setTimeout(rtReanudar,15000)}}}
-async function rtIniciar(){const me=tn.getMeTopic();me.onSubsUpdated=()=>rtSync();me.onContactUpdate=()=>rtSync();
+async function rtIniciar(){const me=tn.getMeTopic();setTimeout(()=>{try{const pu=me.public||{};const ph=String(S.me.ph||'').replace(/\D/g,'').slice(-10);if(ph&&pu.ph!==ph)me.setMeta({desc:{public:{...pu,ph}}}).catch(()=>{})}catch(e){}},2500);me.onSubsUpdated=()=>rtSync();me.onContactUpdate=()=>rtSync();
  if(!me.isSubscribed())await me.subscribe(me.startMetaQuery().withLaterSub().withDesc().build());rtSync();setTimeout(rtPush,1500)}
 function rtSync(){const me=tn.getMeTopic();const vistos=[];
  me.contacts(c=>{const name=c.topic||c.name;if(!name||!/^(usr|grp)/.test(name))return;vistos.push(name);const g=name.startsWith('grp');
-  if(!g)CT[name]={n:(c.public&&c.public.fn)||'Contacto',u:'',c:rtCol(name),on:c.online?1:0,i:'',k:1};
+  if(!g)CT[name]={...(CT[name]||{}),n:rtNom(name,c.public),pn:(c.public&&c.public.fn)||'',u:'',c:rtCol(name),on:c.online?1:0,i:'',k:1};
   let ch=getCh(name);if(!ch){ch={id:name,rt:1,type:g?'g':'c',who:g?undefined:name,name:g?((c.public&&c.public.fn)||'Grupo'):undefined,c:g?rtCol(name):undefined,mem:[],unread:0,msgs:[]};S.chats.push(ch)}
   if(g)ch.name=(c.public&&c.public.fn)||ch.name;if(cur!==name)ch.unread=c.unread||0;rtAbrir(name)});
  rtGuardaCT();renderAll()}
@@ -394,7 +398,7 @@ function rtArmar(name){const ch=getCh(name),t=tn.getTopic(name);if(!ch)return;co
   else if(c&&c.vk==='vote'){(votos[c.s]=votos[c.s]||{})[m.from]=+String(c.i||0).replace('o','');m._skip=1}});
  const ms=[];let nuevo=null;
  raw.forEach(m=>{if(m._skip)return;const id=name+':'+(m.seq||('p'+m.ts));const o=viejos[id]||{};const mine=m.from===yo||!m.from;
-  if(!mine&&m.from&&!CT[m.from]){const u=t.userDesc&&t.userDesc(m.from);CT[m.from]={n:(u&&u.public&&u.public.fn)||'Participante',u:'',c:rtCol(m.from),on:0,i:'',k:1}}
+  if(!mine&&m.from&&!CT[m.from]){const u=t.userDesc&&t.userDesc(m.from);CT[m.from]={n:rtNom(m.from,u&&u.public),u:'',c:rtCol(m.from),on:0,i:'',k:1}}
   const h=m.head||{};
   if(h.webrtc){const st=(estado[m.seq]&&estado[m.seq].webrtc)||h.webrtc;const d=(estado[m.seq]&&estado[m.seq]['webrtc-duration'])||h['webrtc-duration'];const vid=!h.aonly;
    const txt={started:mine?'Llamando…':'Llamada entrante',accepted:'Llamada en curso',finished:'Llamada'+(d?' · '+dur(Math.round(d/1000)):''),missed:mine?'Sin respuesta':'Llamada perdida',declined:'Llamada rechazada',disconnected:'Llamada cortada'}[st]||'Llamada';
@@ -431,7 +435,10 @@ function rtBuscar(){const v=($('#rtq').value||'').replace(/\D/g,'').slice(-10);i
  const box=$('#rtres');box.innerHTML='<p style="color:var(--soft)">Buscando…</p>';
  (async()=>{try{await rtConectar();const f=tn.getFndTopic();if(!f.isSubscribed())await f.subscribe();await f.setMeta({desc:{public:'vk'+v}});await f.getMeta(f.startMetaQuery().withSub().build());const r=[];f.contacts(c=>r.push(c));
   const yo=tn.getCurrentUserID();const rr=r.filter(c=>(c.user||c.topic)!==yo);
-  box.innerHTML=rr.length?rr.map(c=>{const u=c.user||c.topic,n=(c.public&&c.public.fn)||'Contacto';CT[u]=CT[u]||{n,u:'',c:rtCol(u),on:0,i:'',k:1};return `<button class="row" data-rtto="${esc(u)}">${av(n,rtCol(u),'sm')}<div style="flex:1"><b>${esc(n)}</b><br><small style="color:var(--soft)">+57 ${esc(v)}</small></div></button>`}).join(''):`<p style="color:var(--soft)">Ese número todavía no usa Vokkia.</p>`}catch(e){box.innerHTML='<p style="color:var(--soft)">No se pudo buscar. Revise su conexión.</p>'}})()}
+  box.innerHTML=rr.length?rr.map(c=>{const u=c.user||c.topic;S.phones=S.phones||{};S.phones[u]=v;const n=rtNom(u,{...(c.public||{}),ph:v});CT[u]={...(CT[u]||{}),n,u:'',c:rtCol(u),on:0,i:'',k:1};return `<div class="row" style="flex-wrap:wrap">${av(n,rtCol(u),'sm')}<div style="flex:1"><b>${esc(n)}</b><br><small style="color:var(--soft)">${S.alias&&S.alias[u]?esc(fmtPh(v)):'No está en sus contactos'}</small></div><div style="display:flex;gap:6px;width:100%;margin-top:8px"><button class="btn" style="margin:0;flex:1" data-rtto="${esc(u)}">${ic('chats')} Escribir</button><button class="btn" style="margin:0;flex:1" data-rtcall="${esc(u)}">${ic('phone')} Llamar</button><button class="btn gh" style="margin:0;flex:1" data-rtsave="${esc(u)}">Guardar</button></div></div>`}).join(''):`<p style="color:var(--soft)">Ese número todavía no usa Vokkia.</p>`}catch(e){box.innerHTML='<p style="color:var(--soft)">No se pudo buscar. Revise su conexión.</p>'}})()}
+async function rtBuscarUno(v){await rtConectar();const f=tn.getFndTopic();if(!f.isSubscribed())await f.subscribe();await f.setMeta({desc:{public:'vk'+v}});await f.getMeta(f.startMetaQuery().withSub().build());const r=[];f.contacts(c=>r.push(c));const yo=tn.getCurrentUserID();const c=r.find(c=>(c.user||c.topic)!==yo);if(!c)return null;const u=c.user||c.topic;S.phones=S.phones||{};S.phones[u]=v;return u}
+function marcar(){open(hd('Llamar')+`<div class="cb"><label for="dialn" style="margin-top:0">Número de celular</label><input class="fld" id="dialn" inputmode="tel" placeholder="300 123 4567" style="font-size:24px;text-align:center;letter-spacing:2px"><div style="display:flex;gap:8px"><button class="btn" data-dialgo="a">${ic('phone')} Llamar</button><button class="btn gh" data-dialgo="v">${ic('video')} Video</button></div></div>`);setTimeout(()=>{const i=$('#dialn');i&&i.focus()},50)}
+function guardarContacto(u){const ph=(S.phones||{})[u];open(hd('Guardar contacto')+`<div class="cb"><p style="margin-top:0;color:var(--soft)">${esc(fmtPh(ph)||'')}</p><label for="ctn">Nombre</label><input class="fld" id="ctn" maxlength="30" value="${esc((S.alias||{})[u]||'')}" placeholder="Como usted quiera llamarlo"><button class="btn" data-savectok="${esc(u)}">Guardar</button></div>`);setTimeout(()=>{const i=$('#ctn');i&&i.focus()},50)}
 function rtNuevo(u){let ch=getCh(u);if(!ch){ch={id:u,rt:1,type:'c',who:u,unread:0,msgs:[]};S.chats.push(ch);rtGuardaCT()}cur=u;tab='chats';close();renderAll();rtAbrir(u)}
 async function rtGrupo(n,mem){try{await rtConectar();const t=tn.getTopic(tn.newGroupTopicName());await t.subscribe(null,{desc:{public:{fn:n}}});for(const u of mem)await t.invite(u,null);const name=t.name;rtSync();cur=name;tab='chats';close();renderAll();toast('Grupo creado')}catch(e){toast('No se pudo crear el grupo')}}
 
@@ -592,7 +599,7 @@ function renderList(){renderTabs();const L=$('#list'),F=$('#filters');
   <div class="sec">Recientes</div>${S.status.filter(s=>!s.seen).map(stRow).join('')||'<p style="padding:0 16px;color:var(--soft);font-size:14px">Ya viste todos los estados.</p>'}
   ${S.status.some(s=>s.seen)?'<div class="sec">Vistos</div>'+S.status.filter(s=>s.seen).map(stRow).join(''):''}`;
  }else{F.innerHTML='';
-  L.innerHTML=`<div class="sec">Recientes</div>`+S.calls.slice().sort((a,b)=>b.ts-a.ts).map(c=>{const p=CT[c.w];
+  L.innerHTML=`<div style="display:flex;gap:18px;padding:14px 18px 4px"><button data-dial style="display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:600;font-size:13px;color:var(--ink)"><span style="width:58px;height:58px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;color:var(--brandD)">${ic('phone')}</span>Llamar</button><button data-newchatq style="display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:600;font-size:13px;color:var(--ink)"><span style="width:58px;height:58px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;color:var(--brandD)">${ic('user')}</span>Contactos</button></div><div class="sec">Recientes</div>`+(S.calls.length?'':`<p style="padding:20px;text-align:center;color:var(--soft)">Aún no hay llamadas. Toque «Llamar» y escriba el número.</p>`)+S.calls.slice().sort((a,b)=>b.ts-a.ts).map(c=>{const p=CT[c.w];
    return `<div class="row">${av(p.n,p.c)}<div class="rb"><div class="r1"><b style="${c.ok?'':'color:#EA0038'}">${esc(p.n)}</b></div><div class="r2"><span style="color:${c.ok?'var(--soft)':'#EA0038'}">${ic(c.dir==='in'?'arrIn':'arrOut')} ${c.ok?(c.dir==='in'?'Entrante':'Saliente'):'Perdida'} · ${when(c.ts)}${c.dur?' · '+dur(c.dur):''}</span><button class="ib" data-call="${c.w}" data-v="${c.v}" aria-label="Llamar" style="color:var(--brand)">${ic(c.v?'video':'phone')}</button></div></div></div>`}).join('')+
    (S.priv.unknownCalls?`<p style="padding:12px 16px;color:var(--soft);font-size:13px;display:flex;gap:6px;align-items:center">${ic('shield')} Las llamadas de números desconocidos se silencian.</p>`:'');
  }}
@@ -712,7 +719,7 @@ addEventListener('popstate',()=>{if($('#ov').classList.contains('on')){close();i
 const hd=t=>`<h2>${t}<button class="ib" data-close aria-label="Cerrar">${ic('x')}</button></h2>`;
 const mi=(k,icn,t,red)=>`<button data-mi="${k}" class="${red?'red':''}">${ic(icn)}${t}</button>`;
 function chatMenu(){const ch=getCh(cur);const self=ch.type==='self';
- open(hd(esc(cname(ch)))+`<div class="menu">${self?'':mi('info','user',ch.type==='g'?'Información del grupo':'Ver contacto')}
+ open(hd(esc(cname(ch)))+`<div class="menu">${ch.rt&&ch.type==='c'?mi('savect','user',(S.alias||{})[ch.who]?'Cambiar nombre del contacto':'Guardar contacto'):''}${self?'':mi('info','user',ch.type==='g'?'Información del grupo':'Ver contacto')}
  ${self?'':mi('watch','tv','Ver juntos (SkyNet Play)')}${ch.type==='c'&&!CT[ch.who].biz?mi('buzz','buzz','Enviar zumbido'+(S.owned.buzz?'':' (100 SkyCoins)')):''}
  ${mi('starred','star','Mensajes destacados')}${self?'':mi('timer','timer','Mensajes temporales: '+TIMERS[ch.timer||0])}
  ${mi('pinchat','pin',ch.pin?'Desfijar chat':'Fijar chat')}${self?'':mi('mute','mute',ch.muted?'Activar sonido':'Silenciar notificaciones')}
@@ -993,7 +1000,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
   playing.i=setInterval(()=>{playing.p=Math.min(1,(Date.now()-st0)/(m.dur*1000));keepScroll(renderMain);if(playing.p>=1){clearInterval(playing.i);playing=null;keepScroll(renderMain)}},250);toast('Prueba: en la app real se escuchará la voz')}
  else if('chmenu' in d){chatMenu()}
  else if(d.mi){const k=d.mi;
-  if(k==='info')info();else if(k==='starred')starred();else if(k==='timer')timerMenu();
+  if(k==='savect'){const c0=getCh(cur);close();guardarContacto(c0.who)}else if(k==='info')info();else if(k==='starred')starred();else if(k==='timer')timerMenu();
   else if(k==='pinchat'){ch.pin=ch.pin?0:1;save();close();renderAll()}
   else if(k==='mute'){ch.muted=ch.muted?0:1;save();close();renderAll();toast(ch.muted?'Chat silenciado':'Sonido activado')}
   else if(k==='archive'){ch.archived=ch.archived?0:1;save();close();cur=null;renderAll();toast(ch.archived?'Chat archivado':'Chat desarchivado')}
@@ -1056,7 +1063,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if('bquit' in d){S.biz=null;save();close();renderAll();toast('Volvió a cuenta personal')}
  else if(t.id==='bSearch'){tab='chats';srchOn=!srchOn;if(!srchOn)q='';renderList();const qq=$('#q');if(qq)qq.focus()}
  else if(t.id==='bSet')settings();
- else if(t.id==='fab'){if(tab==='estados')myStatus();else newChat()}
+ else if(t.id==='fab'){if(tab==='estados')myStatus();else if(tab==='llamadas')marcar();else newChat()}
  else if('close' in d)close();
  else if(d.priv){if(S.priv.strict&&['unknownCalls','linkPrev','unknownMedia'].includes(d.priv))return;S.priv[d.priv]=S.priv[d.priv]?0:1;
   if(d.priv==='strict'){if(S.priv.strict)Object.assign(S.priv,{last:'contactos',photo:'contactos',about:'contactos',groups:'contactos',number:'nadie',unknownCalls:1,linkPrev:0,unknownMedia:0});save();settings();toast(S.priv.strict?'Ajustes estrictos activados':'Ajustes estrictos desactivados');renderAll();return}
@@ -1096,6 +1103,12 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
   rtPedirAvisos();t.disabled=true;rtEntrar(ph,pw).then(()=>{const me=tn.getMeTopic();S.me.n=(me.public&&me.public.fn)||S.me.n;S.me.ph=ph;S.logged=true;save();close();renderAll();toast('¡Bienvenido de nuevo!')}).catch(e=>{t.disabled=false;rtEst('');toast(/401/.test(e.message||'')||e.code===401?'Clave incorrecta, o ese número aún no tiene cuenta':'No se pudo conectar. Intente de nuevo')})}
  else if('rtfind' in d)rtBuscar();
  else if(d.rtto)rtNuevo(d.rtto);
+ else if(d.rtcall){const u=d.rtcall;let ch=getCh(u);if(!ch){ch={id:u,rt:1,type:'c',who:u,unread:0,msgs:[]};S.chats.push(ch);rtGuardaCT()}close();rtAbrir(u);rtLlamar(u,d.v==='1')}
+ else if(d.rtsave)guardarContacto(d.rtsave);
+ else if('dial' in d)marcar();
+ else if('newchatq' in d)newChat();
+ else if('dialgo' in d){const v=($('#dialn').value||'').replace(/\D/g,'').slice(-10);if(v.length<10){toast('Escriba el celular de 10 dígitos');return}t.disabled=true;rtBuscarUno(v).then(u=>{t.disabled=false;if(!u){toast('Ese número todavía no usa Vokkia');return}let ch=getCh(u);if(!ch){ch={id:u,rt:1,type:'c',who:u,unread:0,msgs:[]};S.chats.push(ch)}if(!CT[u])CT[u]={n:rtNom(u,{ph:v}),u:'',c:rtCol(u),on:0,i:'',k:1};rtGuardaCT();close();rtAbrir(u);rtLlamar(u,d.dialgo==='v')}).catch(()=>{t.disabled=false;toast('No se pudo buscar. Revise su conexión')})}
+ else if('savectok' in d){const u=$('#card')?.dataset?.u||d.savectok;const n=($('#ctn').value||'').trim();if(!n){toast('Escriba el nombre');return}S.alias=S.alias||{};S.alias[u]=n;if(CT[u])CT[u].n=n;rtGuardaCT();save();close();renderAll();toast('Contacto guardado')}
  else if('l3' in d){if($('#code').value!=='123456'){toast('Código incorrecto. En la prueba es 123456');return}login(3,$('#card').dataset.ph)}
  else if('l4' in d){const n=$('#ln').value.trim();if(!n){toast('Escriba su nombre');return}const lu=$('#lu').value.trim().replace(/^@/,'');if(lu){if(!PIX){toast('Revisando el usuario…');cargarProt().then(()=>t.click());return}const pr=nombreProtegido('',lu);if(pr){toast('«@'+lu+'» es un nombre protegido ('+NIVTXT[pr.niv]+'). Escoja otro usuario');return}}if(rtPw){rtPedirAvisos();const ph=$('#card').dataset.ph,pw=rtPw;t.disabled=true;rtEntrar(ph,pw,n).then(()=>{rtPw='';S.me.n=n;S.me.u=lu;S.me.ph=ph;S.logged=true;save();close();renderAll();toast('¡Cuenta creada! Bienvenido a '+S.name)}).catch(e=>{t.disabled=false;rtEst('');toast(/409|exists|duplicate/i.test((e.message||'')+e.code)?'Ese número ya tiene cuenta: vuelva y use «Entrar»':'No se pudo crear la cuenta. Intente de nuevo')});return}
   S.me.n=n;S.me.u=$('#lu').value.trim().replace(/^@/,'');S.me.ph=$('#card').dataset.ph;S.logged=true;save();close();renderAll();toast('¡Bienvenido a '+S.name+'!')}
@@ -1190,7 +1203,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-02-v32';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-02-v33';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
