@@ -400,7 +400,8 @@ async function e2eKdf(pw,ph){const base=await crypto.subtle.importKey('raw',tE.e
 async function aesEnc(k,txt){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,tE.encode(txt));return {iv:b64e(iv),ct:b64e(ct)}}
 async function aesDec(k,o){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(o.iv)},k,b64d(o.ct));return tD.decode(pt)}
 async function e2eUsar(jwk){E2E.priv=await crypto.subtle.importKey('jwk',jwk,{name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);E2E.pub={kty:'EC',crv:'P-256',x:jwk.x,y:jwk.y};E2E.claves={};E2E.ok=true;
- try{const me=tn.getMeTopic();const pu=me.public||{};if(!pu.pk||pu.pk.x!==jwk.x)await me.setMeta({desc:{public:{...pu,pk:E2E.pub}}})}catch(e){}}
+ try{const me=tn.getMeTopic();const pu=me.public||{};if(!pu.pk||pu.pk.x!==jwk.x)await me.setMeta({desc:{public:{...pu,pk:E2E.pub}}})}catch(e){}
+ try{S.chats.forEach(c=>{if(c.rt){try{rtArmar(c.id)}catch(x){}}})}catch(e){}}
 async function e2eCargarLocal(){try{const j=JSON.parse(localStorage.getItem('vkE2E')||'null');if(j&&j.d){let pk=null;try{const me=tn.getMeTopic();pk=me.public&&me.public.pk}catch(e){}if(pk&&pk.x&&pk.x!==j.x){localStorage.removeItem('vkE2E');return false}await e2eUsar(j);return true}}catch(e){}return false}
 async function e2eCaja(){const name=await stMiCanal();const t=tn.getTopic(name);try{await t.getMeta(t.startMetaQuery().withDesc().build())}catch(e){}return t}
 /* Se llama al entrar con la clave: recupera (o crea) la llave de la cuenta */
@@ -1574,7 +1575,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-02-v63';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-02-v64';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
