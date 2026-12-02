@@ -138,7 +138,7 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke
 .sw{width:46px;height:26px;border-radius:13px;background:var(--line);position:relative;flex:none;transition:.2s}
 .sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px #0003}
 .sw.on{background:var(--brand)}.sw.on::after{left:23px}
-.call{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:60px 20px 50px;background:linear-gradient(160deg,#0B3B30,#06231C 60%,#03140F);color:#fff;text-align:center}
+.call{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:60px 20px 50px;background:linear-gradient(160deg,#0B3B30,#06231C 60%,#03140F);color:#fff;text-align:center}
 .call.on{display:flex}
 .call .av{width:120px;height:120px;font-size:44px;margin:24px auto 16px;box-shadow:0 0 0 10px #ffffff12,0 0 0 22px #ffffff08}
 .call h3{margin:0;font-size:30px;font-weight:800}
@@ -1575,7 +1575,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-02-v64';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-02-v65';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
