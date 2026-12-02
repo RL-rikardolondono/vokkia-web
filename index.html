@@ -531,8 +531,8 @@ function rtArmar(name){const ch=getCh(name),t=tn.getTopic(name);if(!ch)return;co
   if(!mine&&m.from&&!CT[m.from]){const u=t.userDesc&&t.userDesc(m.from);CT[m.from]={n:rtNom(m.from,u&&u.public),u:'',c:rtCol(m.from),on:0,i:'',k:1}}
   const h=m.head||{};
   if(h.webrtc){const st=(estado[m.seq]&&estado[m.seq].webrtc)||h.webrtc;const d=(estado[m.seq]&&estado[m.seq]['webrtc-duration'])||h['webrtc-duration'];const vce=m.content&&m.content.ent&&m.content.ent.find&&m.content.ent.find(e=>e.tp==='VC');const vid=!(h.aonly||(vce&&vce.data&&vce.data.aonly)||(estado[m.seq]&&estado[m.seq].aonly));
-   const txt={started:mine?'Llamando…':'Llamada entrante',accepted:'Llamada en curso',finished:'Llamada'+(d?' · '+dur(Math.round(d/1000)):''),missed:mine?'Sin respuesta':'Llamada perdida',declined:'Llamada rechazada',disconnected:'Llamada cortada'}[st]||'Llamada';
-   ms.push({id,seq:m.seq,f:'me',t:'sys',ic:vid?'video':'phone',text:(vid?'Videollamada · ':'')+txt,ts:+new Date(m.ts||Date.now())});
+   const L=vid?'Videollamada':'Llamada';const txt={started:mine?'Llamando…':L+' entrante',accepted:L+' en curso',finished:L+(d?' · '+dur(Math.round(d/1000)):''),missed:mine?L+' sin respuesta':L+' perdida',declined:L+' rechazada',disconnected:L+' cortada'}[st]||L;
+   ms.push({id,seq:m.seq,f:'me',t:'sys',ic:vid?'video':'phone',text:txt,ts:+new Date(m.ts||Date.now())});
    if(st==='started'&&!mine)rtEntrante(name,m);return}
   const r=rep[m.seq];const base=rtCont(r?r.content:m.content);if(base.ref&&!mine&&m.from){S.refOk=S.refOk||{};if(!S.refOk[m.from]){S.refOk[m.from]=1;earn(5000,'Invitó a un contacto nuevo');toast('+5.000 SkyCoins: un contacto se registró con su invitación')}}const editado=r||(h.replace&&!h.webrtc);
   let s=1;if(mine&&m.seq){s=t.msgReadCount(m.seq)>0?3:t.msgRecvCount(m.seq)>0?2:1;if(s===3&&!S.priv.read)s=2}else if(mine)s=0;
@@ -1010,6 +1010,7 @@ function settings(sec){if(sec==='')return settingsRoot();if(sec===undefined)sec=
  <div class="shead" data-h>Notificaciones</div>
  ${TG('notif','Notificaciones de mensajes','Avisos en el celular')}
  ${BT('probaviso','Probar avisos','Muestra un aviso de prueba en este dispositivo','Probar')}
+ <div class="srow" data-s="permiso avisos notificaciones activar bloqueados"><div>Permiso del teléfono<small>${!('Notification' in window)?'Este navegador no admite avisos':Notification.permission==='granted'?'✅ Activados: le suenan mensajes y llamadas':Notification.permission==='denied'?'🔕 Apagados en el teléfono':'Sin activar'}</small></div>${'Notification' in window&&Notification.permission!=='granted'?(Notification.permission==='denied'?'<button class="chip on" data-avayuda>Cómo activarlos</button>':'<button class="chip on" data-avok>Activar</button>'):''}</div>
  <div class="shead" data-h>Ayuda</div>
  <div class="srow" data-s="ayuda soporte contacto"><div>${esc(S.name)} by SkyNet Genesis<small>Soporte: soporte@vokkia.com</small></div></div>
  <div class="srow" data-s="privacidad politica terminos condiciones"><div>Privacidad y condiciones<small>Política de privacidad y términos de uso</small></div><a class="chip on" href="/privacidad.html" target="_blank" rel="noopener">Ver</a></div>
@@ -1569,16 +1570,23 @@ function vincularDisp(){const ph=(S.me&&S.me.ph)||'';open(hd('Vincular un dispos
 <button class="btn" data-copylink>Copiar enlace vokkia.com</button></div>`)}
 document.addEventListener('click',e=>{if(!e.target.closest('[data-copylink]'))return;e.stopPropagation();navigator.clipboard?.writeText('https://vokkia.com').then(()=>toast('Enlace copiado'),()=>toast('vokkia.com'))},true);
 /* Barra para activar los avisos (con la app cerrada) */
-function barraAvisos(){try{const old=document.getElementById('barAv');if(!('Notification' in window)||!S.logged||!tn){old&&old.remove();return}
+function barraAvisos(){try{const old=document.getElementById('barAv');if(!('Notification' in window)||!S.logged||!tn||(S.avHide||0)>Date.now()||$('#call').classList.contains('on')){old&&old.remove();return}
  const pm=Notification.permission;if(pm==='granted'){old&&old.remove();return}if(old)return;
  const b=document.createElement('div');b.id='barAv';b.style.cssText='position:fixed;left:12px;right:12px;bottom:72px;z-index:50;background:var(--grad);color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 18px #0004;font-size:15px;max-width:520px;margin:0 auto';
- b.innerHTML=pm==='denied'?'<span style="flex:1">🔕 Los avisos están bloqueados. '+(/Android|iPhone|iPad/i.test(navigator.userAgent)&&!/Windows|Macintosh/.test(navigator.userAgent)?'Mantenga presionado el ícono de Vokkia › <b>Información de la app</b> › <b>Notificaciones</b> › Permitir':'Toque el candado 🔒 junto a la dirección vokkia.com › <b>Notificaciones</b> › Permitir, y recargue la página')+'</span><button data-avx style="color:#fff;font-size:20px">✕</button>':'<span style="flex:1">🔔 Active los avisos para recibir mensajes y llamadas con Vokkia cerrada</span><button data-avok style="background:#fff;color:#0B6E63;border-radius:20px;padding:8px 14px;font-weight:700">Activar</button><button data-avx style="color:#fff;font-size:20px">✕</button>';
+ b.innerHTML=pm==='denied'?'<span style="flex:1">🔕 Los avisos de Vokkia están apagados: no le sonarán mensajes ni llamadas con la app cerrada.</span><button data-avayuda style="background:#fff;color:#0B6E63;border-radius:20px;padding:8px 14px;font-weight:700;white-space:nowrap">Cómo activarlos</button><button data-avx aria-label="Cerrar" style="color:#fff;font-size:20px">✕</button>':'<span style="flex:1">🔔 Active los avisos para que le suenen los mensajes y las llamadas con Vokkia cerrada</span><button data-avok style="background:#fff;color:#0B6E63;border-radius:20px;padding:8px 14px;font-weight:700">Activar</button><button data-avx aria-label="Cerrar" style="color:#fff;font-size:20px">✕</button>';
  document.body.appendChild(b)}catch(e){}}
-document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){document.getElementById('barAv')?.remove();return}
+function avAyuda(){const app=matchMedia('(display-mode: standalone)').matches||document.referrer.startsWith('android-app://');const movil=/Android|iPhone|iPad/i.test(navigator.userAgent)&&!/Windows|Macintosh/.test(navigator.userAgent);
+ const pasos=movil&&app?['Salga de Vokkia.','En la pantalla de inicio del teléfono, <b>mantenga presionado</b> el ícono de Vokkia hasta que salga un menú.','Toque <b>Información de la app</b> (o el ícono ⓘ).','Toque <b>Notificaciones</b> y active <b>Permitir notificaciones</b>.','Vuelva a Vokkia y toque <b>Ya los activé</b>.']
+  :movil?['Arriba, junto a la dirección <b>vokkia.com</b>, toque el ícono de ajustes (🔒 o ⚙).','Toque <b>Permisos</b> o <b>Notificaciones</b>.','Elija <b>Permitir</b>.','Vuelva aquí y toque <b>Ya los activé</b>.']
+  :['Arriba, junto a la dirección <b>vokkia.com</b>, haga clic en el ícono de ajustes (🔒 o ⚙).','Busque <b>Notificaciones</b> y elija <b>Permitir</b>.','Toque <b>Ya los activé</b>: la página se recargará.'];
+ open(hd('Activar los avisos')+`<div class="cb"><p style="margin-top:0">Así le suenan los mensajes y las llamadas aunque Vokkia esté cerrada:</p><ol style="padding-left:20px;line-height:1.6">${pasos.map(p=>'<li style="margin-bottom:8px">'+p+'</li>').join('')}</ol><button class="btn" data-avlisto>Ya los activé</button><button class="btn gh" data-close>Ahora no</button></div>`)}
+document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){document.getElementById('barAv')?.remove();S.avHide=Date.now()+3*86400000;save();toast('Se lo recordamos en 3 días. También está en Tú › Notificaciones');return}
+ if(e.target.closest('[data-avayuda]')){avAyuda();return}
+ if(e.target.closest('[data-avlisto]')){if(Notification.permission==='granted'){close();toast('Avisos activados');rtPush();document.getElementById('barAv')?.remove()}else{location.reload()}return}
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-02-v68';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-02-v69';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
