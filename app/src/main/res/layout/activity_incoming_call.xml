@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center_horizontal"
+    android:background="#0B8F7A" android:padding="32dp">
+    <View android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1"/>
+    <ImageView android:layout_width="120dp" android:layout_height="120dp"
+        android:src="@mipmap/ic_launcher" android:contentDescription="Vokkia"/>
+    <TextView android:id="@+id/vk_titulo" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="24dp" android:text="Llamada entrante" android:textColor="#FFFFFF" android:textSize="26sp"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" android:text="Vokkia" android:textColor="#D9FFFFFF" android:textSize="18sp"/>
+    <View android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="2"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center">
+        <Button android:id="@+id/vk_rechazar" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="72dp" android:layout_marginEnd="16dp" android:text="Rechazar"
+            android:textSize="18sp" android:textColor="#FFFFFF" android:background="@drawable/vk_btn_rojo"/>
+        <Button android:id="@+id/vk_contestar" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="72dp" android:layout_marginStart="16dp" android:text="Contestar"
+            android:textSize="18sp" android:textColor="#FFFFFF" android:background="@drawable/vk_btn_verde"/>
+    </LinearLayout>
+</LinearLayout>
