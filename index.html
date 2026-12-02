@@ -479,7 +479,7 @@ async function smsEnviar(ph){await cargarJS('https://www.gstatic.com/firebasejs/
  smsRc=new firebase.auth.RecaptchaVerifier(el,{size:'invisible'});
  smsConf=await au.signInWithPhoneNumber('+57'+ph,smsRc)}
 async function smsVerificar(code){if(!smsConf)throw new Error('sin-envio');const r=await smsConf.confirm(code);try{await firebase.auth().signOut()}catch(e){}return r}
-const smsErr=e=>{const c=(e&&e.code)||'';if(/invalid-verification-code/.test(c))return 'Código incorrecto. Revise el SMS';if(/code-expired/.test(c))return 'El código venció. Pida uno nuevo';if(/too-many-requests|quota/.test(c))return 'Demasiados intentos. Intente más tarde';if(/invalid-phone/.test(c))return 'Número no válido';return 'No se pudo enviar el SMS. Intente de nuevo'};
+const smsErr=e=>{const c=(e&&e.code)||'';if(/invalid-verification-code/.test(c))return 'Código incorrecto. Revise el SMS';if(/code-expired/.test(c))return 'El código venció. Pida uno nuevo';if(/too-many-requests|quota/.test(c))return 'Demasiados intentos. Intente más tarde';if(/invalid-phone/.test(c))return 'Número no válido';return 'No se pudo enviar el SMS ('+(c||(e&&e.message)||'?').replace('auth/','')+'). Intente de nuevo'};
 let pushTok='';
 async function rtPush(){try{if(!tn||!('serviceWorker' in navigator)||!('Notification' in window)||Notification.permission!=='granted'||location.protocol!=='https:')return;
  await cargarJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');await cargarJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
@@ -1181,7 +1181,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-01-v28';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-01-v29';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
