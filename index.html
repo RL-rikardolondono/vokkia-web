@@ -329,8 +329,7 @@ const seed=()=>({biz:null,me:{n:'Yo',info:'Disponible',u:'',ph:''},name:'Vokkia'
  priv:{last:'todos',online:'igual',photo:'todos',about:'contactos',status:'contactos',groups:'contactos',number:'contactos',read:1,fwdAnon:0,strict:0,unknownCalls:0,linkPrev:1,unknownMedia:1,secNotif:1,notif:1,sound:1,autoDl:1,defTimer:0,theme:'auto',twoStep:'',appPin:'',chatPin:''},
  folders:[{id:'todos',n:'Todos'},{id:'noleidos',n:'No leídos'},{id:'grupos',n:'Grupos'},{id:'personales',n:'Personales'},{id:'empresas',n:'Empresas'}],
  chats:[
-  {id:'yo',type:'self',pin:1,unread:0,msgs:[M('me','Aquí guarda notas, enlaces y archivos para usted. Solo usted los ve. 📌',30*60e3,{s:3})]},
-  {id:'s',type:'c',who:'s',unread:1,msgs:[M('s','¡Bienvenido a Vokkia! 💚 Escribe aquí si necesitas ayuda. Esta es una versión de prueba.',10*60e3,{s:0})]}],
+  {id:'yo',type:'self',pin:1,unread:0,msgs:[M('me','Aquí guarda notas, enlaces y archivos para usted. Solo usted los ve. 📌',30*60e3,{s:3})]}],
  status:[],
  mine:[],
  calls:[]});
@@ -338,7 +337,7 @@ const hx=s=>{let h=2166136261>>>0,g=5381;for(const c of s){h=Math.imul(h^c.charC
 let S;try{S=JSON.parse(localStorage.getItem('vokkia3'))}catch(e){}
 if(S&&S.chats&&S.v===3){const F=['a','d','v','c','l','x'];S.chats=S.chats.filter(c=>!['a','g1','v','d','g2','x'].includes(c.id)&&!(c.who&&F.includes(c.who))).map(c=>c.mem?{...c,mem:c.mem.filter(m=>!F.includes(m))}:c);S.status=[];S.calls=(S.calls||[]).filter(c=>!F.includes(c.w));S.v=4;try{localStorage.setItem('vokkia3',JSON.stringify(S))}catch(e){}}
 if(!S||!S.chats||S.v!==4)S=seed();
-try{S.chats=S.chats.filter(c=>!['re','an','po'].includes(c.id))}catch(e){}
+try{S.chats=S.chats.filter(c=>!['re','an','po','s'].includes(c.id))}catch(e){}
 if(S.logged&&!phOk(S.me.ph)&&!smsOk(S.me.ph)){S.logged=false;S.me.ph=''}
 const save=()=>{try{localStorage.setItem('vokkia3',JSON.stringify({...S,chats:S.chats.map(c=>c.rt?{...c,msgs:[]}:c)}))}catch(e){}};
 let emoTab='e',tab='chats',flt='todos',q='',cur=null,replyTo=null,editId=null,selMsg=null,emoOpen=false,typing={},rec=null,playing=null,showArch=false,unlocked={},appOpen=false;
@@ -351,15 +350,19 @@ const rtCol=s=>rtCols[[...String(s)].reduce((a,c)=>a+c.charCodeAt(0),0)%rtCols.l
 const rtHay=()=>typeof tinode!=='undefined'&&tinode.Tinode;
 if(S.rtCT)Object.assign(CT,S.rtCT);
 function rtCli(){if(!tn){tn=new tinode.Tinode({appName:'Vokkia',host:RTH,apiKey:RTK,transport:'ws',secure:true,persist:false},null,true);
- tn.onDisconnect=()=>rtEst('Reconectando…');tn.onConnect=()=>rtEst('')}return tn}
+ tn.onDisconnect=()=>{rtEst('Reconectando…');clearTimeout(rtRT);rtRT=setTimeout(()=>{if(S.rt&&S.rt.tok&&!tn.isConnected())rtConectar().catch(()=>{})},3000)};tn.onConnect=()=>{rtEst('');if(S.rt&&S.rt.tok&&!tn.isAuthenticated()&&!rtLog)rtRelogin().catch(()=>{})}}return tn}
+let rtRT=null,rtLog=null;
+function rtRelogin(){if(rtLog)return rtLog;rtLog=(async()=>{try{tn.setAuthToken(S.rt.tok);await tn.loginToken(S.rt.tok.token);S.rt.tok=tn.getAuthToken();save();S.chats.forEach(c=>{if(c.rt){try{tn.getTopic(c.id)._vk=0}catch(e){}}});await rtIniciar()}finally{rtLog=null}})();return rtLog}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tn&&S.rt&&S.rt.tok&&(!tn.isConnected()||!tn.isAuthenticated()))rtConectar().catch(()=>{})});addEventListener('online',()=>{if(tn&&S.rt&&S.rt.tok)rtConectar().catch(()=>{})});
 function rtEst(t){let b=$('#rtbar');if(!b){b=document.createElement('div');b.id='rtbar';b.style.cssText='position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:60;background:#111b21;color:#fff;font-size:13px;padding:6px 14px;border-radius:0 0 12px 12px;display:none';document.body.appendChild(b)}b.textContent=t;b.style.display=t?'block':'none'}
-async function rtConectar(){const c=rtCli();if(c.isConnected())return c;rtEst('Conectando con el servidor…');const tm=setTimeout(()=>rtEst('Despertando el servidor, puede tardar hasta un minuto…'),4000);try{await c.connect()}finally{clearTimeout(tm)}rtEst('');return c}
+async function rtConectar(sinSesion){const c=rtCli();if(!c.isConnected()){rtEst('Conectando con el servidor…');const tm=setTimeout(()=>rtEst('Despertando el servidor, puede tardar hasta un minuto…'),4000);try{await c.connect()}finally{clearTimeout(tm)}rtEst('')}
+ if(!sinSesion&&S.rt&&S.rt.tok&&!c.isAuthenticated())await rtRelogin();return c}
 function rtGuardaCT(){S.rtCT={};Object.keys(CT).forEach(k=>{if(/^(usr|grp)/.test(k))S.rtCT[k]=CT[k]});save()}
-async function rtEntrar(ph,pw,nombre){const c=await rtConectar();
+async function rtEntrar(ph,pw,nombre){const c=await rtConectar(true);
  if(nombre!==undefined)await c.createAccountBasic('v'+ph,pw,{public:{fn:nombre},tags:['vk'+ph],login:true});
  else await c.loginBasic('v'+ph,pw);
  S.rt={uid:c.getCurrentUserID(),tok:c.getAuthToken()};save();await rtIniciar()}
-async function rtReanudar(){if(!S.rt||!S.rt.tok||!rtHay())return;try{const c=await rtConectar();c.setAuthToken(S.rt.tok);await c.loginToken(S.rt.tok.token);S.rt.tok=c.getAuthToken();save();await rtIniciar()}catch(e){rtEst('');if(e&&(e.code===401||/401/.test(e.message||''))){S.rt=null;S.logged=false;save();login();toast('Su sesión venció. Entre de nuevo con su clave')}else{toast('Sin conexión con el servidor. Reintentando…');setTimeout(rtReanudar,15000)}}}
+async function rtReanudar(){if(!S.rt||!S.rt.tok||!rtHay())return;try{const c=await rtConectar(true);c.setAuthToken(S.rt.tok);await c.loginToken(S.rt.tok.token);S.rt.tok=c.getAuthToken();save();await rtIniciar()}catch(e){rtEst('');if(e&&(e.code===401||/401/.test(e.message||''))){S.rt=null;S.logged=false;save();login();toast('Su sesión venció. Entre de nuevo con su clave')}else{toast('Sin conexión con el servidor. Reintentando…');setTimeout(rtReanudar,15000)}}}
 async function rtIniciar(){const me=tn.getMeTopic();me.onSubsUpdated=()=>rtSync();me.onContactUpdate=()=>rtSync();
  if(!me.isSubscribed())await me.subscribe(me.startMetaQuery().withLaterSub().withDesc().build());rtSync();setTimeout(rtPush,1500)}
 function rtSync(){const me=tn.getMeTopic();const vistos=[];
@@ -778,9 +781,9 @@ function checkup(){const p=S.priv;const items=[
  window._fixes=items}
 
 /* ---------- nuevo chat / grupo / estado ---------- */
-function newChat(){const ids=Object.keys(CT).filter(k=>CT[k].k);open(hd('Nuevo chat')+`<div class="cb">${S.rt&&rtHay()?`<label for="rtq" style="margin-top:0">Buscar por número de celular</label><div style="display:flex;gap:8px"><input class="fld" id="rtq" inputmode="tel" placeholder="300 123 4567"><button class="btn" style="margin:0;width:auto;padding:0 16px" data-rtfind>Buscar</button></div><div id="rtres" style="margin:8px 0"></div>`:''}<button class="row" data-newgroup style="padding:8px 4px"><div class="av sm" style="background:var(--brand)">${ic('group')}</div><b>Nuevo grupo</b></button><button class="row" data-chat2="yo" style="padding:8px 4px"><div class="av sm" style="background:var(--brand)">${ic('bookmark')}</div><b>Mensajes guardados</b></button><div class="sec" style="padding-left:4px">Contactos en ${esc(S.name)}</div><div class="pick">${ids.map(k=>`<button class="row" data-to="${k}">${av(CT[k].n,CT[k].c,'sm')}<div style="flex:1"><b>${esc(CT[k].n)}</b><br><small style="color:var(--soft)">@${esc(CT[k].u)} · ${esc(CT[k].i)}</small></div></button>`).join('')}</div></div>`)}
+function newChat(){const ids=Object.keys(CT).filter(k=>CT[k].k&&(!S.rt||/^usr/.test(k)));open(hd('Nuevo chat')+`<div class="cb">${S.rt&&rtHay()?`<label for="rtq" style="margin-top:0">Buscar por número de celular</label><div style="display:flex;gap:8px"><input class="fld" id="rtq" inputmode="tel" placeholder="300 123 4567"><button class="btn" style="margin:0;width:auto;padding:0 16px" data-rtfind>Buscar</button></div><div id="rtres" style="margin:8px 0"></div>`:''}<button class="row" data-newgroup style="padding:8px 4px"><div class="av sm" style="background:var(--brand)">${ic('group')}</div><b>Nuevo grupo</b></button><button class="row" data-chat2="yo" style="padding:8px 4px"><div class="av sm" style="background:var(--brand)">${ic('bookmark')}</div><b>Mensajes guardados</b></button><div class="sec" style="padding-left:4px">Contactos en ${esc(S.name)}</div><div class="pick">${ids.map(k=>`<button class="row" data-to="${k}">${av(CT[k].n,CT[k].c,'sm')}<div style="flex:1"><b>${esc(CT[k].n)}</b><br><small style="color:var(--soft)">@${esc(CT[k].u)} · ${esc(CT[k].i)}</small></div></button>`).join('')}</div></div>`)}
 let gsel=new Set(),fsel=new Set();
-function newGroup(){const ids=Object.keys(CT).filter(k=>k!=='s'&&CT[k].k);open(hd('Nuevo grupo')+`<div class="cb"><label for="gn" style="margin-top:0">Nombre del grupo</label><input class="fld" id="gn" maxlength="30" placeholder="Ej.: Amigos del colegio"><label>Participantes</label><div class="pick">${ids.map(k=>`<button class="row" data-gp="${k}"><i class="ck ${gsel.has(k)?'on':''}"></i>${av(CT[k].n,CT[k].c,'sm')}<b style="flex:1">${esc(CT[k].n)}</b></button>`).join('')}</div><button class="btn" data-mkgroup>Crear grupo</button></div>`)}
+function newGroup(){const ids=Object.keys(CT).filter(k=>k!=='s'&&CT[k].k&&(!S.rt||/^usr/.test(k)));open(hd('Nuevo grupo')+`<div class="cb"><label for="gn" style="margin-top:0">Nombre del grupo</label><input class="fld" id="gn" maxlength="30" placeholder="Ej.: Amigos del colegio"><label>Participantes</label><div class="pick">${ids.map(k=>`<button class="row" data-gp="${k}"><i class="ck ${gsel.has(k)?'on':''}"></i>${av(CT[k].n,CT[k].c,'sm')}<b style="flex:1">${esc(CT[k].n)}</b></button>`).join('')}</div><button class="btn" data-mkgroup>Crear grupo</button></div>`)}
 let stImg='';
 function myStatus(){stImg='';const cols=['#0B8F7A','#5B8DEF','#E27396','#F2A541','#8E7CC3'];open(hd('Nuevo estado')+`<div class="cb"><div id="sp" style="background:${cols[0]} center/cover no-repeat;color:#fff;border-radius:14px;min-height:220px;display:grid;place-items:end center;padding:16px;font-size:24px;font-weight:800;text-align:center;text-shadow:0 1px 4px #0009">Escribe algo…</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="margin:0" data-stphoto>${ic('cam')}Agregar foto</button><button class="btn gh" style="margin:0;display:none" id="stnophoto" data-stnophoto>Quitar foto</button></div><label for="stt">Texto${'<small style="font-weight:400"> (opcional si pone foto)</small>'}</label><input class="fld" id="stt" maxlength="120" placeholder="¿Qué quieres compartir?"><label>Color</label><div style="display:flex;gap:10px">${cols.map((k,i)=>`<button data-sc="${k}" aria-label="Color ${i+1}" style="width:40px;height:40px;border-radius:50%;background:${k};border:3px solid ${i?'transparent':'var(--ink)'}"></button>`).join('')}</div><p style="font-size:13px;color:var(--soft)">Visible para: ${S.priv.status==='todos'?'todos':S.priv.status==='nadie'?'nadie':'mis contactos'} · dura 24 horas</p><button class="btn" data-pubst>Publicar estado</button>${S.mine.length?'<button class="btn gh" data-seemine>Ver mis estados</button>':''}</div>`)}
 function login(step=1,ph=''){const box=$('#card');$('#ov').classList.add('on');
@@ -1179,7 +1182,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-01-v30';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-01-v31';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
