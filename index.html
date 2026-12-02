@@ -355,7 +355,7 @@ if(S&&S.chats&&S.v===3){const F=['a','d','v','c','l','x'];S.chats=S.chats.filter
 if(!S||!S.chats||S.v!==4)S=seed();
 try{S.chats=S.chats.filter(c=>!['re','an','po','s'].includes(c.id))}catch(e){}
 if(S.logged&&!phOk(S.me.ph)&&!smsOk(S.me.ph)){S.logged=false;S.me.ph=''}
-try{const rf=new URLSearchParams(location.search).get('ref');if(rf&&/^\d{10}$/.test(rf))localStorage.setItem('vkRef',rf)}catch(e){}
+try{const gg=new URLSearchParams(location.search).get('g');if(gg)localStorage.setItem('vkG',gg)}catch(e){}try{const rf=new URLSearchParams(location.search).get('ref');if(rf&&/^\d{10}$/.test(rf))localStorage.setItem('vkRef',rf)}catch(e){}
 const save=()=>{try{localStorage.setItem('vokkia3',JSON.stringify({...S,chats:S.chats.map(c=>c.rt?{...c,msgs:[]}:c)}))}catch(e){}};
 let srchOn=false,emoTab='e',tab='chats',flt='todos',q='',cur=null,replyTo=null,editId=null,selMsg=null,emoOpen=false,typing={},rec=null,playing=null,showArch=false,unlocked={},appOpen=false;
 
@@ -385,7 +385,7 @@ async function rtEntrar(ph,pw,nombre){const c=await rtConectar(true);
  S.rt={uid:c.getCurrentUserID(),tok:c.getAuthToken()};save();await rtIniciar()}
 async function rtReanudar(){if(!S.rt||!S.rt.tok||!rtHay())return;try{const c=await rtConectar(true);c.setAuthToken(S.rt.tok);await c.loginToken(S.rt.tok.token);S.rt.tok=c.getAuthToken();save();await rtIniciar()}catch(e){rtEst('');if(e&&(e.code===401||/401/.test(e.message||''))){S.rt=null;S.logged=false;save();login();toast('Su sesión venció. Entre de nuevo con su clave')}else{toast('Sin conexión con el servidor. Reintentando…');setTimeout(rtReanudar,15000)}}}
 async function rtIniciar(){const me=tn.getMeTopic();setTimeout(()=>{try{const pu=me.public||{};const ph=String(S.me.ph||'').replace(/\D/g,'').slice(-10);if(ph&&pu.ph!==ph)me.setMeta({desc:{public:{...pu,ph}}}).catch(()=>{})}catch(e){}},2500);me.onSubsUpdated=()=>rtSync();me.onContactUpdate=()=>rtSync();
- if(!me.isSubscribed())await me.subscribe(me.startMetaQuery().withLaterSub().withDesc().build());rtSync();setTimeout(rtPush,1500)}
+ if(!me.isSubscribed())await me.subscribe(me.startMetaQuery().withLaterSub().withDesc().build());rtSync();setTimeout(rtPush,1500);setTimeout(rtUnirsePend,2500)}
 function ultVez(t){if(!t)return '';const d=new Date(t),h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0'),hh=`${h%12||12}:${m} ${h<12?'a. m.':'p. m.'}`,dd=Math.floor((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);return 'últ. vez '+(dd<=0?'hoy':dd===1?'ayer':d.toLocaleDateString('es-CO',{day:'numeric',month:'short'}))+' a las '+hh}
 document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&cur&&typeof tn!=='undefined'&&tn&&tn.getTopic(cur)&&tn.getTopic(cur)._vk)rtArmar(cur)}catch(e){}});
 function rtSync(){const me=tn.getMeTopic();const vistos=[];
@@ -460,7 +460,36 @@ document.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-chat
 document.addEventListener('click',e=>{if(lpDone&&e.target.closest('[data-chat],[data-m]')){e.stopPropagation();e.preventDefault();lpDone=false}},true);
 document.addEventListener('contextmenu',e=>{const r=e.target.closest('[data-chat],[data-m]');if(!r)return;e.preventDefault()},true);
 function rtNuevo(u){let ch=getCh(u);if(!ch){ch={id:u,rt:1,type:'c',who:u,unread:0,msgs:[]};S.chats.push(ch);rtGuardaCT()}cur=u;tab='chats';close();renderAll();rtAbrir(u)}
-async function rtGrupo(n,mem){try{await rtConectar();const t=tn.getTopic(tn.newGroupTopicName());await t.subscribe(null,{desc:{public:{fn:n}}});for(const u of mem)await t.invite(u,null);const name=t.name;rtSync();cur=name;tab='chats';close();renderAll();toast('Grupo creado')}catch(e){toast('No se pudo crear el grupo')}}
+function topMenu(){open(hd('Vokkia')+`<div class="menu"><button data-tnewg>${ic('group')}Nuevo grupo</button><button data-tjoin>${ic('plus')}Unirse a un grupo</button><button data-tset>${ic('gear')}Configuración</button></div>`)}
+const GM={miem:'JRWPS',admin:'JRWPAS',lect:'JRP'};
+async function fndTag(tag){await rtConectar();const f=tn.getFndTopic();if(!f.isSubscribed())await f.subscribe();await f.setMeta({desc:{public:tag}});await f.getMeta(f.startMetaQuery().withSub().build());const r=[];f.contacts(c=>r.push(c.user||c.topic));return r.filter(Boolean)}
+function unirseVentana(){open(hd('Unirse a un grupo')+`<div class="cb"><label for="gjn" style="margin-top:0">Enlace de invitación o @nombre del grupo</label><input class="fld" id="gjn" placeholder="vokkia.com/?g=… o @nombre" autocapitalize="off"><button class="btn" data-gjoin>Unirse</button></div>`);setTimeout(()=>$('#gjn')?.focus(),50)}
+async function rtUnirse(v){v=String(v||'').trim();let name='';const m=v.match(/[?&]g=([^&\s]+)/);if(m)v=decodeURIComponent(m[1]);
+ try{if(/^grp/.test(v))name=v;else{const k=v.replace(/^@/,'').toLowerCase().replace(/[^a-z0-9_]/g,'');if(k.length<3){toast('Escriba el enlace o el @nombre');return}const r=(await fndTag('vkg'+k)).filter(x=>/^grp/.test(x));if(!r.length){toast('No se encontró ese grupo');return}name=r[0]}
+  await rtConectar();const t=tn.getTopic(name);if(!t.isSubscribed())await t.subscribe(t.startMetaQuery().withDesc().withSub().build());
+  const am=t.getAccessMode();if(!am||!am.isJoiner()){try{await t.leave(true)}catch(e){}toast('Ese enlace ya no es válido');return}
+  rtSync();cur=name;tab='chats';close();renderAll();toast('Se unió al grupo')}catch(e){toast('Ese enlace no es válido o el grupo es privado')}}
+function rtUnirsePend(){const g=localStorage.getItem('vkG');if(!g)return;localStorage.removeItem('vkG');rtUnirse(g)}
+async function grpInfo(){const ch=getCh(cur);if(!ch||!ch.rt||ch.type!=='g'||!tn)return info();const t=tn.getTopic(cur),yo=tn.getCurrentUserID();
+ try{await t.getMeta(t.startMetaQuery().withDesc().withSub().withTags().build())}catch(e){}
+ const subs=[];t.subscribers(x=>subs.push(x));const am=t.getAccessMode();const adm=!!(am&&am.isAdmin()),dueno=!!(am&&am.isOwner()),comp=!!(am&&am.isSharer());
+ const da=t.getDefaultAccess()||{};const conEnlace=da.auth&&da.auth!=='N';const pub=(t.tags()||[]).find(x=>x.startsWith('vkg'));
+ const soloAdm=subs.filter(x=>x.user!==yo).some(x=>x.acs&&x.acs.getGiven&&!(x.acs.isWriter('given'))&&!x.acs.isAdmin('given'));
+ const lnk=pub?'https://vokkia.com/?g=@'+pub.slice(3):'https://vokkia.com/?g='+cur;
+ const fila=x=>{const u=x.user,n=u===yo?'Tú':(CT[u]?CT[u].n:rtNom(u,x.public||{}));const a=x.acs;const esD=a&&a.isOwner('given'),esA=a&&a.isAdmin('given');
+  return `<div class="srow" style="align-items:center">${av(n,rtCol(u),'sm')}<div style="flex:1;margin-left:10px"><b>${esc(n)}</b><small>${esD?'Creador del grupo':esA?'Administrador':'Participante'}</small></div>${adm&&u!==yo&&!esD?`<button class="chip" data-gopt="${esc(u)}" aria-label="Opciones">${ic('dots')}</button>`:''}</div>`};
+ open(hd('Información del grupo')+`<div class="cb"><div style="text-align:center"><div class="av" style="width:84px;height:84px;margin:0 auto;background:${ch.c||'#0E8F6E'}">${ic('group')}</div><h3 style="margin:10px 0 2px">${esc(ch.name)}</h3><p style="color:var(--soft);margin:0">${pub?'Grupo público · @'+esc(pub.slice(3)):'Grupo privado'} · ${subs.length} participantes</p></div>
+ ${adm?`<button class="btn gh" data-gren>${ic('edit')} Cambiar nombre</button>`:''}
+ ${comp?`<div class="sec" style="padding-left:0">Agregar participantes</div><div style="display:flex;gap:8px"><input class="fld" id="gaph" inputmode="tel" placeholder="Celular 300 123 4567"><button class="btn" style="margin:0;width:auto;padding:0 16px" data-gaddm>Agregar</button></div>`:''}
+ ${adm?`<div class="sec" style="padding-left:0">Enlace de invitación</div>${conEnlace?`<p style="word-break:break-all;margin:4px 0;color:var(--brand)">${esc(lnk)}</p><div style="display:flex;gap:8px"><button class="btn" style="margin:0" data-glnks="${esc(lnk)}">Compartir enlace</button><button class="btn gh" style="margin:0" data-glnk="0">Anular enlace</button></div>`:`<p style="color:var(--soft);margin:4px 0">Con un enlace cualquiera puede entrar sin que usted lo agregue.</p><button class="btn" data-glnk="1">Crear enlace de invitación</button>`}
+ <div class="sec" style="padding-left:0">Permisos</div><button class="srow" data-gsolo="${soloAdm?0:1}" style="width:100%;text-align:left;background:none"><div style="flex:1"><b>Solo los administradores escriben</b><small>Los demás solo leen (como un canal de avisos)</small></div><i class="sw ${soloAdm?'on':''}"></i></button>
+ ${dueno?`<div class="sec" style="padding-left:0">Grupo público</div><p style="color:var(--soft);margin:4px 0">${pub?'Cualquiera lo encuentra con @'+esc(pub.slice(3))+' y puede entrar.':'Póngale un @nombre para que cualquiera lo encuentre y entre.'}</p><div style="display:flex;gap:8px"><input class="fld" id="gpub" placeholder="@nombre" value="${pub?esc(pub.slice(3)):''}" autocapitalize="off"><button class="btn" style="margin:0;width:auto;padding:0 16px" data-gpub>${pub?'Cambiar':'Hacer público'}</button></div>${pub?`<button class="btn gh" data-gpriv>Volver privado</button>`:''}`:''}`:''}
+ <div class="sec" style="padding-left:0">${subs.length} participantes</div>${subs.map(fila).join('')}
+ <button class="btn gh" style="color:#D93025" data-gsalir>Salir del grupo</button></div>`)}
+function gOpt(u){const t=tn.getTopic(cur);const x=t.subscriber(u);const n=CT[u]?CT[u].n:'Participante';const esA=x&&x.acs&&x.acs.isAdmin('given');
+ open(hd(esc(n))+`<div class="menu"><button data-gadm="${esc(u)}" data-v="${esA?0:1}">${ic('shield')}${esA?'Quitar como administrador':'Hacer administrador'}</button><button data-rtto="${esc(u)}">${ic('chats')}Escribirle</button><button class="red" data-gkick="${esc(u)}">${ic('trash')}Sacar del grupo</button></div>`)}
+async function gHaz(fn,ok){try{await rtConectar();await fn(tn.getTopic(cur));if(ok)toast(ok);grpInfo()}catch(e){toast('No se pudo hacer. Solo los administradores pueden')}}
+async function rtGrupo(n,mem){try{await rtConectar();const t=tn.getTopic(tn.newGroupTopicName());await t.subscribe(null,{desc:{public:{fn:n},defacs:{auth:'N',anon:'N'}}});for(const u of mem)await t.invite(u,'JRWPS');const name=t.name;rtSync();cur=name;tab='chats';close();renderAll();toast('Grupo creado')}catch(e){toast('No se pudo crear el grupo')}}
 
 /* ---------- servidor real: extras (reacciones, encuestas, voz, llamadas, avisos) ---------- */
 const rtPub=async(name,cont,head)=>{if(!tn.isConnected())await rtConectar();const t=tn.getTopic(name);const m=t.createMessage(cont,false);if(head)m.head=Object.assign(m.head||{},head);return t.publishMessage(m)};
@@ -743,12 +772,25 @@ let volverA=null;const tituloOv=()=>($('#ov').classList.contains('on')&&$('#card
 const open=h=>{const antes=tituloOv(),abierta=$('#ov').classList.contains('on');$('#card').innerHTML=h;const ahora=tituloOv();
  if(antes==='Configuración'&&ahora&&ahora!=='Configuración')volverA=settings;else if(ahora==='Configuración')volverA=null;
  if(volverA&&ahora!=='Configuración'){const h2=$('#card h2');if(h2&&!h2.querySelector('[data-volver]')){const b=document.createElement('button');b.className='ib';b.setAttribute('data-volver','');b.setAttribute('aria-label','Volver');b.innerHTML='←';b.style.cssText='font-size:22px;margin-right:6px';h2.prepend(b)}}
- $('#ov').classList.add('on');if(!abierta)try{history.pushState({vkov:1},'')}catch(e){}};
+ $('#ov').classList.add('on')};
 const cerrarDel=()=>{volverA=null;$('#ov').classList.remove('on')};
 const close=()=>{if(volverA){const f=volverA;volverA=null;f();return}$('#ov').classList.remove('on')};
 document.addEventListener('click',e=>{if(e.target.closest('[data-volver]')){e.stopPropagation();close()}},true);
 document.addEventListener('click',e=>{const r=e.target.closest('[data-repmot]');if(r){e.stopPropagation();enviarReporte(r.dataset.repmot);return}if(e.target.closest('[data-delacc]')){e.stopPropagation();borrarCuentaYa()}},true);
-addEventListener('popstate',()=>{if($('#ov').classList.contains('on')){close();if($('#ov').classList.contains('on'))try{history.pushState({vkov:1},'')}catch(e){}}});
+/* Atrás del teléfono: cierra ventana, sale del chat, vuelve a Chats; en Chats pide confirmación para salir */
+let vkSalir=0;try{history.replaceState({vk:0},'');history.pushState({vk:1},'')}catch(e){}
+const vkArmar=()=>{try{history.pushState({vk:1},'')}catch(e){}};
+addEventListener('popstate',()=>{const vis=document.getElementById('visor');
+ if(vis&&vis.style.display!=='none'&&vis.style.display!==''){vis.style.display='none';vkArmar();return}
+ if($('#call').classList.contains('on')){vkArmar();return}
+ if($('#st').classList.contains('on')){$('#st').classList.remove('on');vkArmar();return}
+ if($('#ov').classList.contains('on')){if(S.logged)close();vkArmar();return}
+ if(selMsg){selMsg=null;keepScroll(renderMain);vkArmar();return}
+ if(cur){cur=null;renderAll();vkArmar();return}
+ if(srchOn||q){srchOn=false;q='';renderList();vkArmar();return}
+ if(tab!=='chats'){tab='chats';renderAll();vkArmar();return}
+ if(Date.now()-vkSalir<2500)return;
+ vkSalir=Date.now();toast('Presione atrás otra vez para salir de Vokkia');setTimeout(()=>{if(history.state&&history.state.vk===0)vkArmar()},2600)});
 const hd=t=>`<h2>${t}<button class="ib" data-close aria-label="Cerrar">${ic('x')}</button></h2>`;
 const mi=(k,icn,t,red)=>`<button data-mi="${k}" class="${red?'red':''}">${ic(icn)}${t}</button>`;
 function chatMenu(){const ch=getCh(cur);const self=ch.type==='self';
@@ -831,7 +873,7 @@ function checkup(){const p=S.priv;const items=[
 /* ---------- nuevo chat / grupo / estado ---------- */
 function newChat(){const ids=Object.keys(CT).filter(k=>CT[k].k&&(!S.rt||/^usr/.test(k)));open(hd('Nuevo chat')+`<div class="cb">${S.rt&&rtHay()?`<label for="rtq" style="margin-top:0">Buscar por número de celular</label><div style="display:flex;gap:8px"><input class="fld" id="rtq" inputmode="tel" placeholder="300 123 4567"><button class="btn" style="margin:0;width:auto;padding:0 16px" data-rtfind>Buscar</button></div><div id="rtres" style="margin:8px 0"></div>`:''}<button class="row" data-newgroup style="padding:8px 4px"><div class="av sm" style="background:var(--brand)">${ic('group')}</div><b>Nuevo grupo</b></button><button class="row" data-chat2="yo" style="padding:8px 4px"><div class="av sm" style="background:var(--brand)">${ic('bookmark')}</div><b>Mensajes guardados</b></button><div class="sec" style="padding-left:4px">Contactos en ${esc(S.name)}</div><div class="pick">${ids.map(k=>`<button class="row" data-to="${k}">${av(CT[k].n,CT[k].c,'sm')}<div style="flex:1"><b>${esc(CT[k].n)}</b><br><small style="color:var(--soft)">@${esc(CT[k].u)} · ${esc(CT[k].i)}</small></div></button>`).join('')}</div></div>`)}
 let gsel=new Set(),fsel=new Set();
-function newGroup(){const ids=Object.keys(CT).filter(k=>k!=='s'&&CT[k].k&&(!S.rt||/^usr/.test(k)));open(hd('Nuevo grupo')+`<div class="cb"><label for="gn" style="margin-top:0">Nombre del grupo</label><input class="fld" id="gn" maxlength="30" placeholder="Ej.: Amigos del colegio"><label>Participantes</label><div class="pick">${ids.map(k=>`<button class="row" data-gp="${k}"><i class="ck ${gsel.has(k)?'on':''}"></i>${av(CT[k].n,CT[k].c,'sm')}<b style="flex:1">${esc(CT[k].n)}</b></button>`).join('')}</div><button class="btn" data-mkgroup>Crear grupo</button></div>`)}
+function newGroup(){const ids=Object.keys(CT).filter(k=>k!=='s'&&CT[k].k&&(!S.rt||/^usr/.test(k)));open(hd('Nuevo grupo')+`<div class="cb"><label for="gn" style="margin-top:0">Nombre del grupo</label><input class="fld" id="gn" maxlength="30" placeholder="Ej.: Amigos del colegio"><label>Agregar por número de celular</label><div style="display:flex;gap:8px"><input class="fld" id="gph" inputmode="tel" placeholder="300 123 4567"><button class="btn" style="margin:0;width:auto;padding:0 16px" data-gadd>Agregar</button></div><label>Participantes${gsel.size?' ('+gsel.size+' escogidos)':''}</label><div class="pick">${ids.map(k=>`<button class="row" data-gp="${k}"><i class="ck ${gsel.has(k)?'on':''}"></i>${av(CT[k].n,CT[k].c,'sm')}<b style="flex:1">${esc(CT[k].n)}</b></button>`).join('')}</div><button class="btn" data-mkgroup>Crear grupo</button></div>`)}
 let stImg='';
 function myStatus(){stImg='';const cols=['#0B8F7A','#5B8DEF','#E27396','#F2A541','#8E7CC3'];open(hd('Nuevo estado')+`<div class="cb"><div id="sp" style="background:${cols[0]} center/cover no-repeat;color:#fff;border-radius:14px;min-height:220px;display:grid;place-items:end center;padding:16px;font-size:24px;font-weight:800;text-align:center;text-shadow:0 1px 4px #0009">Escribe algo…</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="margin:0" data-stphoto>${ic('cam')}Agregar foto</button><button class="btn gh" style="margin:0;display:none" id="stnophoto" data-stnophoto>Quitar foto</button></div><label for="stt">Texto${'<small style="font-weight:400"> (opcional si pone foto)</small>'}</label><input class="fld" id="stt" maxlength="120" placeholder="¿Qué quieres compartir?"><label>Color</label><div style="display:flex;gap:10px">${cols.map((k,i)=>`<button data-sc="${k}" aria-label="Color ${i+1}" style="width:40px;height:40px;border-radius:50%;background:${k};border:3px solid ${i?'transparent':'var(--ink)'}"></button>`).join('')}</div><p style="font-size:13px;color:var(--soft)">Visible para: ${S.priv.status==='todos'?'todos':S.priv.status==='nadie'?'nadie':'mis contactos'} · dura 24 horas</p><button class="btn" data-pubst>Publicar estado</button>${S.mine.length?'<button class="btn gh" data-seemine>Ver mis estados</button>':''}</div>`)}
 function login(step=1,ph=''){const box=$('#card');$('#ov').classList.add('on');
@@ -1035,7 +1077,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
   playing.i=setInterval(()=>{playing.p=Math.min(1,(Date.now()-st0)/(m.dur*1000));keepScroll(renderMain);if(playing.p>=1){clearInterval(playing.i);playing=null;keepScroll(renderMain)}},250);toast('Prueba: en la app real se escuchará la voz')}
  else if('chmenu' in d){chatMenu()}
  else if(d.mi){const k=d.mi;
-  if(k==='rsave'||k==='rpin'||k==='rmute'||k==='rarch'||k==='rdel'){const id=$('#card').dataset.rid,ch=getCh(id);close();if(!ch)return;if(k==='rsave')guardarContacto(ch.who);else if(k==='rpin'){ch.pin=ch.pin?0:Date.now();save();renderAll()}else if(k==='rmute'){ch.muted=!ch.muted;save();renderAll()}else if(k==='rarch'){ch.archived=!ch.archived;save();renderAll();toast(ch.archived?'Chat archivado':'Chat desarchivado')}else if(k==='rdel'){if(confirm('¿Eliminar este chat? Se borra de su teléfono.'))borrarChat(id)}}else if(k==='savect'){const c0=getCh(cur);close();guardarContacto(c0.who)}else if(k==='info')info();else if(k==='starred')starred();else if(k==='timer')timerMenu();
+  if(k==='rsave'||k==='rpin'||k==='rmute'||k==='rarch'||k==='rdel'){const id=$('#card').dataset.rid,ch=getCh(id);close();if(!ch)return;if(k==='rsave')guardarContacto(ch.who);else if(k==='rpin'){ch.pin=ch.pin?0:Date.now();save();renderAll()}else if(k==='rmute'){ch.muted=!ch.muted;save();renderAll()}else if(k==='rarch'){ch.archived=!ch.archived;save();renderAll();toast(ch.archived?'Chat archivado':'Chat desarchivado')}else if(k==='rdel'){if(confirm('¿Eliminar este chat? Se borra de su teléfono.'))borrarChat(id)}}else if(k==='savect'){const c0=getCh(cur);close();guardarContacto(c0.who)}else if(k==='info'){const c0=getCh(cur);if(c0&&c0.rt&&c0.type==='g')grpInfo();else info()}else if(k==='starred')starred();else if(k==='timer')timerMenu();
   else if(k==='pinchat'){ch.pin=ch.pin?0:1;save();close();renderAll()}
   else if(k==='mute'){ch.muted=ch.muted?0:1;save();close();renderAll();toast(ch.muted?'Chat silenciado':'Sonido activado')}
   else if(k==='archive'){ch.archived=ch.archived?0:1;save();close();cur=null;renderAll();toast(ch.archived?'Chat archivado':'Chat desarchivado')}
@@ -1097,7 +1139,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if('bpay' in d){if(ENPLAY)pagarPlanPlay();else toast('El pago con Bold se activa muy pronto. Por ahora la cuenta queda en prueba')}
  else if('bquit' in d){S.biz=null;save();close();renderAll();toast('Volvió a cuenta personal')}
  else if(t.id==='bSearch'){tab='chats';srchOn=!srchOn;if(!srchOn)q='';renderList();const qq=$('#q');if(qq)qq.focus()}
- else if(t.id==='bSet')settings();
+ else if(t.id==='bSet')topMenu();
  else if(t.id==='fab'){if(tab==='estados')myStatus();else if(tab==='llamadas')marcar();else newChat()}
  else if('close' in d)close();
  else if(d.priv){if(S.priv.strict&&['unknownCalls','linkPrev','unknownMedia'].includes(d.priv))return;S.priv[d.priv]=S.priv[d.priv]?0:1;
@@ -1138,6 +1180,22 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
   rtPedirAvisos();t.disabled=true;rtEntrar(ph,pw).then(()=>{const me=tn.getMeTopic();S.me.n=(me.public&&me.public.fn)||S.me.n;S.me.ph=ph;S.logged=true;save();close();renderAll();toast('¡Bienvenido de nuevo!')}).catch(e=>{t.disabled=false;rtEst('');toast(/401/.test(e.message||'')||e.code===401?'Clave incorrecta, o ese número aún no tiene cuenta':'No se pudo conectar. Intente de nuevo')})}
  else if('rtfind' in d)rtBuscar();
  else if(d.rtto){close();rtNuevo(d.rtto)}
+ else if('tnewg' in d){close();gsel=new Set();newGroup()}
+ else if('tjoin' in d){close();unirseVentana()}
+ else if('tset' in d){close();settings()}
+ else if('gjoin' in d)rtUnirse($('#gjn').value);
+ else if('gadd' in d){const v=($('#gph').value||'').replace(/\D/g,'').slice(-10);if(v.length<10){toast('Escriba el celular de 10 dígitos');return}const gn=$('#gn').value;t.disabled=true;rtBuscarUno(v).then(u=>{t.disabled=false;if(!u){toast('Ese número todavía no usa Vokkia');return}if(!CT[u])CT[u]={n:rtNom(u,{ph:v}),u:'',c:rtCol(u),on:0,i:'',k:1};else CT[u].k=1;rtGuardaCT();gsel.add(u);newGroup();$('#gn').value=gn;toast('Agregado')}).catch(()=>{t.disabled=false;toast('No se pudo buscar. Revise su conexión')})}
+ else if('gaddm' in d){const v=($('#gaph').value||'').replace(/\D/g,'').slice(-10);if(v.length<10){toast('Escriba el celular de 10 dígitos');return}rtBuscarUno(v).then(u=>{if(!u){toast('Ese número todavía no usa Vokkia');return}gHaz(tp=>tp.invite(u,'JRWPS'),'Agregado al grupo')}).catch(()=>toast('No se pudo buscar'))}
+ else if(d.glnk){const on=d.glnk==='1';gHaz(tp=>tp.setMeta({desc:{defacs:{auth:on?'JRWPS':'N',anon:'N'}}}),on?'Enlace creado':'Enlace anulado: ya no sirve')}
+ else if(d.glnks){const tx='Únase a mi grupo en Vokkia: '+d.glnks;if(navigator.share)navigator.share({title:'Vokkia',text:tx}).catch(()=>{});else navigator.clipboard?.writeText(d.glnks).then(()=>toast('Enlace copiado'),()=>toast(d.glnks))}
+ else if(d.gsolo!==undefined&&t.matches('[data-gsolo]')){const solo=d.gsolo==='1';const tp=tn.getTopic(cur),yo=tn.getCurrentUserID();const subs=[];tp.subscribers(x=>subs.push(x));gHaz(async tp2=>{for(const x of subs){if(x.user===yo||(x.acs&&x.acs.isAdmin('given')))continue;await tp2.setMeta({sub:{user:x.user,mode:solo?GM.lect:GM.miem}})}await tp2.setMeta({desc:{defacs:{auth:(tp2.getDefaultAccess()||{}).auth==='N'?'N':(solo?GM.lect:GM.miem),anon:'N'}}})},solo?'Ahora solo los administradores escriben':'Todos pueden escribir')}
+ else if('gpub' in d){const k=($('#gpub').value||'').replace(/^@/,'').toLowerCase().replace(/[^a-z0-9_]/g,'');if(k.length<4){toast('El @nombre debe tener mínimo 4 letras o números');return}try{if(typeof nombreProtegido==='function'&&nombreProtegido(k,k)){toast('Ese nombre está reservado');return}}catch(e){}fndTag('vkg'+k).then(r=>{if(r.some(x=>x!==cur)){toast('Ese @nombre ya lo usa otro grupo');return}gHaz(async tp=>{await tp.setMeta({tags:['vkg'+k]});await tp.setMeta({desc:{defacs:{auth:GM.miem,anon:'N'}}})},'Grupo público: @'+k)}).catch(()=>toast('No se pudo revisar el nombre'))}
+ else if('gpriv' in d)gHaz(async tp=>{await tp.setMeta({tags:[]});await tp.setMeta({desc:{defacs:{auth:'N',anon:'N'}}})},'El grupo volvió a ser privado');
+ else if(d.gopt)gOpt(d.gopt);
+ else if(d.gadm){const u=d.gadm,on=d.v==='1';gHaz(tp=>tp.setMeta({sub:{user:u,mode:on?GM.admin:GM.miem}}),on?'Ahora es administrador':'Ya no es administrador')}
+ else if(d.gkick){if(!confirm('¿Sacar a esta persona del grupo?'))return;const u=d.gkick;gHaz(tp=>tp.delSubscription(u),'Salió del grupo')}
+ else if('gren' in d){const n=prompt('Nuevo nombre del grupo',getCh(cur).name||'');if(n&&n.trim())gHaz(tp=>tp.setMeta({desc:{public:{...(tp.public||{}),fn:n.trim().slice(0,40)}}}).then(()=>{getCh(cur).name=n.trim();renderAll()}),'Nombre cambiado')}
+ else if('gsalir' in d){if(!confirm('¿Salir de este grupo?'))return;const id=cur;close();tn.getTopic(id).leave(true).catch(()=>{});S.chats=S.chats.filter(c=>c.id!==id);cur=null;save();renderAll();toast('Salió del grupo')}
  else if('sugct' in d)sugContactos();
  else if('sughide' in d){S.sugHide=Date.now();save();renderList();toast('Listo. Lo verá de nuevo en unos días')}
  else if(d.smsinv){location.href=`sms:+57${d.smsinv}?body=${encodeURIComponent('Hablemos por Vokkia, mensajes y llamadas: '+invLink())}`;t.textContent='Invitado';t.disabled=true}
@@ -1241,7 +1299,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-02-v38';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-02-v39';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
@@ -1251,7 +1309,7 @@ document.addEventListener('click',e=>{const si=e.target.closest('[data-envsi]'),
 $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f||!cur)return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);filterPicker(c.toDataURL('image/jpeg',.85),onceMode);onceMode=false};img.onerror=()=>toast('No se pudo abrir esa imagen');img.src=r.result};r.readAsDataURL(f);e.target.value=''});
 
 $('#stfile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1080/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);stImg=c.toDataURL('image/jpeg',.75);const sp=$('#sp');if(sp){sp.style.backgroundImage=`url(${stImg})`;if(!$('#stt').value)sp.textContent='';$('#stnophoto').style.display=''}};img.onerror=()=>toast('No se pudo abrir esa imagen');img.src=r.result};r.readAsDataURL(f);e.target.value=''});
-$('#bSearch').innerHTML=ic('search');$('#bSet').innerHTML=ic('gear');
+$('#bSearch').innerHTML=ic('search');$('#bSet').innerHTML=ic('dots');$('#bSet').title='Más opciones';$('#bSet').setAttribute('aria-label','Más opciones');
 
 /* ---------- instalar como app ---------- */
 let instEv=null;const yaInst=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone||window.self!==window.top;
