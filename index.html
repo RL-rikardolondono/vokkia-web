@@ -386,9 +386,11 @@ async function rtEntrar(ph,pw,nombre){const c=await rtConectar(true);
 async function rtReanudar(){if(!S.rt||!S.rt.tok||!rtHay())return;try{const c=await rtConectar(true);c.setAuthToken(S.rt.tok);await c.loginToken(S.rt.tok.token);S.rt.tok=c.getAuthToken();save();await rtIniciar()}catch(e){rtEst('');if(e&&(e.code===401||/401/.test(e.message||''))){S.rt=null;S.logged=false;save();login();toast('Su sesión venció. Entre de nuevo con su clave')}else{toast('Sin conexión con el servidor. Reintentando…');setTimeout(rtReanudar,15000)}}}
 async function rtIniciar(){const me=tn.getMeTopic();setTimeout(()=>{try{const pu=me.public||{};const ph=String(S.me.ph||'').replace(/\D/g,'').slice(-10);if(ph&&pu.ph!==ph)me.setMeta({desc:{public:{...pu,ph}}}).catch(()=>{})}catch(e){}},2500);me.onSubsUpdated=()=>rtSync();me.onContactUpdate=()=>rtSync();
  if(!me.isSubscribed())await me.subscribe(me.startMetaQuery().withLaterSub().withDesc().build());rtSync();setTimeout(rtPush,1500)}
+function ultVez(t){if(!t)return '';const d=new Date(t),h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0'),hh=`${h%12||12}:${m} ${h<12?'a. m.':'p. m.'}`,dd=Math.floor((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);return 'últ. vez '+(dd<=0?'hoy':dd===1?'ayer':d.toLocaleDateString('es-CO',{day:'numeric',month:'short'}))+' a las '+hh}
+document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&cur&&typeof tn!=='undefined'&&tn&&tn.getTopic(cur)&&tn.getTopic(cur)._vk)rtArmar(cur)}catch(e){}});
 function rtSync(){const me=tn.getMeTopic();const vistos=[];
  me.contacts(c=>{const name=c.topic||c.name;if(!name||!/^(usr|grp)/.test(name))return;vistos.push(name);const g=name.startsWith('grp');
-  if(!g)CT[name]={...(CT[name]||{}),n:rtNom(name,c.public),pn:(c.public&&c.public.fn)||'',u:'',c:rtCol(name),on:c.online?1:0,i:'',k:1};
+  if(!g)CT[name]={...(CT[name]||{}),n:rtNom(name,c.public),pn:(c.public&&c.public.fn)||'',u:'',c:rtCol(name),on:c.online?1:0,ls:c.seen&&c.seen.when?+new Date(c.seen.when):((CT[name]||{}).ls||0),i:'',k:1};
   let ch=getCh(name);if(!ch){ch={id:name,rt:1,type:g?'g':'c',who:g?undefined:name,name:g?((c.public&&c.public.fn)||'Grupo'):undefined,c:g?rtCol(name):undefined,mem:[],unread:0,msgs:[]};S.chats.push(ch)}
   if(g)ch.name=(c.public&&c.public.fn)||ch.name;if(cur!==name)ch.unread=c.unread||0;rtAbrir(name)});
  rtGuardaCT();renderAll()}
@@ -422,7 +424,7 @@ function rtArmar(name){const ch=getCh(name),t=tn.getTopic(name);if(!ch)return;co
   if(!mine&&m.seq&&!viejos[id]&&rtVisto[name]&&m.seq>rtVisto[name])nuevo=x;
   ms.push(x)});
  const mx=Math.max(0,...raw.map(m=>m.seq||0));if(nuevo)rtAviso(ch,nuevo);rtVisto[name]=Math.max(rtVisto[name]||0,mx);
- ch.msgs=ms.concat(rtPend[name]||[]);if(cur===name){if(mx)t.noteRead(mx);ch.unread=0}
+ ch.msgs=ms.concat(rtPend[name]||[]);{let mi=0;raw.forEach(m=>{if(m.from&&m.from!==yo&&m.seq>mi)mi=m.seq});if(mi>(t._rcv||0)){t._rcv=mi;try{t.noteRecv(mi)}catch(e){}}}if(cur===name&&!document.hidden){if(mx)t.noteRead(mx);ch.unread=0}
  if(cur===name)keepScroll(renderMain);renderList()}
 async function rtAbrir(name){const t=tn.getTopic(name);if(t._vk)return;t._vk=1;
  t.onData=()=>rtArmar(name);t.onAllMessagesReceived=()=>rtArmar(name);
@@ -667,7 +669,7 @@ function renderMain(){const Mn=$('#main');$('#app').classList.toggle('inchat',!!
  const ch=getCh(cur);if(!ch){cur=null;return renderMain()}
  if(ch.locked&&!unlocked[ch.id]){Mn.innerHTML=`<div class="chead"><button class="ib back" data-back aria-label="Volver">${ic('back')}</button>${chAv(ch,'sm')}<div class="who"><b>${esc(cname(ch))}</b><small>Chat bloqueado</small></div></div><div class="empty"><div>${ic('lock').replace('class="i','style="width:64px;height:64px;color:var(--brand)" class="i')}<h1 style="font-size:24px">Chat bloqueado</h1><p>Escriba su código secreto para abrirlo.</p><input class="fld pinin" id="unpin" type="password" inputmode="numeric" maxlength="6" aria-label="Código"><br><button class="btn" style="max-width:220px" data-unlockchat>Abrir</button></div></div>`;return}
  ch.unread=0;
- let sub;if(ch.type==='self')sub='<small>Solo usted ve estos mensajes</small>';else if(ch.type==='ch')sub=`<small>Canal · ${ch.subs.toLocaleString('es-CO')} seguidores</small>`;else if(CT[ch.who]?.biz&&!typing[ch.id])sub='<small>Cuenta de empresa verificada</small>';else if(typing[ch.id])sub=`<small class="ty">${ch.type==='g'?esc(CT[typing[ch.id]].n.split(' ')[0])+' está ':''}escribiendo…</small>`;else if(ch.type==='g')sub=`<small>${ch.mem.map(k=>esc(CT[k].n.split(' ')[0])).join(', ')}, Tú</small>`;else if(ch.blocked)sub='<small>Bloqueado</small>';else sub=`<small>${CT[ch.who].on?'en línea':'últ. vez hoy a las '+hm(now-3*H)}</small>`;
+ let sub;if(ch.type==='self')sub='<small>Solo usted ve estos mensajes</small>';else if(ch.type==='ch')sub=`<small>Canal · ${ch.subs.toLocaleString('es-CO')} seguidores</small>`;else if(CT[ch.who]?.biz&&!typing[ch.id])sub='<small>Cuenta de empresa verificada</small>';else if(typing[ch.id])sub=`<small class="ty">${ch.type==='g'?esc(CT[typing[ch.id]].n.split(' ')[0])+' está ':''}escribiendo…</small>`;else if(ch.type==='g')sub=`<small>${ch.mem.map(k=>esc(CT[k].n.split(' ')[0])).join(', ')}, Tú</small>`;else if(ch.blocked)sub='<small>Bloqueado</small>';else sub=`<small>${CT[ch.who].on?'en línea':ultVez(CT[ch.who].ls)}</small>`;
  let html='',lastDay='',prevF='';
  html+=ch.type==='self'?'':`<div class="sys">${ic('lock')} ${ch.rt?'Mensajes reales: viajan protegidos (HTTPS) hasta el servidor de Vokkia. El cifrado de punta a punta llega en la siguiente etapa.':'Los mensajes y las llamadas viajan protegidos (HTTPS).'}${ch.timer?' Mensajes temporales: '+TIMERS[ch.timer]+'.':''}${ch.noshare?' Privacidad avanzada activada.':''}</div>`;
  if(ch.type==='c'&&CT[ch.who].k===0)html+=`<div class="sys" style="background:light-dark(#FDE7EA,#3A1F24)">${ic('shield')} Este número no está en sus contactos. Cuidado con enlaces y pedidos de dinero. <button data-act2="block" style="color:#EA0038;font-weight:800">Bloquear</button></div>`;
@@ -1239,7 +1241,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-02-v37';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-02-v38';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
