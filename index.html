@@ -387,7 +387,7 @@ async function rtReanudar(){if(!S.rt||!S.rt.tok||!rtHay())return;try{const c=awa
 async function rtIniciar(){const me=tn.getMeTopic();setTimeout(()=>{try{const pu=me.public||{};if(!S.me.img){const f=rtFoto(pu);if(f){S.me.img=f;save();renderAll()}}if(pu.note&&!S.me.info){S.me.info=pu.note;save()}if(pu.fn&&(!S.me.n||S.me.n==='Yo')){S.me.n=pu.fn;save();renderAll()}const ph=String(S.me.ph||'').replace(/\D/g,'').slice(-10);if(ph&&pu.ph!==ph)me.setMeta({desc:{public:{...pu,ph}}}).catch(()=>{})}catch(e){}},2500);me.onSubsUpdated=()=>rtSync();me.onContactUpdate=()=>rtSync();
  if(!me.isSubscribed())await me.subscribe(me.startMetaQuery().withLaterSub().withDesc().build());rtSync();setTimeout(rtPush,1500);setTimeout(rtUnirsePend,2500)}
 /* ---------- Estados reales: cada cuenta tiene un canal de estados (grupo de solo lectura, sin avisos) ---------- */
-let stTop='';const ST={};const stLog=[];window.vkDiag=()=>({stTop,ST:Object.fromEntries(Object.entries(ST).map(([k,v])=>[k,v.length])),log:stLog.slice(-15)});let stMios=[];const DIA=86400000;
+let stTop='';const ST={};const stLog=[];window.vkDiag=()=>({raw:(()=>{try{const r=[];tn.getTopic(stTop).messages(m=>r.push([m.seq,String(m.ts),m.content&&m.content.vk]));return r}catch(e){return String(e)}})(),mine:stMios.map(x=>x.seq),stTop,ST:Object.fromEntries(Object.entries(ST).map(([k,v])=>[k,v.length])),log:stLog.slice(-15)});let stMios=[];const DIA=86400000;
 async function stMiCanal(){if(stTop)return stTop;await rtConectar();const me=tn.getMeTopic();const pu=me.public||{};
  if(pu.st){stTop=pu.st}else{const t=tn.getTopic(tn.newGroupTopicName());await t.subscribe(null,{desc:{public:{fn:'Estados',vkst:1},defacs:{auth:'JR',anon:'N'}}});stTop=t.name;await me.setMeta({desc:{public:{...(me.public||{}),st:stTop}}})}
  const t=tn.getTopic(stTop);if(!t._vkst){t._vkst=1;t.onData=()=>stArmarMio();t.onMetaSub=()=>stArmarMio();try{await t.subscribe(t.startMetaQuery().withLaterData(60).withLaterSub().build())}catch(e){t._vkst=0}}stArmarMio();return stTop}
@@ -1358,7 +1358,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-02-v48';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-02-v49';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
