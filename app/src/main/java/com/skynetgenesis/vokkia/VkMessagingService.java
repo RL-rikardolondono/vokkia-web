@@ -31,6 +31,11 @@ public class VkMessagingService extends FirebaseMessagingService {
     String topic = d.get("topic");
     String webrtc = d.get("webrtc");
     if (webrtc != null && !webrtc.isEmpty()) {
+      // En chats 1 a 1 el "topic" del aviso es la otra persona. Si la llamada la inicio yo,
+      // topic (a quien llamo) != xfrom (yo): no debe timbrar en mi propio telefono.
+      String from = d.get("xfrom");
+      boolean propia = topic != null && topic.startsWith("usr") && from != null && !from.equals(topic);
+      if (propia) return;
       if ("started".equals(webrtc) && d.get("replace") == null) {
         mostrarLlamada(this, topic, "true".equals(d.get("aonly")));
       } else {
