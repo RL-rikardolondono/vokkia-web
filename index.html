@@ -379,7 +379,8 @@ let rtRT=null,rtLog=null;
 function rtRelogin(){if(rtLog)return rtLog;rtLog=(async()=>{try{tn.setAuthToken(S.rt.tok);await tn.loginToken(S.rt.tok.token);S.rt.tok=tn.getAuthToken();save();S.chats.forEach(c=>{if(c.rt){try{tn.getTopic(c.id)._vk=0}catch(e){}}});await rtIniciar()}finally{rtLog=null}})();return rtLog}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tn&&S.rt&&S.rt.tok&&(!tn.isConnected()||!tn.isAuthenticated()))rtConectar().catch(()=>{})});
 // App Android: al salir de Vokkia se desconecta para que el servidor mande avisos al teléfono (como las apps nativas)
-document.addEventListener('visibilitychange',()=>{if(!NTOK)return;clearTimeout(window.__vkHid);if(document.hidden){window.__vkHid=setTimeout(()=>{try{if(document.hidden&&!RC&&tn&&tn.isConnected())tn.disconnect()}catch(e){}},5000)}});addEventListener('online',()=>{if(tn&&S.rt&&S.rt.tok)rtConectar().catch(()=>{})});
+document.addEventListener('click',e=>{if(e.target&&e.target.matches&&e.target.matches('input[type=file]'))window.__vkPick=Date.now()},true);document.addEventListener('change',e=>{if(e.target&&e.target.matches&&e.target.matches('input[type=file]'))window.__vkPick=0},true);
+document.addEventListener('visibilitychange',()=>{if(!NTOK)return;clearTimeout(window.__vkHid);if(document.hidden){window.__vkHid=setTimeout(()=>{try{if(document.hidden&&!RC&&Date.now()-(window.__vkPick||0)>600000&&tn&&tn.isConnected())tn.disconnect()}catch(e){}},5000)}});addEventListener('online',()=>{if(tn&&S.rt&&S.rt.tok)rtConectar().catch(()=>{})});
 function rtEst(t){let b=$('#rtbar');if(!b){b=document.createElement('div');b.id='rtbar';b.style.cssText='position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:60;background:#111b21;color:#fff;font-size:13px;padding:6px 14px;border-radius:0 0 12px 12px;display:none';document.body.appendChild(b)}b.textContent=t;b.style.display=t?'block':'none'}
 async function rtConectar(sinSesion){const c=rtCli();if(!c.isConnected()){rtEst('Conectando con el servidor…');const tm=setTimeout(()=>rtEst('Despertando el servidor, puede tardar hasta un minuto…'),4000);try{await c.connect()}finally{clearTimeout(tm)}rtEst('')}
  if(!sinSesion&&S.rt&&S.rt.tok&&!c.isAuthenticated())await rtRelogin();return c}
@@ -506,9 +507,9 @@ async function stPublicar(){const v=$('#stt').value.trim();if(!v&&!stImg&&!stVid
  try{const name=await stMiCanal();const c={vk:'st',t:v,bg};const refs=[];
   if(stImg){const b=await (await fetch(stImg)).blob();const ref=await rtPOST(new File([b],'estado.jpg',{type:'image/jpeg'}));c.img=ref;refs.push(ref)}
   if(stVid){let f=stVid;const pb=t=>{if(btn)btn.textContent=t};if(f.size>15*1048576){pb('Preparando el video… 0%');f=await rtComprimir(f,n=>pb('Preparando el video… '+n+'%'),14)}pb('Subiendo el video… 0%');const ref=await rtPOSTp(f,n=>pb('Subiendo el video… '+n+'%'));pb('Publicando…');c.vid=ref;refs.push(ref)}
-  const t=tn.getTopic(name);const m=t.createMessage(c,false);await t.publishMessage(m,refs.length?refs:undefined);try{await t.getMeta(t.startMetaQuery().withLaterData(60).build())}catch(e){}
+  await rtConectar();if(!tn.isAuthenticated())await rtRelogin();const t=tn.getTopic(name);if(!t.isSubscribed()){try{await t.subscribe(t.startMetaQuery().withLaterData(60).build())}catch(e){}}const m=t.createMessage(c,false);await t.publishMessage(m,refs.length?refs:undefined);try{await t.getMeta(t.startMetaQuery().withLaterData(60).build())}catch(e){}
   stImg='';stVid=null;const td=new Date().toDateString();if(S.stEarn.d!==td)S.stEarn={d:td,n:0};let stG=0;if(S.stEarn.n<3){S.stEarn.n++;earn(10,'Publicó un estado');stG=1}save();close();stArmarMio();renderList();toast('Estado publicado por 24 horas'+(stG?' · +10 SkyCoins':''))}
- catch(e){if(btn){btn.disabled=false;btn.textContent='Publicar estado'}toast('No se pudo publicar. Revise su conexión')}}
+ catch(e){if(btn){btn.disabled=false;btn.textContent='Publicar estado'}console.warn('estado',e);toast('No se pudo publicar: '+((e&&e.message)||'error')+'. Intente de nuevo')}}
 function stVerVistos(seq){const s=stMios.find(x=>x.seq===seq);if(!s)return;const l=stVistos(s);
  open(hd('Visto por '+l.length)+`<div class="cb">${l.length?l.map(u=>`<div class="row">${av(CT[u]?CT[u].n:'Contacto',rtCol(u),'sm')}<b style="flex:1;margin-left:10px">${esc(CT[u]?CT[u].n:rtNom(u,{}))}</b></div>`).join(''):'<p style="color:var(--soft)">Todavía nadie lo ha visto.</p>'}</div>`)}
 function rtFoto(pu){const f=pu&&pu.photo;if(!f)return '';if(f.data&&f.data!=='␡')return 'data:image/'+(f.type==='png'?'png':'jpeg')+';base64,'+f.data;if(f.ref)return rtURL(f.ref);return ''}
@@ -1596,7 +1597,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-04-v75';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-04-v76';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
