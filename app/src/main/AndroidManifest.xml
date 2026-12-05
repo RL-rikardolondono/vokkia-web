@@ -173,6 +173,19 @@
             android:taskAffinity=".llamada"
             android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
 
+        <activity android:name=".VincularActivity"
+            android:exported="true"
+            android:noHistory="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="vokkia" android:host="vincular" />
+            </intent-filter>
+        </activity>
+
         <receiver android:name=".CallActionReceiver" android:exported="false" />
 
         <service android:name=".VkMessagingService" android:exported="false">

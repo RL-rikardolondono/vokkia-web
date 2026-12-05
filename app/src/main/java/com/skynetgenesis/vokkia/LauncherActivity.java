@@ -29,6 +29,14 @@ public class LauncherActivity
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         }
         if (isFinishing()) return;
+        // Al abrir Vokkia se dan por vistos los avisos de mensajes.
+        Prefs.borrarHistoriales(this);
+        try {
+            android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
+            for (android.service.notification.StatusBarNotification sb : nm.getActiveNotifications()) {
+                if (sb.getId() == 1 && sb.getTag() != null) nm.cancel(sb.getTag(), 1);
+            }
+        } catch (Exception ignored) { }
 
         // 1) Permiso de avisos (Android 13+): sin él el teléfono no puede timbrar.
         if (Build.VERSION.SDK_INT >= 33
@@ -86,6 +94,10 @@ public class LauncherActivity
         String tok = Prefs.token(this);
         if (tok != null && uri != null && uri.getQueryParameter("ntok") == null) {
             uri = uri.buildUpon().appendQueryParameter("ntok", tok).build();
+        }
+        if (uri != null && uri.getQueryParameter("nv") == null) {
+            // Le dice a la web qué versión de la app tiene (desde la 1.4 puede recibir la sesión).
+            uri = uri.buildUpon().appendQueryParameter("nv", "5").build();
         }
         return uri;
     }
