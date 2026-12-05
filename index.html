@@ -301,7 +301,7 @@ select.fld{padding:10px 12px}
 <script src="https://cdn.jsdelivr.net/npm/tinode-sdk@0.25.5/umd/tinode.prod.js"></script>
 <script>
 // App Android nativa: token propio (?ntok=) y contestar desde el timbre (?contestar=)
-let NTOK='',CONTESTAR=null;try{const q=new URLSearchParams(location.search);const nt=q.get('ntok');if(nt)localStorage.setItem('vkNTok',nt);NTOK=localStorage.getItem('vkNTok')||'';const ct=q.get('contestar');if(ct)CONTESTAR={t:ct,ts:Date.now()};if(nt||ct){q.delete('ntok');q.delete('contestar');history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}}catch(e){}
+let NTOK='',CONTESTAR=null,ABRIRCH=null;try{const q=new URLSearchParams(location.search);const nt=q.get('ntok');if(nt)localStorage.setItem('vkNTok',nt);NTOK=localStorage.getItem('vkNTok')||'';const ct=q.get('contestar');if(ct)CONTESTAR={t:ct,ts:Date.now()};const ac=q.get('chat');if(ac)ABRIRCH=ac;const nv=q.get('nv');if(nv)localStorage.setItem('vkNV',nv);if(nt||ct||ac||nv){q.delete('ntok');q.delete('contestar');q.delete('chat');q.delete('nv');history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}}catch(e){}
 {
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -369,6 +369,9 @@ let tn=null,rtPw='',rtKp=0;const rtCols=['#E27396','#5B8DEF','#F2A541','#8E7CC3'
 const rtCol=s=>rtCols[[...String(s)].reduce((a,c)=>a+c.charCodeAt(0),0)%rtCols.length];
 const rtHay=()=>typeof tinode!=='undefined'&&tinode.Tinode;
 if(S.rtCT)Object.assign(CT,S.rtCT);
+// App Android 1.4+: le entrega la sesión al teléfono (una vez, con el primer toque) para que los avisos muestren quién escribe y qué dice, y den los dos chulitos.
+function vkVincPend(){try{if(!NTOK||+(localStorage.getItem('vkNV')||0)<5||!S||!S.rt||!S.rt.tok||!S.rt.tok.token)return null;const k=JSON.parse(localStorage.getItem('vkE2E')||'null');const ex=new Date(S.rt.tok.expires).getTime()||0;const sig=S.rt.uid+'|'+(k&&k.x||'');const v=JSON.parse(localStorage.getItem('vkVinc')||'{}');if(v.s===sig&&(v.e>Date.now()+7*864e5||ex<=v.e))return null;return {sig,ex,o:{t:S.rt.tok.token,e:ex,u:S.rt.uid,k:k&&k.d?{d:k.d,x:k.x,y:k.y}:null}}}catch(e){return null}}
+document.addEventListener('pointerup',()=>{const p=vkVincPend();if(!p)return;try{localStorage.setItem('vkVinc',JSON.stringify({s:p.sig,e:p.ex}));const b=btoa(unescape(encodeURIComponent(JSON.stringify(p.o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');location.href='intent://vincular?d='+b+'#Intent;scheme=vokkia;package=com.skynetgenesis.vokkia;end'}catch(e){}},true);
 function rtCli(){if(!tn){tn=new tinode.Tinode({appName:'Vokkia',host:RTH,apiKey:RTK,transport:'ws',secure:true,persist:false,platform:NTOK?'android':'web'},null,true);
  {const pm=tn.publishMessage.bind(tn);E2E.pm=pm;tn.publishMessage=async(pub,att)=>{try{const c=pub&&pub.content;if(c!=null&&!(pub.head&&pub.head.webrtc)&&!(c&&(c.vk==='gk'||c.vk==='st'))){if(e2eChat(pub.topic)){pub={...pub,content:await e2eCifrar(pub.topic,c),head:{...(pub.head||{}),mime:'text/x-drafty'}}}else if(/^grp/.test(pub.topic||'')){const g=await e2eGrupoListo(pub.topic);if(g)pub={...pub,content:await e2eCifrarG(g,c),head:{...(pub.head||{}),mime:'text/x-drafty'}}}}}catch(e){console.warn('e2e cifrar',e)}return pm(pub,att)}}
  tn.onDisconnect=()=>{rtEst('Reconectando…');clearTimeout(rtRT);rtRT=setTimeout(()=>{if(S.rt&&S.rt.tok&&!tn.isConnected()&&!(NTOK&&document.hidden))rtConectar().catch(()=>{})},3000)};tn.onConnect=()=>{rtEst('');if(S.rt&&S.rt.tok&&!tn.isAuthenticated()&&!rtLog)rtRelogin().catch(()=>{})}}return tn}
@@ -391,7 +394,7 @@ async function rtEntrar(ph,pw,nombre){const c=await rtConectar(true);
  S.rt={uid:c.getCurrentUserID(),tok:c.getAuthToken()};save();await rtIniciar();setTimeout(()=>e2eIniciar(pw),1500)}
 async function rtReanudar(){if(!S.rt||!S.rt.tok||!rtHay())return;try{const c=await rtConectar(true);c.setAuthToken(S.rt.tok);await c.loginToken(S.rt.tok.token);S.rt.tok=c.getAuthToken();save();await rtIniciar()}catch(e){rtEst('');if(e&&(e.code===401||/401/.test(e.message||''))){S.rt=null;S.logged=false;save();login();toast('Su sesión venció. Entre de nuevo con su clave')}else{toast('Sin conexión con el servidor. Reintentando…');setTimeout(rtReanudar,15000)}}}
 async function rtIniciar(){const me=tn.getMeTopic();setTimeout(()=>{try{const pu=me.public||{};if(!S.me.img){const f=rtFoto(pu);if(f){S.me.img=f;save();renderAll()}}if(pu.note&&!S.me.info){S.me.info=pu.note;save()}if(pu.fn&&(!S.me.n||S.me.n==='Yo')){S.me.n=pu.fn;save();renderAll()}const ph=String(S.me.ph||'').replace(/\D/g,'').slice(-10);if(ph&&pu.ph!==ph)me.setMeta({desc:{public:{...pu,ph}}}).catch(()=>{})}catch(e){}},2500);me.onSubsUpdated=()=>rtSync();me.onContactUpdate=()=>rtSync();
- if(!me.isSubscribed())await me.subscribe(me.startMetaQuery().withLaterSub().withDesc().build());rtSync();setTimeout(rtPush,1500);if(CONTESTAR){const u=CONTESTAR.t;setTimeout(()=>{try{let ch=getCh(u);if(!ch){ch={id:u,rt:1,type:'c',who:u,unread:0,msgs:[]};S.chats.push(ch);rtGuardaCT()}rtAbrir(u)}catch(e){}},800)}setTimeout(rtUnirsePend,2500);setTimeout(async()=>{if(!E2E.ok&&!(await e2eCargarLocal()))setTimeout(e2ePedir,4000)},500)}
+ if(!me.isSubscribed())await me.subscribe(me.startMetaQuery().withLaterSub().withDesc().build());rtSync();setTimeout(rtPush,1500);if(!CONTESTAR&&ABRIRCH){const u=ABRIRCH;ABRIRCH=null;setTimeout(()=>{try{let ch=getCh(u);if(!ch&&/^usr/.test(u)){ch={id:u,rt:1,type:'c',who:u,unread:0,msgs:[]};S.chats.push(ch);rtGuardaCT()}if(ch)rtAbrir(u)}catch(e){}},800)}if(CONTESTAR){const u=CONTESTAR.t;setTimeout(()=>{try{let ch=getCh(u);if(!ch){ch={id:u,rt:1,type:'c',who:u,unread:0,msgs:[]};S.chats.push(ch);rtGuardaCT()}rtAbrir(u)}catch(e){}},800)}setTimeout(rtUnirsePend,2500);setTimeout(async()=>{if(!E2E.ok&&!(await e2eCargarLocal()))setTimeout(e2ePedir,4000)},500)}
 /* ---------- Cifrado de punta a punta (chats 1 a 1) ----------
  Cada cuenta tiene un par de llaves ECDH P-256. La llave privada se guarda en el servidor CIFRADA con una llave
  derivada de la clave de la cuenta (PBKDF2), en un campo privado que solo ve el dueño; así cualquier dispositivo
@@ -1590,7 +1593,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-04-v72';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-04-v73';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
