@@ -371,10 +371,12 @@ const rtHay=()=>typeof tinode!=='undefined'&&tinode.Tinode;
 if(S.rtCT)Object.assign(CT,S.rtCT);
 function rtCli(){if(!tn){tn=new tinode.Tinode({appName:'Vokkia',host:RTH,apiKey:RTK,transport:'ws',secure:true,persist:false,platform:NTOK?'android':'web'},null,true);
  {const pm=tn.publishMessage.bind(tn);E2E.pm=pm;tn.publishMessage=async(pub,att)=>{try{const c=pub&&pub.content;if(c!=null&&!(pub.head&&pub.head.webrtc)&&!(c&&(c.vk==='gk'||c.vk==='st'))){if(e2eChat(pub.topic)){pub={...pub,content:await e2eCifrar(pub.topic,c),head:{...(pub.head||{}),mime:'text/x-drafty'}}}else if(/^grp/.test(pub.topic||'')){const g=await e2eGrupoListo(pub.topic);if(g)pub={...pub,content:await e2eCifrarG(g,c),head:{...(pub.head||{}),mime:'text/x-drafty'}}}}}catch(e){console.warn('e2e cifrar',e)}return pm(pub,att)}}
- tn.onDisconnect=()=>{rtEst('Reconectando…');clearTimeout(rtRT);rtRT=setTimeout(()=>{if(S.rt&&S.rt.tok&&!tn.isConnected())rtConectar().catch(()=>{})},3000)};tn.onConnect=()=>{rtEst('');if(S.rt&&S.rt.tok&&!tn.isAuthenticated()&&!rtLog)rtRelogin().catch(()=>{})}}return tn}
+ tn.onDisconnect=()=>{rtEst('Reconectando…');clearTimeout(rtRT);rtRT=setTimeout(()=>{if(S.rt&&S.rt.tok&&!tn.isConnected()&&!(NTOK&&document.hidden))rtConectar().catch(()=>{})},3000)};tn.onConnect=()=>{rtEst('');if(S.rt&&S.rt.tok&&!tn.isAuthenticated()&&!rtLog)rtRelogin().catch(()=>{})}}return tn}
 let rtRT=null,rtLog=null;
 function rtRelogin(){if(rtLog)return rtLog;rtLog=(async()=>{try{tn.setAuthToken(S.rt.tok);await tn.loginToken(S.rt.tok.token);S.rt.tok=tn.getAuthToken();save();S.chats.forEach(c=>{if(c.rt){try{tn.getTopic(c.id)._vk=0}catch(e){}}});await rtIniciar()}finally{rtLog=null}})();return rtLog}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tn&&S.rt&&S.rt.tok&&(!tn.isConnected()||!tn.isAuthenticated()))rtConectar().catch(()=>{})});addEventListener('online',()=>{if(tn&&S.rt&&S.rt.tok)rtConectar().catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tn&&S.rt&&S.rt.tok&&(!tn.isConnected()||!tn.isAuthenticated()))rtConectar().catch(()=>{})});
+// App Android: al salir de Vokkia se desconecta para que el servidor mande avisos al teléfono (como las apps nativas)
+document.addEventListener('visibilitychange',()=>{if(!NTOK)return;clearTimeout(window.__vkHid);if(document.hidden){window.__vkHid=setTimeout(()=>{try{if(document.hidden&&!RC&&tn&&tn.isConnected())tn.disconnect()}catch(e){}},5000)}});addEventListener('online',()=>{if(tn&&S.rt&&S.rt.tok)rtConectar().catch(()=>{})});
 function rtEst(t){let b=$('#rtbar');if(!b){b=document.createElement('div');b.id='rtbar';b.style.cssText='position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:60;background:#111b21;color:#fff;font-size:13px;padding:6px 14px;border-radius:0 0 12px 12px;display:none';document.body.appendChild(b)}b.textContent=t;b.style.display=t?'block':'none'}
 async function rtConectar(sinSesion){const c=rtCli();if(!c.isConnected()){rtEst('Conectando con el servidor…');const tm=setTimeout(()=>rtEst('Despertando el servidor, puede tardar hasta un minuto…'),4000);try{await c.connect()}finally{clearTimeout(tm)}rtEst('')}
  if(!sinSesion&&S.rt&&S.rt.tok&&!c.isAuthenticated())await rtRelogin();return c}
@@ -1588,7 +1590,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-04-v71';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-04-v72';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
