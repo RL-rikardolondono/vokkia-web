@@ -138,7 +138,7 @@ public class VkMessagingService extends FirebaseMessagingService {
     PendingIntent decPi = PendingIntent.getBroadcast(c, 12, dec,
         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-    Person quien = new Person.Builder().setName(quien != null ? quien : "Vokkia · " + titulo).setImportant(true).build();
+    Person persona = new Person.Builder().setName(quien != null ? quien : "Vokkia · " + titulo).setImportant(true).build();
 
     NotificationCompat.Builder b = new NotificationCompat.Builder(c, Application.CH_CALLS)
         .setSmallIcon(R.drawable.ic_notification_icon)
@@ -153,7 +153,7 @@ public class VkMessagingService extends FirebaseMessagingService {
         .setTimeoutAfter(45000)
         .setFullScreenIntent(fullPi, true)
         .setContentIntent(fullPi)
-        .setStyle(NotificationCompat.CallStyle.forIncomingCall(quien, decPi, ansPi));
+        .setStyle(NotificationCompat.CallStyle.forIncomingCall(persona, decPi, ansPi));
     Notification n = b.build();
     n.flags |= Notification.FLAG_INSISTENT;
     try {
