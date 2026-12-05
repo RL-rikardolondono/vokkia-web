@@ -300,6 +300,8 @@ select.fld{padding:10px 12px}
 
 <script src="https://cdn.jsdelivr.net/npm/tinode-sdk@0.25.5/umd/tinode.prod.js"></script>
 <script>
+// App Android nativa: token propio (?ntok=) y contestar desde el timbre (?contestar=)
+let NTOK='',CONTESTAR=null;try{const q=new URLSearchParams(location.search);const nt=q.get('ntok');if(nt)localStorage.setItem('vkNTok',nt);NTOK=localStorage.getItem('vkNTok')||'';const ct=q.get('contestar');if(ct)CONTESTAR={t:ct,ts:Date.now()};if(nt||ct){q.delete('ntok');q.delete('contestar');history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}}catch(e){}
 {
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -669,8 +671,6 @@ function smsLimpiar(){try{if(smsRc)smsRc.clear()}catch(e){}smsRc=null;const el=d
 async function smsVerificar(code){if(!smsConf)throw new Error('sin-envio');const r=await smsConf.confirm(code);try{await firebase.auth().signOut()}catch(e){}smsConf=null;smsLimpiar();return r}
 const smsErr=e=>{const c=(e&&e.code)||'';if(/invalid-verification-code/.test(c))return 'Código incorrecto. Revise el SMS';if(/code-expired/.test(c))return 'El código venció. Pida uno nuevo';if(/too-many-requests|quota/.test(c))return 'Demasiados intentos. Intente más tarde';if(/invalid-phone/.test(c))return 'Número no válido';return 'No se pudo enviar el SMS ('+(c||(e&&e.message)||'?').replace('auth/','')+'). Intente de nuevo'};
 let pushTok='';
-// App Android nativa: token propio (?ntok=) y contestar desde el timbre (?contestar=)
-let NTOK='',CONTESTAR=null;try{const q=new URLSearchParams(location.search);const nt=q.get('ntok');if(nt)localStorage.setItem('vkNTok',nt);NTOK=localStorage.getItem('vkNTok')||'';const ct=q.get('contestar');if(ct)CONTESTAR={t:ct,ts:Date.now()};if(nt||ct){q.delete('ntok');q.delete('contestar');history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}}catch(e){}
 async function rtPush(){try{if(tn&&NTOK){if(pushTok!==NTOK){pushTok=NTOK;tn.setDeviceToken(NTOK)}if(!localStorage.getItem('vkWebDel')&&'serviceWorker' in navigator){localStorage.setItem('vkWebDel',1);try{await cargarJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');await cargarJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');if(!firebase.apps.length)firebase.initializeApp(FB);const rg=await navigator.serviceWorker.getRegistration();if(rg&&rg.pushManager&&await rg.pushManager.getSubscription())await firebase.messaging().deleteToken()}catch(e){}}return}if(!tn||!('serviceWorker' in navigator)||!('Notification' in window)||Notification.permission!=='granted'||location.protocol!=='https:')return;
  await cargarJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');await cargarJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
  if(!firebase.apps.length)firebase.initializeApp(FB);const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
@@ -1551,7 +1551,7 @@ document.addEventListener('error',e=>{const t=e.target;if(!(t&&(t.matches?.('img
 /* Vincular otro dispositivo (teléfono, tableta o PC) */
 async function probarAviso(){let r=[];try{if(!('Notification' in window)){alert('Este navegador no permite avisos');return}
  if(Notification.permission!=='granted'){const q=await Notification.requestPermission();if(q!=='granted'){alert('Avisos: '+q+'. Actívelos en Información de la app → Notificaciones');return}}
- r.push('Permiso: sí');await rtPush();r.push('Registro: '+(pushTok?pushTok.slice(0,8):'NO'));
+ r.push('Permiso: sí');r.push('App nativa: '+(NTOK?'sí ('+NTOK.slice(0,6)+')':'NO'));r.push('Cuenta: '+(tn&&tn.getCurrentUserID?tn.getCurrentUserID():'?')+' · conectada: '+(tn&&tn.isConnected&&tn.isConnected()?'sí':'NO'));await rtPush();r.push('Registro: '+(pushTok?pushTok.slice(0,6):'NO')+(NTOK&&pushTok===NTOK?' (nativo ✅)':''));if(NTOK){alert(r.join('\n'));return}
  const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();r.push('Canal: '+(sub?'sí':'NO'));
  await reg.showNotification('Vokkia',{body:'Aviso de prueba local ✅',icon:'icon-192.png',badge:'icon-192.png',tag:'prueba'});r.push('Aviso local: enviado');
 }catch(e){r.push('Error: '+(e&&e.message||e))}alert(r.join('\n'))}
@@ -1588,7 +1588,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-02-v70';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-04-v71';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
