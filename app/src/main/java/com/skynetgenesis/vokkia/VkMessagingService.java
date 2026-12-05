@@ -102,7 +102,7 @@ public class VkMessagingService extends FirebaseMessagingService {
         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     Notification n = new NotificationCompat.Builder(this, Application.CH_MSGS)
         .setSmallIcon(R.drawable.ic_notification_icon)
-        .setColor(0xFF0B8F7A)
+        .setColor(0xFF13599C)
         .setContentTitle(grupo != null ? grupo : nombre)
         .setContentText(grupo != null ? nombre + ": " + texto : texto)
         .setStyle(st)
@@ -142,7 +142,7 @@ public class VkMessagingService extends FirebaseMessagingService {
 
     NotificationCompat.Builder b = new NotificationCompat.Builder(c, Application.CH_CALLS)
         .setSmallIcon(R.drawable.ic_notification_icon)
-        .setColor(0xFF0B8F7A)
+        .setColor(0xFF13599C)
         .setContentTitle(quien != null ? quien : titulo)
         .setContentText(quien != null ? titulo : "Toque para contestar")
         .setPriority(NotificationCompat.PRIORITY_MAX)

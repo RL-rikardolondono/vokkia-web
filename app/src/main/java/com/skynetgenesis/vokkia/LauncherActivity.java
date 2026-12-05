@@ -97,7 +97,7 @@ public class LauncherActivity
         }
         if (uri != null && uri.getQueryParameter("nv") == null) {
             // Le dice a la web qué versión de la app tiene (desde la 1.4 puede recibir la sesión).
-            uri = uri.buildUpon().appendQueryParameter("nv", "5").build();
+            uri = uri.buildUpon().appendQueryParameter("nv", "6").build();
         }
         return uri;
     }
