@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vokkia · mensajería</title>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2750%27 fill=%27%231D5BD8%27/%3E%3Cpath d=%27M57 25c-14.5 0-26 10-26 23.5 0 6.5 3 12.3 7.8 16.4L36.5 77l11.7-6c2.8.8 5.8 1.2 8.8 1.2 14.5 0 26-10.3 26-23.7S71.5 25 57 25z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
-<meta name="theme-color" content="#1D5BD8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2750%27 fill=%27%2313599C%27/%3E%3Cpath d=%27M57 25c-14.5 0-26 10-26 23.5 0 6.5 3 12.3 7.8 16.4L36.5 77l11.7-6c2.8.8 5.8 1.2 8.8 1.2 14.5 0 26-10.3 26-23.7S71.5 25 57 25z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<meta name="theme-color" content="#13599C">
 <meta name="description" content="Vokkia: mensajes, notas de voz, llamadas y videollamadas. Lo mejor de las apps de mensajería en una sola. By SkyNet Genesis.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Poppins:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&family=Baloo+2:wght@400;500;600;700;800&display=swap">
@@ -14,12 +14,12 @@
 /* VOICE: cercana, rápida, confiable — una app de mensajes que ya se siente lista para el celular
    IDEA: la libreta de conversaciones del bolsillo: lista de chats + conversación, como las apps que la gente ya usa
    PICTURE: la app misma funcionando (chats, mensajes, notas de voz, llamadas)
-   COLOUR: esmeralda→azul propio de Vokkia (#22B0F5 → #1F63D6), fondo de chat gris azulado, burbuja propia aguamarina
+   COLOUR: esmeralda→azul propio de Vokkia (#1E78C2 → #1866B0), fondo de chat gris azulado, burbuja propia aguamarina
    TYPE: fuente elegible en vivo (Nunito, Poppins, Quicksand, Baloo 2); LAYOUT: 2 columnas en PC, 1 en celular */
 :root{color-scheme:light dark;
 --bg:light-dark(#EDF2FA,#060F1F);--panel:light-dark(#FFFFFF,#0C1A31);--panel2:light-dark(#F5F8FA,#182636);
 --ink:light-dark(#0F1A28,#E9EDEF);--soft:light-dark(#5E6E86,#8FA1BA);--line:light-dark(#E3EAF3,#1E2F4A);
---brand:#1D5BD8;--brand2:#22A6F2;--brandD:light-dark(#1546A8,#7DB3FF);--grad:linear-gradient(135deg,#22B0F5,#1D4FD1);
+--brand:#13599C;--brand2:#1E7BC9;--brandD:light-dark(#0B4C86,#7DB3FF);--grad:linear-gradient(160deg,#0B508B,#1866B0);
 --chat:light-dark(#E8EFF9,#08132A);--out:light-dark(#DAE8FF,#14356A);--in:light-dark(#FFFFFF,#15253F);
 --hover:light-dark(#F2F6FC,#172A46);--sel:light-dark(#E8EFFA,#22385A);--font:'Nunito'}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -215,7 +215,7 @@ select.fld{padding:10px 12px}
 .item .ico{font-size:26px}.item b{font-size:14.5px}.item small{color:var(--soft);font-size:12.5px;flex:1}
 .item button{border-radius:18px;padding:7px 10px;font-weight:800;font-size:13px;background:var(--brand);color:#fff;display:flex;gap:5px;align-items:center;justify-content:center}
 .item button.own{background:var(--panel2);color:var(--brandD)}
-.sug{margin:10px 12px;padding:16px;border-radius:22px;background:linear-gradient(135deg,#1D5BD8,#1F63D6);color:#fff}
+.sug{margin:10px 12px;padding:16px;border-radius:22px;background:linear-gradient(135deg,#13599C,#1866B0);color:#fff}
 .sug h3{margin:0 0 4px;font-size:19px;line-height:1.2}.sug p{margin:0 0 12px;opacity:.92;font-size:14px}
 .sug .bar{height:8px;border-radius:8px;background:rgba(255,255,255,.25);overflow:hidden}.sug .bar i{display:block;height:100%;background:#FFE08A;border-radius:8px}
 .sug small{display:block;margin-top:6px;font-size:13px;opacity:.95}
@@ -280,7 +280,7 @@ select.fld{padding:10px 12px}
 .stc-top{position:relative;z-index:2;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 6px}
 .stc-top button,.stc-tools button{width:42px;height:42px;border-radius:50%;background:rgba(15,25,45,.42);color:#fff;display:grid;place-items:center;border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px)}
 .stc-top svg.i,.stc-tools svg.i{width:21px;height:21px}
-.stc-dot{width:20px;height:20px;border-radius:50%;background:conic-gradient(#22B0F5,#0E9F8A,#F2A541,#E27396,#8E7CC3,#22B0F5);border:2px solid #fff}
+.stc-dot{width:20px;height:20px;border-radius:50%;background:conic-gradient(#1E78C2,#0E9F8A,#F2A541,#E27396,#8E7CC3,#1E78C2);border:2px solid #fff}
 .stc-mid{position:relative;z-index:2;flex:1;display:flex;align-items:center;padding:0 26px;pointer-events:none}
 #stt{pointer-events:auto;width:100%;background:transparent;border:0;outline:0;color:#fff;font-weight:700;font-size:27px;line-height:1.3;font-family:inherit;text-align:center;resize:none;text-shadow:0 1px 3px #0005}
 #stt::placeholder{color:#ffffffa8}
@@ -410,14 +410,14 @@ const tick=(s)=>s>=2?`<svg class="tk ${s>=3?'rd':''}" viewBox="0 0 18 11" fill="
 
 /* ---------- Logo oficial: Ala mensajera; fuente: Poppins ---------- */
 let gid=0;
-const logo=(cls='')=>{const g='lg'+(gid++);return `<svg viewBox="0 0 100 100" class="${cls}" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2BB8F6"/><stop offset="1" stop-color="#1D4FD1"/></linearGradient></defs><circle cx="50" cy="50" r="50" fill="url(#${g})"/><path d="M57 25c-14.5 0-26 10-26 23.5 0 6.5 3 12.3 7.8 16.4L36.5 77l11.7-6c2.8.8 5.8 1.2 8.8 1.2 14.5 0 26-10.3 26-23.7S71.5 25 57 25z" fill="#fff"/><path d="M33 41c-7-1.6-14 .4-18.5 5.8 5.6-.3 9.6.2 12.4 1.6-5.4 1-9.6 4-12 8.3 5.4-1.4 10.6-1.2 14.8.6-3.6 1.6-6.4 4.4-7.6 8 4.8-1.8 9.4-2 13.2-.6z" fill="#fff" opacity=".92"/><g fill="#1D4FD1"><circle cx="48" cy="49" r="4"/><circle cx="58" cy="49" r="4"/><circle cx="68" cy="49" r="4"/></g></svg>`};
+const logo=(cls='')=>{const g='lg'+(gid++);return `<svg viewBox="0 0 100 100" class="${cls}" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E78C2"/><stop offset="1" stop-color="#0B508B"/></linearGradient></defs><circle cx="50" cy="50" r="50" fill="url(#${g})"/><path d="M57 25c-14.5 0-26 10-26 23.5 0 6.5 3 12.3 7.8 16.4L36.5 77l11.7-6c2.8.8 5.8 1.2 8.8 1.2 14.5 0 26-10.3 26-23.7S71.5 25 57 25z" fill="#fff"/><path d="M33 41c-7-1.6-14 .4-18.5 5.8 5.6-.3 9.6.2 12.4 1.6-5.4 1-9.6 4-12 8.3 5.4-1.4 10.6-1.2 14.8.6-3.6 1.6-6.4 4.4-7.6 8 4.8-1.8 9.4-2 13.2-.6z" fill="#fff" opacity=".92"/><g fill="#0B508B"><circle cx="48" cy="49" r="4"/><circle cx="58" cy="49" r="4"/><circle cx="68" cy="49" r="4"/></g></svg>`};
 const EMO='😀 😂 🥰 😍 😘 😊 😉 😎 🤔 😅 😢 😭 😡 🙏 👍 👏 🙌 💪 👌 ✌️ ❤️ 💚 🔥 🎉 ✅ ⭐ 🌞 🌙 ☕ 🍕 🎂 🎁 📌 📞 ⚽ 🇨🇴'.split(' ');
 const RX=['❤️','👍','😂','😮','😢','🙏'];
 
 /* ---------- Datos de ejemplo ---------- */
 const now=Date.now(),H=3600e3,D=24*H;
 const CT={a:{n:'Andrea Torres',u:'andreat',c:'#E27396',on:1,i:'Disponible',k:0},d:{n:'Diego Martínez',u:'diegom',c:'#5B8DEF',on:0,i:'En el trabajo',k:0},v:{n:'Valentina Ríos',u:'valerios',c:'#F2A541',on:1,i:'¡Hola! Estoy usando Vokkia',k:0},
- c:{n:'Carlos Ruiz',u:'carlosr',c:'#8E7CC3',on:0,i:'Solo urgencias',k:0},l:{n:'Laura Gómez',u:'laurag',c:'#3AA7E0',on:1,i:'Viajando ✈️',k:0},s:{n:'Soporte Vokkia',u:'soporte',c:'#1D5BD8',on:1,i:'Te ayudamos 24/7',k:1},
+ c:{n:'Carlos Ruiz',u:'carlosr',c:'#8E7CC3',on:0,i:'Solo urgencias',k:0},l:{n:'Laura Gómez',u:'laurag',c:'#3AA7E0',on:1,i:'Viajando ✈️',k:0},s:{n:'Soporte Vokkia',u:'soporte',c:'#13599C',on:1,i:'Te ayudamos 24/7',k:1},
  re:{n:'Clínica Reina Elizabeth IPS',u:'reinaelizabeth',c:'#0B4F8A',on:1,i:'Cuenta de empresa verificada · Santa Marta',k:1,biz:1},an:{n:'Colegio Anglocolombiano',u:'anglocolombiano',c:'#1F5FAD',on:0,i:'Canal oficial del colegio',k:1,biz:1},po:{n:'POLIANDES',u:'poliandes',c:'#C98A00',on:0,i:'Canal oficial · Educación técnica laboral',k:1,biz:1},
  x:{n:'+57 311 555 0199',u:'',c:'#9AA5AD',on:0,i:'',k:0}};
 const M=(f,text,ago,extra={})=>({id:uid(),f,t:'text',text,ts:now-ago,s:3,...extra});
@@ -442,7 +442,7 @@ let srchOn=false,emoTab='e',tab='chats',flt='todos',q='',cur=null,replyTo=null,e
 
 /* ---------- servidor real (Tinode) ---------- */
 const RTH='vokkia-servidor.onrender.com',RTK='AQAAAAABAABd6tDq-HyF_XzVFohFUADR';
-let tn=null,rtPw='',rtKp=0;const rtCols=['#E27396','#5B8DEF','#F2A541','#8E7CC3','#3AA7E0','#D9822B','#1D5BD8'];
+let tn=null,rtPw='',rtKp=0;const rtCols=['#E27396','#5B8DEF','#F2A541','#8E7CC3','#3AA7E0','#D9822B','#13599C'];
 const rtCol=s=>rtCols[[...String(s)].reduce((a,c)=>a+c.charCodeAt(0),0)%rtCols.length];
 const rtHay=()=>typeof tinode!=='undefined'&&tinode.Tinode;
 if(S.rtCT)Object.assign(CT,S.rtCT);
@@ -567,7 +567,7 @@ let stTop='';const ST={};const stLog=[];window.vkDiag=()=>({raw:(()=>{try{const 
 async function stMiCanal(){if(stTop)return stTop;await rtConectar();const me=tn.getMeTopic();const pu=me.public||{};
  if(pu.st){stTop=pu.st}else{const t=tn.getTopic(tn.newGroupTopicName());await t.subscribe(null,{desc:{public:{fn:'Estados',vkst:1},defacs:{auth:'JR',anon:'N'}}});stTop=t.name;await me.setMeta({desc:{public:{...(me.public||{}),st:stTop}}})}
  const t=tn.getTopic(stTop);if(!t._vkst){t._vkst=1;t.onData=()=>stArmarMio();t.onMetaSub=()=>stArmarMio();try{await t.subscribe(t.startMetaQuery().withLaterData(60).withLaterSub().build())}catch(e){t._vkst=0}}stArmarMio();return stTop}
-const stCache={};function stLista(t,w){const C=stCache[t.name]=stCache[t.name]||{};t.messages(m=>{const c=m.content;if(c&&c.vk==='st'&&m.seq&&m.seq<0xFFFFFFF){const ts=+new Date(m.ts||Date.now());C[m.seq]={id:t.name+':'+m.seq,top:t.name,seq:m.seq,w,t:c.t||'',bg:c.bg||'#1D5BD8',img:c.img?rtURL(c.img):'',vid:c.vid?rtURL(c.vid):'',ts}}});Object.keys(C).forEach(k=>{if(Date.now()-C[k].ts>=DIA)delete C[k]});return Object.values(C).sort((a,b)=>a.seq-b.seq)}
+const stCache={};function stLista(t,w){const C=stCache[t.name]=stCache[t.name]||{};t.messages(m=>{const c=m.content;if(c&&c.vk==='st'&&m.seq&&m.seq<0xFFFFFFF){const ts=+new Date(m.ts||Date.now());C[m.seq]={id:t.name+':'+m.seq,top:t.name,seq:m.seq,w,t:c.t||'',bg:c.bg||'#13599C',img:c.img?rtURL(c.img):'',vid:c.vid?rtURL(c.vid):'',ts}}});Object.keys(C).forEach(k=>{if(Date.now()-C[k].ts>=DIA)delete C[k]});return Object.values(C).sort((a,b)=>a.seq-b.seq)}
 function stArmarMio(){if(!stTop)return;const t=tn.getTopic(stTop);stMios=stLista(t,'me');
  const viejos=[];t.messages(m=>{if(m.seq&&m.seq<0xFFFFFFF&&m.ts&&!m._sending&&Date.now()-+new Date(m.ts)>DIA)viejos.push(m.seq)});if(viejos.length&&!t._limp){t._limp=1;t.delMessagesList(viejos,true).catch(()=>{}).finally(()=>t._limp=0)}
  if(tab==='estados')renderList()}
@@ -607,7 +607,7 @@ function stCrop(){if(!stImg)return;const W=document.createElement('div');W.class
   else if('crok' in b.dataset){const L=lim(),k=img.naturalWidth/L.w,c=document.createElement('canvas');c.width=Math.round(R.w*k);c.height=Math.round(R.h*k);c.getContext('2d').drawImage(img,(R.x-L.x)*k,(R.y-L.y)*k,R.w*k,R.h*k,0,0,c.width,c.height);stImg=c.toDataURL('image/jpeg',.9);$('#sp').style.backgroundImage=`url(${stImg})`;W.remove();const fb=$('#stflt');if(fb)fb.remove()}})}
 async function stHornear(){if(!stImg||stFlt==='none')return stImg;const im=new Image();await new Promise(ok=>{im.onload=ok;im.src=stImg});const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.filter=stFlt;x.drawImage(im,0,0);return c.toDataURL('image/jpeg',.88)}
 async function stPublicar(){const v=$('#stt').value.trim();if(!v&&!stImg&&!stVid){toast('Escriba un texto, o agregue una foto o un video');return}
- const bg=$('#sp').dataset.c||'#1D5BD8';const btn=$('[data-pubst]'),sg=$('#stprog');if(btn){btn.disabled=true;if(sg)sg.textContent='Publicando…';else btn.textContent='Publicando…'}
+ const bg=$('#sp').dataset.c||'#13599C';const btn=$('[data-pubst]'),sg=$('#stprog');if(btn){btn.disabled=true;if(sg)sg.textContent='Publicando…';else btn.textContent='Publicando…'}
  try{const name=await stMiCanal();const c={vk:'st',t:v,bg};const refs=[];
   if(stImg){const b=await (await fetch(await stHornear())).blob();const ref=await rtPOST(new File([b],'estado.jpg',{type:'image/jpeg'}));c.img=ref;refs.push(ref)}
   if(stVid){let f=stVid;const pb=t=>{if(sg)sg.textContent=t;else if(btn)btn.textContent=t};const cort=stTrim&&(stTrim.a>0.3||stTrim.b<stTrim.d-0.3);if(cort||f.size>15*1048576){try{$('#stv')&&$('#stv').pause()}catch(e){}pb('Preparando el video… 0%');f=await rtComprimir(f,n=>pb('Preparando el video… '+n+'%'),14,stTrim?stTrim.a:0,stTrim?stTrim.b:0)}pb('Subiendo el video… 0%');const ref=await rtPOSTp(f,n=>pb('Subiendo el video… '+n+'%'));pb('Publicando…');c.vid=ref;refs.push(ref)}
@@ -711,7 +711,7 @@ async function grpInfo(){const ch=getCh(cur);if(!ch||!ch.rt||ch.type!=='g'||!tn)
  const lnk=pub?'https://vokkia.com/?g=@'+pub.slice(3):'https://vokkia.com/?g='+cur;
  const fila=x=>{const u=x.user,n=u===yo?'Tú':(CT[u]?CT[u].n:rtNom(u,x.public||{}));const a=x.acs;const esD=a&&a.isOwner('given'),esA=a&&a.isAdmin('given');
   return `<div class="srow" style="align-items:center">${av(n,rtCol(u),'sm')}<div style="flex:1;margin-left:10px"><b>${esc(n)}</b><small>${esD?'Creador del grupo':esA?'Administrador':'Participante'}</small></div>${adm&&u!==yo&&!esD?`<button class="chip" data-gopt="${esc(u)}" aria-label="Opciones">${ic('dots')}</button>`:''}</div>`};
- open(hd('Información del grupo')+`<div class="cb"><div style="text-align:center"><div class="av" style="width:84px;height:84px;margin:0 auto;background:${ch.c||'#1D5BD8'}">${ic('group')}</div><h3 style="margin:10px 0 2px">${esc(ch.name)}</h3><p style="color:var(--soft);margin:0">${pub?'Grupo público · @'+esc(pub.slice(3)):'Grupo privado'} · ${subs.length} participantes</p></div>
+ open(hd('Información del grupo')+`<div class="cb"><div style="text-align:center"><div class="av" style="width:84px;height:84px;margin:0 auto;background:${ch.c||'#13599C'}">${ic('group')}</div><h3 style="margin:10px 0 2px">${esc(ch.name)}</h3><p style="color:var(--soft);margin:0">${pub?'Grupo público · @'+esc(pub.slice(3)):'Grupo privado'} · ${subs.length} participantes</p></div>
  ${adm?`<button class="btn gh" data-gren>${ic('edit')} Cambiar nombre</button>`:''}
  ${comp?`<div class="sec" style="padding-left:0">Agregar participantes</div><div style="display:flex;gap:8px"><input class="fld" id="gaph" inputmode="tel" placeholder="Celular 300 123 4567"><button class="btn" style="margin:0;width:auto;padding:0 16px" data-gaddm>Agregar</button></div>`:''}
  ${adm?`<div class="sec" style="padding-left:0">Enlace de invitación</div>${conEnlace?`<p style="word-break:break-all;margin:4px 0;color:var(--brand)">${esc(lnk)}</p><div style="display:flex;gap:8px"><button class="btn" style="margin:0" data-glnks="${esc(lnk)}">Compartir enlace</button><button class="btn gh" style="margin:0" data-glnk="0">Anular enlace</button></div>`:`<p style="color:var(--soft);margin:4px 0">Con un enlace cualquiera puede entrar sin que usted lo agregue.</p><button class="btn" data-glnk="1">Crear enlace de invitación</button>`}
@@ -798,11 +798,11 @@ function rtTimbre(tipo){rtSinTimbre();try{if(!rtAC)rtAC=new (window.AudioContext
 function rtSinTimbre(){clearInterval(rtRing);rtRing=null;try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}}
 
 let RC=null;const ICE=[{"urls":["stun:stun.relay.metered.ca:80","stun:stun.l.google.com:19302"]},{"urls":["turn:standard.relay.metered.ca:80","turn:standard.relay.metered.ca:80?transport=tcp","turn:standard.relay.metered.ca:443","turns:standard.relay.metered.ca:443?transport=tcp"],"username":"b9064f26bbd385abc9b1c4eb","credential":"vZ2OcDleSjEv6zaA"}];
-function rtCallUI(st){const C=$('#call');if(!RC)return;const n=CT[RC.name]?.n||'Contacto',c=CT[RC.name]?.c||'#1D5BD8';
+function rtCallUI(st){const C=$('#call');if(!RC)return;const n=CT[RC.name]?.n||'Contacto',c=CT[RC.name]?.c||'#13599C';
  C.innerHTML=`<video id="rvid" autoplay playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#0b141a;${RC.v&&RC.ok?'':'display:none'}"></video><video id="lvid" autoplay playsinline muted style="position:absolute;right:14px;top:14px;width:110px;height:150px;object-fit:cover;border-radius:12px;z-index:2;${RC.v?'':'display:none'}"></video>
  <div style="position:relative;z-index:1"><p>${ic('lock')} Conexión cifrada (WebRTC)</p>${RC.v&&RC.ok?'':`<div class="av" style="background:${c}">${esc(ini(n))}</div>`}<h3>${esc(n)}</h3><p id="cst">${st}</p></div>
  <div style="position:relative;z-index:1"><div class="cbtns">${RC.role==='in'&&!RC.ok?`<button class="end" data-rc="no" aria-label="Rechazar">${ic('phone')}</button><button data-rc="si" aria-label="Contestar" style="background:#1FAF5A;color:#fff">${ic(RC.v?'video':'phone')}</button>`:`<button class="${RC.mute?'on':''}" data-rc="mute" aria-label="Silenciar">${ic('micoff')}</button>${RC.v?`<button class="${RC.camoff?'on':''}" data-rc="cam" aria-label="Cámara">${ic('video')}</button>`:''}<button class="end" data-rc="end" aria-label="Colgar">${ic('phone')}</button>`}</div></div>`;
- C.classList.add('on');if(RC.ls){const l=$('#lvid');if(l)l.srcObject=RC.ls}if(RC.rs){const r=$('#rvid');if(r){r.muted=true;r.srcObject=RC.rs}let a=$('#raud');if(!a){a=document.createElement('audio');a.id='raud';a.autoplay=true;a.setAttribute('playsinline','');document.body.appendChild(a)}if(a.srcObject!==RC.rs)a.srcObject=RC.rs;const pl=a.play();if(pl&&pl.catch)pl.catch(()=>{const b=document.createElement('button');b.textContent='🔊 Toque aquí para oír';b.style.cssText='position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:99999;padding:16px 22px;border-radius:30px;background:#1D5BD8;color:#fff;font-size:18px;font-weight:700';b.onclick=()=>{a.play();b.remove()};document.body.appendChild(b)})}
+ C.classList.add('on');if(RC.ls){const l=$('#lvid');if(l)l.srcObject=RC.ls}if(RC.rs){const r=$('#rvid');if(r){r.muted=true;r.srcObject=RC.rs}let a=$('#raud');if(!a){a=document.createElement('audio');a.id='raud';a.autoplay=true;a.setAttribute('playsinline','');document.body.appendChild(a)}if(a.srcObject!==RC.rs)a.srcObject=RC.rs;const pl=a.play();if(pl&&pl.catch)pl.catch(()=>{const b=document.createElement('button');b.textContent='🔊 Toque aquí para oír';b.style.cssText='position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:99999;padding:16px 22px;border-radius:30px;background:#13599C;color:#fff;font-size:18px;font-weight:700';b.onclick=()=>{a.play();b.remove()};document.body.appendChild(b)})}
  C.onclick=e=>{const b=e.target.closest('[data-rc]');if(!b)return;const k=b.dataset.rc;
   if(k==='si')rtContestar();else if(k==='no'||k==='end')rtColgar(true);
   else if(k==='mute'){RC.mute=!RC.mute;RC.ls&&RC.ls.getAudioTracks().forEach(t=>t.enabled=!RC.mute);rtCallUI($('#cst').textContent)}
@@ -1148,10 +1148,10 @@ function newChat(){const ids=Object.keys(CT).filter(k=>CT[k].k&&(!S.rt||/^usr/.t
 let gsel=new Set(),fsel=new Set();
 function newGroup(){const ids=Object.keys(CT).filter(k=>k!=='s'&&CT[k].k&&(!S.rt||/^usr/.test(k)));open(hd('Nuevo grupo')+`<div class="cb"><label for="gn" style="margin-top:0">Nombre del grupo</label><input class="fld" id="gn" maxlength="30" placeholder="Ej.: Amigos del colegio"><label>Agregar por número de celular</label><div style="display:flex;gap:8px"><input class="fld" id="gph" inputmode="tel" placeholder="300 123 4567"><button class="btn" style="margin:0;width:auto;padding:0 16px" data-gadd>Agregar</button></div><label>Participantes${gsel.size?' ('+gsel.size+' escogidos)':''}</label><div class="pick">${ids.map(k=>`<button class="row" data-gp="${k}"><i class="ck ${gsel.has(k)?'on':''}"></i>${av(CT[k].n,CT[k].c,'sm')}<b style="flex:1">${esc(CT[k].n)}</b></button>`).join('')}</div><button class="btn" data-mkgroup>Crear grupo</button></div>`)}
 let stImg='';
-function myStatus(){stImg='';stVid=null;const cols=['#1D5BD8','#0E9F8A','#E27396','#F2A541','#8E7CC3','#16213A'];let E=$('#stc');if(!E){E=document.createElement('div');E.id='stc';document.body.appendChild(E);E.addEventListener('click',stcClick)}
+function myStatus(){stImg='';stVid=null;const cols=['#13599C','#0E9F8A','#E27396','#F2A541','#8E7CC3','#16213A'];let E=$('#stc');if(!E){E=document.createElement('div');E.id='stc';document.body.appendChild(E);E.addEventListener('click',stcClick)}
  E.innerHTML=`<div id="sp" data-c="${cols[0]}"></div><div class="stc-top"><button data-stcx aria-label="Cerrar">${ic('x')}</button><span style="flex:1"></span><button class="oimg" data-stcrop aria-label="Recortar">${ic('crop')}</button><button class="oimg" data-stfltb aria-label="Filtros">${ic('tune')}</button><button data-stcol aria-label="Cambiar color"><span class="stc-dot"></span></button></div><div class="stc-mid"><textarea id="stt" maxlength="120" rows="3" placeholder="Escriba un estado"></textarea></div><div class="stc-bot"><div class="stc-tools"><button data-stsrc2="cam" aria-label="Tomar foto">${ic('cam')}</button><button data-stsrc2="gal" aria-label="Foto de la galería">${ic('gal')}</button><button data-stsrc2="vid" aria-label="Video">${ic('video')}</button><button id="stnophoto" data-stnophoto aria-label="Quitar foto o video" style="display:none">${ic('trash')}</button></div><small id="stprog">Sus contactos · 24 horas</small><button class="stc-send" data-pubst aria-label="Publicar estado">${ic('send')}</button></div>${stMios.length?'<button class="stc-mine" data-seemine>Mis estados</button>':''}`;
  E.classList.remove('media');E.style.background=cols[0];E.dataset.ci=0;E.classList.add('on');setTimeout(()=>{try{$('#stt').focus()}catch(e){}},200)}
-function stcClick(e){const b=e.target.closest('button');if(!b)return;const d=b.dataset,E=$('#stc');const cols=['#1D5BD8','#0E9F8A','#E27396','#F2A541','#8E7CC3','#16213A'];
+function stcClick(e){const b=e.target.closest('button');if(!b)return;const d=b.dataset,E=$('#stc');const cols=['#13599C','#0E9F8A','#E27396','#F2A541','#8E7CC3','#16213A'];
  if('stcx' in d){E.classList.remove('on');stImg='';stVid=null}
  else if('stcol' in d){const k=((+E.dataset.ci||0)+1)%cols.length;E.dataset.ci=k;E.style.background=cols[k];$('#sp').dataset.c=cols[k]}
  else if(d.stsrc2){const inp=$('#'+(d.stsrc2==='vid'?'stvfile':'stfile'));if(d.stsrc2==='cam')inp.setAttribute('capture','environment');else inp.removeAttribute('capture');inp.value='';inp.click()}
@@ -1214,15 +1214,15 @@ const WPS=[{n:'Puntos (gratis)',css:''},{n:'Liso (gratis)',css:'background-image
  {n:'Selva',css:'background-image:linear-gradient(160deg,#0f5132 0%,#1b7a4a 50%,#a3d9a5 100%)',p:1},{n:'Atardecer',css:'background-image:linear-gradient(170deg,#ff9a62,#ff6f91 55%,#845ec2)',p:1},
  {n:'Océano',css:'background-image:linear-gradient(180deg,#0b3d5c,#1576a8 60%,#7fd3f7)',p:1},{n:'Noche',css:'background:radial-gradient(#ffffff40 1px,transparent 1.6px) 0 0/26px 26px,linear-gradient(#0b1026,#1c2a5a)',p:1},
  {n:'Caribe',css:'background-image:linear-gradient(180deg,#7fe3d6,#f6e7b0 70%,#f3c98b)',p:1},{n:'Lavanda',css:'background-image:linear-gradient(160deg,#e9e1ff,#c7b8f5 60%,#9d8de0)',p:1}];
-const ACC=[{n:'Vokkia',c:'#1D5BD8',c2:'#1F63D6'},{n:'Azul',c:'#1E6FD9',c2:'#3D8BFF'},{n:'Morado',c:'#7B4DD6',c2:'#9B6BFF'},{n:'Naranja',c:'#E8710A',c2:'#FF9A3D'},{n:'Rosa',c:'#D63384',c2:'#F06AA8'}];
+const ACC=[{n:'Vokkia',c:'#13599C',c2:'#1866B0'},{n:'Azul',c:'#1E6FD9',c2:'#3D8BFF'},{n:'Morado',c:'#7B4DD6',c2:'#9B6BFF'},{n:'Naranja',c:'#E8710A',c2:'#FF9A3D'},{n:'Rosa',c:'#D63384',c2:'#F06AA8'}];
 const FLT=[['Original','none',0],['B/N','grayscale(1)',0],['Sepia','sepia(.8)',0],['Cine','contrast(1.25) saturate(.8) sepia(.2)',1],['Vivo','saturate(1.7) contrast(1.1)',1],['Retro','sepia(.5) hue-rotate(-15deg) contrast(.9)',1],['Frío','hue-rotate(15deg) saturate(1.2) brightness(1.05)',1],['Cálido','sepia(.3) saturate(1.4) brightness(1.03)',1],['Noche','brightness(.75) contrast(1.35) saturate(.7)',1]];
-const TVC=[['📰','Noticias 24 horas','#B3261E'],['⚽','Deportes en vivo','#1E6FD9'],['🎬','Cine clásico','#5B2C83'],['🎶','Música latina','#E8710A'],['🌍','Documentales','#1D5BD8'],['📻','Radio tropical','#C98A00']];
+const TVC=[['📰','Noticias 24 horas','#B3261E'],['⚽','Deportes en vivo','#1E6FD9'],['🎬','Cine clásico','#5B2C83'],['🎶','Música latina','#E8710A'],['🌍','Documentales','#13599C'],['📻','Radio tropical','#C98A00']];
 function skyTab(){const lw=Date.now()-(S.lastWeekly||0)>=7*D;const prof=!S.profBonus&&S.me.u&&S.me.info;const inv=`https://vokkia.com/?ref=${String(S.me.ph||'').replace(/\D/g,'').slice(-10)}`;
  return `<div class="wallet"><small>Mis SkyCoins · sirven en Vokkia, SkyFanz y SkyNet Play</small><b>${coinI}${fmtC(S.coins)}</b><small>Son monedas para funciones especiales. No son dinero y no se retiran.</small></div>
  <div class="sec">Apps de su cuenta SkyNet (gratis)</div>
  <a class="appcard" href="https://play.skynetgenesis.com" target="_blank" rel="noopener"><span class="ai" style="background:linear-gradient(135deg,#1E6FD9,#5B2C83)">${ic('tv')}</span><div><b>SkyNet Play</b><small>TV, radio y cine gratis con su cuenta Vokkia</small></div>${ic('arrOut')}</a>
  <a class="appcard" href="https://red.skynetgenesis.com" target="_blank" rel="noopener"><span class="ai" style="background:linear-gradient(135deg,#E8710A,#D63384)">SF</span><div><b>SkyFanz</b><small>La red social: publique, siga y gane SkyCoins</small></div>${ic('arrOut')}</a>
- <div class="appcard"><span class="ai" style="background:#1D5BD8">${ic('tv')}</span><div><b>Ver juntos</b><small>En cualquier chat: menú ⋮ › «Ver juntos». Vea un canal con su gente mientras chatean</small></div></div>
+ <div class="appcard"><span class="ai" style="background:#13599C">${ic('tv')}</span><div><b>Ver juntos</b><small>En cualquier chat: menú ⋮ › «Ver juntos». Vea un canal con su gente mientras chatean</small></div></div>
  <div class="sec">Gane SkyCoins</div>
  <div class="earn"><span style="font-size:24px">🤝</span><div><b>Invite a sus amigos</b><small>+5.000 por cada contacto nuevo que se registre con su enlace. Quien entra con su enlace recibe 3.000</small></div><button data-copyinv="${esc(inv)}">Compartir</button></div>
  <div class="earn"><span style="font-size:24px">📸</span><div><b>Publique estados</b><small>+10 por estado, hasta 3 al día</small></div><button data-tab="estados">Ir</button></div>
@@ -1241,7 +1241,7 @@ function summary(){const ch=getCh(cur);const ms=ch.msgs.filter(m=>m.t!=='sys'&&m
  open(hd('Resumen con IA')+`<div class="cb"><p style="margin-top:0;color:var(--soft);font-size:13px">${ic('ai')} Versión de prueba: en la versión final este resumen lo escribe la inteligencia artificial.</p><b>En los últimos ${ms.length} mensajes:</b><ul style="padding-left:20px">${Object.entries(by).map(([w,l])=>`<li><b>${esc(w)}</b> (${l.length}): ${esc(l.slice(-2).map(prev).join(' · ').slice(0,140))}</li>`).join('')}</ul>${pend.length?`<p>📊 Tiene ${pend.length} encuesta(s) sin votar: «${esc(pend[0].poll.q)}»</p>`:''}${ch.pinMsg?'<p>📌 Hay un mensaje fijado.</p>':''}</div>`)}
 /* ---------- Editor de fotos antes de enviar ---------- */
 const ED={};
-const EDCOL=['#ffffff','#111b21','#EA0038','#FFBC00','#25D366','#1D5BD8','#53BDEB','#A066FF','#FF7AB6'];
+const EDCOL=['#ffffff','#111b21','#EA0038','#FFBC00','#25D366','#13599C','#53BDEB','#A066FF','#FF7AB6'];
 const EDEMO=['😀','😂','😍','🥰','😎','🤔','😮','😢','😡','👍','👏','🙏','💪','🔥','❤️','💯','✅','❌','⭐','🎉','📌','👉','👈','⚠️','📍','🕐','💰','🎁','☕','🌹'];
 function edCss(){if($('#edst'))return;const s=document.createElement('style');s.id='edst';s.textContent=`
 #ed{position:fixed;inset:0;z-index:40;background:#0b141a;display:none;flex-direction:column;color:#fff;touch-action:none;user-select:none}
@@ -1551,7 +1551,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if('newgroup' in d){gsel=new Set();newGroup()}
  else if(d.gp){gsel.has(d.gp)?gsel.delete(d.gp):gsel.add(d.gp);t.querySelector('.ck').classList.toggle('on')}
  else if('mkgroup' in d){const n=$('#gn').value.trim();if(!n){toast('Escriba el nombre del grupo');return}if(!gsel.size){toast('Escoja al menos un participante');return}if(S.rt&&tn){const us=[...gsel].filter(k=>/^usr/.test(k));if(!us.length){toast('Escoja contactos que usen Vokkia');return}gsel.clear();rtGrupo(n,us);return}
-  const c={id:'g'+Date.now(),type:'g',name:n,c:'#1D5BD8',mem:[...gsel],admin:true,unread:0,timer:S.priv.defTimer||0,msgs:[{id:uid(),f:'me',t:'sys',ic:'group',text:`Creaste el grupo «${n}»`,ts:Date.now()}]};S.chats.push(c);save();cur=c.id;tab='chats';close();renderAll()}
+  const c={id:'g'+Date.now(),type:'g',name:n,c:'#13599C',mem:[...gsel],admin:true,unread:0,timer:S.priv.defTimer||0,msgs:[{id:uid(),f:'me',t:'sys',ic:'group',text:`Creaste el grupo «${n}»`,ts:Date.now()}]};S.chats.push(c);save();cur=c.id;tab='chats';close();renderAll()}
  else if(d.sc){$('#sp').style.background=d.sc;$('#sp').dataset.c=d.sc;document.querySelectorAll('[data-sc]').forEach(b=>b.style.borderColor=b===t?'var(--ink)':'transparent')}
  else if('stphoto' in d||'stvideo' in d){window.__stTipo='stphoto' in d?'stfile':'stvfile';const x=$('#stsrc');if(x)x.style.display='flex'}
  else if(d.stsrc){const inp=$('#'+(window.__stTipo||'stfile'));if(d.stsrc==='cam')inp.setAttribute('capture','environment');else inp.removeAttribute('capture');inp.value='';inp.click();const x=$('#stsrc');if(x)x.style.display='none'}
@@ -1638,7 +1638,7 @@ $('#dfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.val
 let VN=null;
 function vnLimpiar(){if(!VN)return;clearInterval(VN.iv);clearTimeout(VN.to);try{VN.mr&&VN.mr.state!=='inactive'&&VN.mr.stop()}catch(e){}VN.ss&&VN.ss.getTracks().forEach(t=>t.stop());VN=null}
 function vnPintar(){const v=VN,g=v.estado==='grabando',l=v.estado==='listo';
- open(hd('Video en vivo')+`<div class="cb" style="text-align:center"><div style="position:relative;width:260px;height:260px;margin:0 auto;border-radius:50%;overflow:hidden;background:#000;border:4px solid ${g?'#EA0038':'#1D5BD8'}"><video id="vnv" playsinline ${l?'controls':'autoplay muted'} style="width:100%;height:100%;object-fit:cover;${v.cara==='user'&&!l?'transform:scaleX(-1)':''}"></video></div>
+ open(hd('Video en vivo')+`<div class="cb" style="text-align:center"><div style="position:relative;width:260px;height:260px;margin:0 auto;border-radius:50%;overflow:hidden;background:#000;border:4px solid ${g?'#EA0038':'#13599C'}"><video id="vnv" playsinline ${l?'controls':'autoplay muted'} style="width:100%;height:100%;object-fit:cover;${v.cara==='user'&&!l?'transform:scaleX(-1)':''}"></video></div>
  <p style="margin:10px 0;font-weight:700;color:${g?'#EA0038':'var(--soft)'}" id="vnt">${g?'● Grabando 0:00 / 0:45':l?'Revise el video antes de enviarlo':'Toque grabar (máximo 45 segundos)'}</p>
  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${l?`<button class="btn" data-vnx style="flex:1;background:#8696a0">Cancelar</button><button class="btn" data-vnre style="flex:1;background:#54656f">Repetir</button><button class="btn" data-vnok style="flex:1">${ic('send')}Enviar</button>`:g?`<button class="btn" data-vnstop style="flex:1;background:#EA0038">■ Detener</button>`:`<button class="btn" data-vnx style="flex:1;background:#8696a0">Cancelar</button><button class="btn" data-vnflip style="flex:1;background:#54656f">🔄 Cámara</button><button class="btn" data-vngo style="flex:1;background:#EA0038">● Grabar</button>`}</div></div>`);
  const el=$('#vnv');if(l){el.srcObject=null;el.src=v.url}else{el.srcObject=v.ss}}
@@ -1700,7 +1700,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-copylink]'))re
 function barraAvisos(){try{const old=document.getElementById('barAv');if(!('Notification' in window)||!S.logged||!tn||(S.avHide||0)>Date.now()||$('#call').classList.contains('on')){old&&old.remove();return}
  const pm=Notification.permission;if(pm==='granted'){old&&old.remove();return}if(old)return;
  const b=document.createElement('div');b.id='barAv';b.style.cssText='position:fixed;left:12px;right:12px;bottom:72px;z-index:50;background:var(--grad);color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 18px #0004;font-size:15px;max-width:520px;margin:0 auto';
- b.innerHTML=pm==='denied'?'<span style="flex:1">🔕 Los avisos de Vokkia están apagados: no le sonarán mensajes ni llamadas con la app cerrada.</span><button data-avayuda style="background:#fff;color:#1546A8;border-radius:20px;padding:8px 14px;font-weight:700;white-space:nowrap">Cómo activarlos</button><button data-avx aria-label="Cerrar" style="color:#fff;font-size:20px">✕</button>':'<span style="flex:1">🔔 Active los avisos para que le suenen los mensajes y las llamadas con Vokkia cerrada</span><button data-avok style="background:#fff;color:#1546A8;border-radius:20px;padding:8px 14px;font-weight:700">Activar</button><button data-avx aria-label="Cerrar" style="color:#fff;font-size:20px">✕</button>';
+ b.innerHTML=pm==='denied'?'<span style="flex:1">🔕 Los avisos de Vokkia están apagados: no le sonarán mensajes ni llamadas con la app cerrada.</span><button data-avayuda style="background:#fff;color:#0B4C86;border-radius:20px;padding:8px 14px;font-weight:700;white-space:nowrap">Cómo activarlos</button><button data-avx aria-label="Cerrar" style="color:#fff;font-size:20px">✕</button>':'<span style="flex:1">🔔 Active los avisos para que le suenen los mensajes y las llamadas con Vokkia cerrada</span><button data-avok style="background:#fff;color:#0B4C86;border-radius:20px;padding:8px 14px;font-weight:700">Activar</button><button data-avx aria-label="Cerrar" style="color:#fff;font-size:20px">✕</button>';
  document.body.appendChild(b)}catch(e){}}
 function avAyuda(){const app=matchMedia('(display-mode: standalone)').matches||document.referrer.startsWith('android-app://');const movil=/Android|iPhone|iPad/i.test(navigator.userAgent)&&!/Windows|Macintosh/.test(navigator.userAgent);
  const pasos=movil&&app?['Salga de Vokkia.','En la pantalla de inicio del teléfono, <b>mantenga presionado</b> el ícono de Vokkia hasta que salga un menú.','Toque <b>Información de la app</b> (o el ícono ⓘ).','Toque <b>Notificaciones</b> y active <b>Permitir notificaciones</b>.','Vuelva a Vokkia y toque <b>Ya los activé</b>.']
@@ -1713,7 +1713,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-04-v79';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-04-v80';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
