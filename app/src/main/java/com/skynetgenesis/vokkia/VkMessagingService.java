@@ -40,7 +40,9 @@ public class VkMessagingService extends FirebaseMessagingService {
       boolean propia = topic != null && topic.startsWith("usr") && from != null && !from.equals(topic);
       if (propia) return;
       if ("started".equals(webrtc) && d.get("replace") == null) {
-        mostrarLlamada(this, topic, "true".equals(d.get("aonly")));
+        String quien = Prefs.nombre(this, topic);
+        if (quien == null) quien = TinodeNativo.nombre(this, topic, 2500);
+        mostrarLlamada(this, topic, "true".equals(d.get("aonly")), quien);
       } else {
         terminarLlamada(this);
       }
@@ -116,12 +118,12 @@ public class VkMessagingService extends FirebaseMessagingService {
     } catch (SecurityException ignored) { }
   }
 
-  static void mostrarLlamada(Context c, String topic, boolean soloVoz) {
+  static void mostrarLlamada(Context c, String topic, boolean soloVoz, String quien) {
     Application.crearCanales(c);
     String titulo = soloVoz ? "Llamada entrante" : "Videollamada entrante";
 
     Intent full = new Intent(c, IncomingCallActivity.class)
-        .putExtra("topic", topic).putExtra("voz", soloVoz)
+        .putExtra("topic", topic).putExtra("voz", soloVoz).putExtra("quien", quien)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
     PendingIntent fullPi = PendingIntent.getActivity(c, 10, full,
         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -136,13 +138,13 @@ public class VkMessagingService extends FirebaseMessagingService {
     PendingIntent decPi = PendingIntent.getBroadcast(c, 12, dec,
         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-    Person quien = new Person.Builder().setName("Vokkia · " + titulo).setImportant(true).build();
+    Person quien = new Person.Builder().setName(quien != null ? quien : "Vokkia · " + titulo).setImportant(true).build();
 
     NotificationCompat.Builder b = new NotificationCompat.Builder(c, Application.CH_CALLS)
         .setSmallIcon(R.drawable.ic_notification_icon)
         .setColor(0xFF0B8F7A)
-        .setContentTitle(titulo)
-        .setContentText("Toque para contestar")
+        .setContentTitle(quien != null ? quien : titulo)
+        .setContentText(quien != null ? titulo : "Toque para contestar")
         .setPriority(NotificationCompat.PRIORITY_MAX)
         .setCategory(NotificationCompat.CATEGORY_CALL)
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

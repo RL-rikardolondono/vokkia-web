@@ -40,7 +40,8 @@ public class IncomingCallActivity extends Activity {
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     setContentView(R.layout.activity_incoming_call);
     boolean voz = getIntent().getBooleanExtra("voz", true);
-    ((TextView) findViewById(R.id.vk_titulo)).setText(voz ? "Llamada entrante" : "Videollamada entrante");
+    ((TextView) findViewById(R.id.vk_titulo)).setText((getIntent().getStringExtra("quien") != null ? getIntent().getStringExtra("quien") + "\n" : "")
+        + (voz ? "Llamada entrante" : "Videollamada entrante"));
     findViewById(R.id.vk_contestar).setOnClickListener(v -> contestar());
     findViewById(R.id.vk_rechazar).setOnClickListener(v -> {
       VkMessagingService.terminarLlamada(this);

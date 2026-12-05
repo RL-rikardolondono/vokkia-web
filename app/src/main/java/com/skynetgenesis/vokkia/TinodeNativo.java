@@ -65,6 +65,53 @@ final class TinodeNativo {
     }
   }
 
+  /** Solo el nombre de la otra persona (para mostrarlo en una llamada). */
+  static String nombre(Context c, String topic, long msMax) {
+    JSONObject ses = Prefs.sesion(c);
+    if (ses == null || topic == null || !topic.startsWith("usr")) return null;
+    TinodeNativo t = new TinodeNativo();
+    t.limite = System.currentTimeMillis() + msMax;
+    try {
+      t.ws = new OkHttpClient.Builder().connectTimeout(3, TimeUnit.SECONDS).build()
+          .newWebSocket(new Request.Builder().url(URL).build(), t.oyente());
+      t.enviar(new JSONObject().put("hi", new JSONObject().put("id", "1").put("ver", "0.25")
+          .put("ua", "Vokkia-Android/1.4").put("lang", "es-CO").put("platf", "android")));
+      if (t.ctrl("1") == null) return null;
+      t.enviar(new JSONObject().put("login", new JSONObject().put("id", "2")
+          .put("scheme", "token").put("secret", ses.getString("t"))));
+      JSONObject lg = t.ctrl("2");
+      if (lg == null || lg.optInt("code") >= 300) return null;
+      t.enviar(new JSONObject().put("sub", new JSONObject().put("id", "3").put("topic", topic)
+          .put("get", new JSONObject().put("what", "desc"))));
+      while (true) {
+        JSONObject m = t.siguiente();
+        if (m == null) return null;
+        JSONObject mt = m.optJSONObject("meta");
+        if (mt != null && mt.optJSONObject("desc") != null) {
+          String n = fn(mt.getJSONObject("desc").optJSONObject("public"));
+          if (n != null) Prefs.setNombre(c, topic, n);
+          t.enviar(new JSONObject().put("leave", new JSONObject().put("id", "5").put("topic", topic)));
+          Thread.sleep(100);
+          return n;
+        }
+      }
+    } catch (Exception e) {
+      return null;
+    } finally {
+      try { if (t.ws != null) t.ws.close(1000, null); } catch (Exception ignored) { }
+    }
+  }
+
+  private WebSocketListener oyente() {
+    return new WebSocketListener() {
+      @Override public void onMessage(WebSocket w, String txt) {
+        try { cola.offer(new JSONObject(txt)); } catch (Exception ignored) { }
+      }
+      @Override public void onFailure(WebSocket w, Throwable e, Response r) { cola.offer(FIN); }
+      @Override public void onClosed(WebSocket w, int code, String reason) { cola.offer(FIN); }
+    };
+  }
+
   private Resultado correr(Context c, JSONObject ses, String topic, String from, int seq) throws Exception {
     OkHttpClient cli = new OkHttpClient.Builder().connectTimeout(6, TimeUnit.SECONDS).build();
     ws = cli.newWebSocket(new Request.Builder().url(URL).build(), new WebSocketListener() {
