@@ -226,7 +226,12 @@ final class TinodeNativo {
       if (ent != null && ent.length() > 0) {
         JSONObject e0 = ent.optJSONObject(0);
         String tp = e0 == null ? "" : e0.optString("tp");
-        if ("IM".equals(tp)) tipo = "📷 Foto";
+        if ("IM".equals(tp)) {
+          JSONObject dd = e0.optJSONObject("data");
+          boolean stk = dd != null && (dd.optInt("stk", 0) == 1 || "sticker.webp".equals(dd.optString("name")));
+          if (stk) return "🌟 Sticker";
+          tipo = "📷 Foto";
+        }
         else if ("AU".equals(tp)) tipo = "🎤 Nota de voz";
         else if ("VD".equals(tp)) tipo = "🎥 Video";
         else if ("EX".equals(tp)) tipo = "📎 Archivo";
