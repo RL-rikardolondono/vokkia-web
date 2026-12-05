@@ -388,7 +388,7 @@ img.stki{width:150px;height:150px;object-fit:contain;display:block;cursor:pointe
 .sk-top{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 8px}.sk-top b{flex:1;font-size:17px}.sk-top button{color:#fff;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:none;border:0}
 .sk-top .sk-ok{width:auto;padding:0 18px;border-radius:20px;background:#fff;color:#0B508B;font-weight:700}
 .sk-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px}
-#skcv{width:min(86vw,420px);aspect-ratio:1;border-radius:16px;background:repeating-conic-gradient(#2A3448 0 25%,#1E2738 0 50%) 0 0/24px 24px;cursor:crosshair}
+#skcv{touch-action:none;width:min(86vw,420px);aspect-ratio:1;border-radius:16px;background:repeating-conic-gradient(#2A3448 0 25%,#1E2738 0 50%) 0 0/24px 24px;cursor:crosshair}
 .sk-msg{font-size:13.5px;text-align:center;opacity:.9;max-width:420px;min-height:18px}
 .sk-tools{display:flex;gap:8px;overflow-x:auto;padding:10px 12px calc(16px + env(safe-area-inset-bottom))}
 .sk-tools button{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;min-width:70px;font-size:12px;background:none;border:0}
@@ -1197,16 +1197,25 @@ function stkDesdeArchivo(file){const img=new Image();img.onload=()=>{const k=Mat
 function stkUI(){let E=$('#stkc');if(!E){E=document.createElement('div');E.id='stkc';document.body.appendChild(E);E.addEventListener('click',stkClick)}
  const T=(a,i,t)=>`<button ${a}><span class="sk-b">${i}</span><small>${t}</small></button>`;
  E.innerHTML=`<div class="sk-top"><button data-skx aria-label="Cerrar">${ic('x')}</button><b>Crear sticker</b><button class="sk-ok" data-skok>Listo</button></div><div class="sk-mid"><canvas id="skcv" width="512" height="512"></canvas><div class="sk-msg" id="skmsg"></div></div>
- <div class="sk-tools">${T('data-skfondo',ic('crop'),'Quitar fondo')}${T('data-skorig',ic('image'),'Foto completa')}${T('data-skshape="circulo"','<i class="sk-c"></i>','Círculo')}${T('data-skshape="redondo"','<i class="sk-r"></i>','Redondeado')}${T('data-skborde',ic('brush'),'Borde')}${T('data-sktexto','<b class="sk-t">Aa</b>','Texto')}</div>`;
- E.classList.add('on');const cv=$('#skcv');cv.addEventListener('click',ev=>{if(!SK||SK.shape!=='libre')return;const r=cv.getBoundingClientRect();stkSegmentar((ev.clientX-r.left)/r.width,(ev.clientY-r.top)/r.height,true)})}
+ <div class="sk-tools">${T('data-sklazo',ic('brush'),'Recortar a mano')}${T('data-skfondo',ic('crop'),'Quitar fondo')}${T('data-skorig',ic('image'),'Foto completa')}${T('data-skshape="circulo"','<i class="sk-c"></i>','Círculo')}${T('data-skshape="redondo"','<i class="sk-r"></i>','Redondeado')}${T('data-skborde','<i class="sk-c" style="border-width:4px"></i>','Borde')}${T('data-sktexto','<b class="sk-t">Aa</b>','Texto')}</div>`;
+ E.classList.add('on');const cv=$('#skcv');const pt=ev=>{const r=cv.getBoundingClientRect();return [(ev.clientX-r.left)/r.width*512,(ev.clientY-r.top)/r.height*512]};
+ cv.addEventListener('pointerdown',ev=>{if(!SK)return;if(SK.modo==='lazo'){ev.preventDefault();cv.setPointerCapture(ev.pointerId);SK.pts=[pt(ev)];stkTrazo()}});
+ cv.addEventListener('pointermove',ev=>{if(SK&&SK.modo==='lazo'&&SK.pts){SK.pts.push(pt(ev));stkTrazo()}});
+ cv.addEventListener('pointerup',ev=>{if(!SK)return;if(SK.modo==='lazo'&&SK.pts){const p=SK.pts;SK.pts=null;if(p.length<8){stkDibujar();return}stkLazo(p);return}if(SK.shape!=='libre')return;const [x,y]=pt(ev);stkSegmentar(x/512,y/512,true)})}
+function stkTrazo(){const cv=$('#skcv');if(!cv||!SK.pts)return;const x=cv.getContext('2d');x.clearRect(0,0,512,512);const L=stkLayout();x.globalAlpha=.55;x.drawImage(SK.src,L.x,L.y,L.w,L.h);x.globalAlpha=1;const p=SK.pts;
+ x.save();x.beginPath();x.moveTo(p[0][0],p[0][1]);p.forEach(q=>x.lineTo(q[0],q[1]));x.closePath();x.clip();x.drawImage(SK.src,L.x,L.y,L.w,L.h);x.restore();
+ x.beginPath();x.moveTo(p[0][0],p[0][1]);p.forEach(q=>x.lineTo(q[0],q[1]));x.lineWidth=4;x.strokeStyle='#fff';x.setLineDash([10,8]);x.stroke();x.setLineDash([])}
+function stkLazo(p){const L=stkLayout(),s=SK.src;const mk=document.createElement('canvas');mk.width=s.width;mk.height=s.height;const g=mk.getContext('2d');const kx=s.width/L.w,ky=s.height/L.h;
+ g.beginPath();p.forEach((q,i)=>{const X=(q[0]-L.x)*kx,Y=(q[1]-L.y)*ky;i?g.lineTo(X,Y):g.moveTo(X,Y)});g.closePath();g.fillStyle='#000';g.fill();
+ SK.mask=mk;SK.via='lazo';SK.shape='libre';SK.modo='';stkMsg('Listo. Si quiere, toque «Recortar a mano» y vuelva a dibujar.');stkDibujar()}
 function stkMsg(t){const m=$('#skmsg');if(m)m.textContent=t||''}
 function stkLayout(){const s=SK.src,k=Math.min(440/s.width,440/s.height);const w=s.width*k,hh=s.height*k;return {x:(512-w)/2,y:(512-hh)/2,w,h:hh}}
-async function stkSegmentar(fx,fy,tap){if(!SK||SK.busy)return;const L=stkLayout();const x=(fx*512-L.x)/L.w,y=(fy*512-L.y)/L.h;if(x<0||y<0||x>1||y>1)return;SK.busy=1;stkMsg('Recortando…');
+async function stkSegmentar(fx,fy,tap){if(!SK||SK.busy)return;const L=stkLayout();const x=(fx*512-L.x)/L.w,y=(fy*512-L.y)/L.h;if(x<0||y<0||x>1||y>1)return;SK.busy=1;stkMsg('Quitando el fondo… (la primera vez tarda un poco)');
  try{const seg=await mpCargar();if(!SK)return;seg.segment(SK.src,{keypoint:{x,y}},res=>{const cm=res.categoryMask;const a=cm.getAsUint8Array(),w=cm.width,hh=cm.height;const sel=a[Math.min(hh-1,Math.round(y*(hh-1)))*w+Math.min(w-1,Math.round(x*(w-1)))];
   const mk=document.createElement('canvas');mk.width=w;mk.height=hh;const ctx=mk.getContext('2d');const id=ctx.createImageData(w,hh);let n=0;for(let i=0;i<a.length;i++){if(a[i]===sel){id.data[i*4+3]=255;n++}}ctx.putImageData(id,0,0);
   SK.busy=0;if(n<a.length*.01||n>a.length*.97){stkMsg('Toque sobre la persona o la cosa que quiere recortar.');return}
-  SK.mask=mk;SK.shape='libre';stkMsg(tap?'':'Si no quedó bien, toque sobre lo que quiere recortar.');stkDibujar()})}
- catch(e){console.warn('seg',e);if(SK)SK.busy=0;stkMsg('No se pudo quitar el fondo aquí. Use Círculo o Redondeado.');stkDibujar()}}
+  SK.mask=mk;SK.via='auto';SK.shape='libre';stkMsg(tap?'':'Si no quedó bien, toque sobre lo que quiere recortar.');stkDibujar()})}
+ catch(e){console.warn('seg',e);if(SK)SK.busy=0;stkMsg('No se pudo quitar el fondo solo. Use «Recortar a mano»: dibuje con el dedo alrededor de lo que quiere.');stkDibujar()}}
 function stkRender(){const out=document.createElement('canvas');out.width=out.height=512;const o=out.getContext('2d');const L=stkLayout();
  const lay=document.createElement('canvas');lay.width=lay.height=512;const g=lay.getContext('2d');
  if(SK.shape==='circulo'||SK.shape==='redondo'){const s=440,x=36,y=36;g.save();g.beginPath();if(SK.shape==='circulo')g.arc(256,256,s/2,0,7);else{const r=s*.18;g.moveTo(x+r,y);g.arcTo(x+s,y,x+s,y+s,r);g.arcTo(x+s,y+s,x,y+s,r);g.arcTo(x,y+s,x,y,r);g.arcTo(x,y,x+s,y,r)}g.clip();const k=Math.max(s/SK.src.width,s/SK.src.height);g.drawImage(SK.src,256-SK.src.width*k/2,256-SK.src.height*k/2,SK.src.width*k,SK.src.height*k);g.restore()}
@@ -1216,7 +1225,7 @@ function stkRender(){const out=document.createElement('canvas');out.width=out.he
  if(SK.text){let fs=64;o.font=`900 ${fs}px system-ui,sans-serif`;while(o.measureText(SK.text).width>480&&fs>28){fs-=4;o.font=`900 ${fs}px system-ui,sans-serif`}o.textAlign='center';o.textBaseline='bottom';o.lineJoin='round';o.lineWidth=12;o.strokeStyle='#000';o.strokeText(SK.text,256,500);o.fillStyle='#fff';o.fillText(SK.text,256,500)}
  return out}
 function stkDibujar(){const cv=$('#skcv');if(!cv||!SK)return;const x=cv.getContext('2d');x.clearRect(0,0,512,512);x.drawImage(stkRender(),0,0);
- document.querySelectorAll('#stkc .sk-tools button').forEach(b=>{const d=b.dataset;b.classList.toggle('on',('skborde' in d&&!!SK.borde)||(d.skshape&&d.skshape===SK.shape)||('skfondo' in d&&SK.shape==='libre'&&!!SK.mask)||('skorig' in d&&SK.shape==='libre'&&!SK.mask))})}
+ document.querySelectorAll('#stkc .sk-tools button').forEach(b=>{const d=b.dataset;b.classList.toggle('on',('skborde' in d&&!!SK.borde)||(d.skshape&&d.skshape===SK.shape)||('sklazo' in d&&(SK.modo==='lazo'||(SK.shape==='libre'&&!!SK.mask&&SK.via==='lazo')))||('skfondo' in d&&SK.shape==='libre'&&!!SK.mask&&SK.via!=='lazo'&&SK.modo!=='lazo')||('skorig' in d&&SK.shape==='libre'&&!SK.mask&&SK.modo!=='lazo'))})}
 function stkExportar(){const c=stkRender();let q=.85,u=c.toDataURL('image/webp',q);if(!u.startsWith('data:image/webp'))return c.toDataURL('image/png');while(u.length>80000&&q>.3){q-=.15;u=c.toDataURL('image/webp',q)}return u}
 function stkGuardar(u){S.stk=S.stk||[];if(S.stk.includes(u))return false;S.stk.unshift(u);if(S.stk.length>40)S.stk.length=40;save();return true}
 async function stkGuardarRecibido(mid){const ch0=getCh(cur);const mm=ch0&&ch0.msgs.find(x=>x.id===mid);if(!mm)return;let u=mm.src;
@@ -1226,9 +1235,10 @@ async function stkGuardarRecibido(mid){const ch0=getCh(cur);const mm=ch0&&ch0.ms
 function stkClick(e){const b=e.target.closest('button');if(!b||!SK)return;const d=b.dataset;
  if('skx' in d){$('#stkc').classList.remove('on');SK=null}
  else if('skok' in d){if(SK.busy)return;const u=stkExportar();stkGuardar(u);$('#stkc').classList.remove('on');SK=null;emoOpen=true;emoTab='m';renderMain();toast('Sticker guardado en «Mis stickers»')}
- else if('skfondo' in d){SK.shape='libre';if(SK.mask)stkDibujar();else stkSegmentar(.5,.5)}
- else if('skorig' in d){SK.mask=null;SK.shape='libre';stkMsg('');stkDibujar()}
- else if(d.skshape){SK.shape=d.skshape;stkMsg('');stkDibujar()}
+ else if('sklazo' in d){SK.modo='lazo';SK.shape='libre';SK.mask=null;stkDibujar();stkMsg('Con el dedo, dibuje alrededor de la parte que quiere recortar.')}
+ else if('skfondo' in d){SK.modo='';SK.shape='libre';SK.mask=null;if(SK.mask)stkDibujar();else stkSegmentar(.5,.5)}
+ else if('skorig' in d){SK.modo='';SK.mask=null;SK.shape='libre';stkMsg('');stkDibujar()}
+ else if(d.skshape){SK.modo='';SK.shape=d.skshape;stkMsg('');stkDibujar()}
  else if('skborde' in d){SK.borde=SK.borde?0:1;stkDibujar()}
  else if('sktexto' in d){const t=window.prompt('Texto del sticker (corto)',SK.text||'');if(t!==null){SK.text=t.trim().slice(0,24);stkDibujar()}}}
 document.addEventListener('contextmenu',e=>{const b=e.target.closest('[data-stkimg]');if(!b)return;e.preventDefault();if(confirm('¿Borrar este sticker de «Mis stickers»?')){S.stk.splice(+b.dataset.stkimg,1);save();renderMain()}});
@@ -1892,7 +1902,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-05-v84';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-05-v85';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
