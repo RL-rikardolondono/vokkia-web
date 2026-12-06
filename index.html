@@ -407,6 +407,11 @@ img.stki{width:150px;height:150px;object-fit:contain;display:block;cursor:pointe
 .call .cb-i button.end{background:#EA0038}.call .cb-i button.end svg{transform:rotate(135deg)}
 .call .cb-i button.ok{background:#1FAF5A}
 .call .cb-i small{font-size:14px;color:#E6EDF6}
+
+.fab2{position:absolute;right:26px;bottom:90px;width:44px;height:44px;border-radius:13px;background:var(--panel,#fff);color:var(--brand);display:grid;place-items:center;box-shadow:0 3px 10px #0002;border:0;z-index:3}.fab2 svg{width:20px;height:20px}
+.stav{position:relative;display:inline-grid;place-items:center;width:58px;height:58px;flex:none}.stav .av{width:48px!important;height:48px!important;margin:0!important}.stav svg{position:absolute;inset:0;width:58px;height:58px}
+.vm-ic{display:grid;transform:rotate(-90deg)}.vm-ic.up{transform:rotate(90deg)}.row.vermas{gap:20px;color:var(--soft);font-size:16px;padding-left:28px}
+.tu-ph{display:block;width:26px;height:26px;border-radius:50%;background:center/cover no-repeat}.tab .n.dot{min-width:9px!important;width:9px;height:9px;padding:0!important}
 </style>
 </head>
 <body>
@@ -420,7 +425,7 @@ img.stki{width:150px;height:150px;object-fit:contain;display:block;cursor:pointe
   <div class="sidewrap">
    <div id="filters"></div>
    <div class="list" id="list"></div>
-   <button class="fab" id="fab" aria-label="Nuevo"></button>
+   <button class="fab2" id="fab2" aria-label="Estado de texto" style="display:none"></button><button class="fab" id="fab" aria-label="Nuevo"></button>
   </div>
   <nav class="tabs" id="tabs" aria-label="Secciones"></nav>
  </aside>
@@ -939,9 +944,9 @@ function applyBrand(){document.documentElement.style.setProperty('--font',"Robot
 /* ---------- lista ---------- */
 function inFolder(c,f){if(f==='todos')return true;if(f==='noleidos')return !!c.unread;if(f==='grupos')return c.type==='g';if(f==='personales')return c.type==='c'&&!CT[c.who].biz;if(f==='empresas')return (c.type==='c'||c.type==='ch')&&!!CT[c.who].biz;
  const fo=S.folders.find(x=>x.id===f);return fo&&fo.ids?fo.ids.includes(c.id):true}
-function renderTabs(){{const B=$('#brand'),T={estados:'Novedades',llamadas:'Llamadas',skynet:'SkyNet',tu:'Tú'};if(tab!=='chats'){B.innerHTML=`<span class="ttl">${T[tab]||''}</span>`;B.dataset.t=tab}else if(B.dataset.t){B.dataset.t='';B.innerHTML=logo()+`<b>${esc(S.name)}</b>`}const bs=$('#bSearch');if(bs)bs.style.display=tab==='chats'?'':'none'}const un=S.chats.filter(c=>c.unread&&!c.archived&&!c.muted&&!c.hidden).length,ns=S.status.filter(s=>!s.seen).length;
- $('#tabs').innerHTML=[['chats','Chats',un],['estados','Novedades',ns],['llamadas','Llamadas',0],['skynet','SkyNet',0],['tu','Tú',0]].map(([k,l,n])=>`<button class="tab ${tab===k?'on':''}" data-tab="${k}"><span class="ti">${ic(k==='chats'?'chats':k==='estados'?'status':k==='skynet'?'spark':k==='tu'?'user':'phone')}${n?`<span class="n">${n}</span>`:''}</span>${l}</button>`).join('');
- $('#fab').innerHTML=ic(tab==='chats'?'pen':tab==='estados'?'cam':'addcall');$('#fab').style.display=tab==='skynet'?'none':'';renderCoins()}
+function renderTabs(){{const B=$('#brand'),T={estados:'Novedades',llamadas:'Llamadas',skynet:'SkyNet',tu:'Tú'};if(tab!=='chats'){B.innerHTML=`<span class="ttl">${T[tab]||''}</span>`;B.dataset.t=tab}else if(B.dataset.t){B.dataset.t='';B.innerHTML=logo()+`<b>${esc(S.name)}</b>`}const bs=$('#bSearch');if(bs)bs.style.display=tab==='chats'?'':'none'}const un=S.chats.filter(c=>c.unread&&!c.archived&&!c.muted&&!c.hidden).length,ns=(()=>{try{return Object.keys(ST).some(u=>ST[u]&&ST[u].length&&!stTodoVisto(u))?-1:0}catch(e){return 0}})();if(tab==='llamadas'){S.callsSeen=Date.now()}const nl=tab==='llamadas'?0:S.calls.filter(c=>c.dir==='in'&&!c.ok&&c.ts>(S.callsSeen||0)&&!(getCh(c.w)||{}).hidden).length;
+ $('#tabs').innerHTML=[['chats','Chats',un],['estados','Novedades',ns],['llamadas','Llamadas',nl],['skynet','SkyNet',0],['tu','Tú',0]].map(([k,l,n])=>`<button class="tab ${tab===k?'on':''}" data-tab="${k}"><span class="ti">${k==='tu'&&S.me.img?`<i class="tu-ph" style="background-image:url('${String(S.me.img).replace(/'/g,'')}')"></i>`:ic(k==='chats'?'chats':k==='estados'?'status':k==='skynet'?'spark':k==='tu'?'user':'phone')}${n<0?'<span class="n dot"></span>':n?`<span class="n">${n}</span>`:''}</span>${l}</button>`).join('');
+ $('#fab').innerHTML=ic(tab==='chats'?'pen':tab==='estados'?'cam':'addcall');$('#fab').style.display=tab==='skynet'?'none':'';{const f2=$('#fab2');f2.innerHTML=ic('edit');f2.style.display=tab==='estados'?'':'none'}renderCoins()}
 function chatRow(c){const m=last(c),ty=typing[c.id];const fr=c.type==='g'&&m.f!=='me'&&CT[m.f]?esc(CT[m.f].n.split(' ')[0])+': ':'';
  const pv=c.locked?'🔒 Chat bloqueado':ty?'<b style="color:var(--brand2)">escribiendo…</b>':(m.f==='me'&&m.t!=='del'&&m.t!=='sys'&&c.type!=='self'?tick(m.s):'')+fr+esc(prev(m));
  const icons=(c.timer?`<span class="mini">${ic('timer')}</span>`:'')+(c.muted?`<span class="mini">${ic('mute')}</span>`:'')+(c.pin&&!c.archived?`<span class="mini">${ic('pin')}</span>`:'');
@@ -977,15 +982,19 @@ function renderList(){vkApar();renderTabs();const L=$('#list'),F=$('#filters');
  }else if(tab==='skynet'){F.innerHTML='';L.innerHTML=skyTab();
  }else if(tab==='estados'){F.innerHTML='';
   const my=stMios;const us=Object.keys(ST).filter(u=>ST[u]&&ST[u].length);const nv=us.filter(u=>!stTodoVisto(u)),vi=us.filter(u=>stTodoVisto(u));
-  const fila=u=>{const l=stDe(u),p=CT[u]||{n:'Contacto',c:'#54656F'};return `<button class="row" data-stu="${u}">${av(p.n,p.c,stTodoVisto(u)?'seen':'ring',0,p.im)}<div class="rb"><div class="r1"><b>${esc(p.n)}</b></div><div class="r2"><span>${when(l[l.length-1].ts)}</span></div></div></button>`};
+  const fila=u=>{const l=stDe(u),p=CT[u]||{n:'Contacto',c:'#54656F'};return `<button class="row" data-stu="${u}">${stAv(p,l.length,stTodoVisto(u))}<div class="rb"><div class="r1"><b>${esc(p.n)}</b></div><div class="r2"><span>${hace(l[l.length-1].ts)}</span></div></div></button>`};
+  const nvV=stMas?nv:nv.slice(0,3);
   L.innerHTML=`<div class="sech">Estados</div><button class="row" data-mystatus><span class="avw">${av(S.me.n,'#54656F',my.length?'ring':'',0,S.me.img)}${my.length?'':`<i class="avplus">${ic('plus')}</i>`}</span><div class="rb"><div class="r1"><b>${my.length?'Mi estado':'Añadir estado'}</b></div><div class="r2"><span>${my.length?`${my.length} actualización(es) · toque para ver quién lo vio`:'Su día en una foto'}</span></div></div></button>${my.length?`<button class="row" data-newst style="padding-top:2px"><div class="av sm" style="background:var(--brand)">${ic('plus')}</div><div class="rb"><b>Agregar otro estado</b></div></button>`:''}
-  <div class="sec">Recientes</div>${nv.map(fila).join('')||'<p style="padding:0 16px;color:var(--soft);font-size:14px">No hay estados nuevos de sus contactos.</p>'}
+  <div class="sec">Recientes</div>${nvV.map(fila).join('')+(nv.length>3?`<button class="row vermas" data-stmas><i class="vm-ic ${stMas?'up':''}">${ic('back')}</i><span>${stMas?'Ver menos':'Ver '+(nv.length-3)+' más'}</span></button>`:'')||'<p style="padding:0 16px;color:var(--soft);font-size:14px">No hay estados nuevos de sus contactos.</p>'}
   ${vi.length?'<div class="sec">Vistos</div>'+vi.map(fila).join(''):''}`;
  }else{F.innerHTML='';
   L.innerHTML=`<div class="qa"><button data-dial><span>${ic('phone')}</span>Llamar</button><button data-dial><span>${ic('dialpad')}</span>Teclado</button><button data-newchatq><span>${ic('user')}</span>Contactos</button></div><div class="sech" style="font-size:17px">Recientes</div>`+(S.calls.length?'':`<p style="padding:20px;text-align:center;color:var(--soft)">Aún no hay llamadas. Toque «Llamar» y escriba el número.</p>`)+S.calls.filter(c=>!(getCh(c.w)||{}).hidden).sort((a,b)=>b.ts-a.ts).map(c=>{const p=CT[c.w]||{n:'Contacto',c:'#54656F'};
    return `<div class="row">${av(p.n,p.c,'',0,p.im)}<div class="rb"><div class="r1"><b style="${c.ok?'':'color:#EA0038'}">${esc(p.n)}</b></div><div class="r2"><span style="color:${c.ok?'var(--soft)':'#EA0038'}">${ic(c.dir==='in'?'arrIn':'arrOut')} ${c.ok?(c.dir==='in'?'Entrante':'Saliente'):'Perdida'} · ${when(c.ts)}${c.dur?' · '+dur(c.dur):''}</span><button class="ib" data-call="${c.w}" data-v="${c.v}" aria-label="Llamar" style="color:var(--brand)">${ic(c.v?'video':'phone')}</button></div></div></div>`}).join('')+
    (S.priv.unknownCalls?`<p style="padding:12px 16px;color:var(--soft);font-size:13px;display:flex;gap:6px;align-items:center">${ic('shield')} Las llamadas de números desconocidos se silencian.</p>`:'');
  }}
+let stMas=false;
+const hace=ts=>{const m=Math.round((Date.now()-ts)/60000);if(m<1)return 'Justo ahora';if(m<60)return 'hace '+m+(m===1?' minuto':' minutos');const d=new Date(ts),t=new Date();if(d.toDateString()===t.toDateString())return 'Hoy, '+hm(ts);return 'Ayer, '+hm(ts)};
+function stAv(p,k,visto){const r=27,C=2*Math.PI*r,g=k>1?Math.min(7,C/k/3):0,s=C/k-g;return `<span class="stav">${av(p.n,p.c,'',0,p.im)}<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="${r}" fill="none" stroke="${visto?'#B9C2CC':'var(--brand2)'}" stroke-width="2.6" stroke-dasharray="${s.toFixed(2)} ${g.toFixed(2)}" stroke-linecap="round" transform="rotate(-90 30 30)"/></svg></span>`}
 const stRow=s=>{const p=CT[s.w];return `<button class="row" data-st="${s.w}">${av(p.n,p.c,s.seen?'seen':'ring')}<div class="rb"><div class="r1"><b>${esc(p.n)}</b></div><div class="r2"><span>${when(s.ts)}</span></div></div></button>`};
 
 /* ---------- conversación ---------- */
@@ -1741,7 +1750,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if('ocx' in d){verOcultos=false;q='';renderList()}
  else if(t.id==='bSearch'){myStatus();const inp=$('#stfile');inp.setAttribute('capture','environment');inp.value='';inp.click()}
  else if(t.id==='bSet')topMenu();
- else if(t.id==='fab'){if(tab==='estados')myStatus();else if(tab==='llamadas')marcar();else newChat()}
+ else if(t.id==='fab2')myStatus();
+ else if(t.id==='fab'){if(tab==='estados'){myStatus();const inp=$('#stfile');inp.setAttribute('capture','environment');inp.value='';window.__vkPick=Date.now();inp.click()}else if(tab==='llamadas')marcar();else newChat()}
  else if('close' in d)close();
  else if(d.priv){if(S.priv.strict&&['unknownCalls','linkPrev','unknownMedia'].includes(d.priv))return;S.priv[d.priv]=S.priv[d.priv]?0:1;
   if(d.priv==='strict'){if(S.priv.strict)Object.assign(S.priv,{last:'contactos',photo:'contactos',about:'contactos',groups:'contactos',number:'nadie',unknownCalls:1,linkPrev:0,unknownMedia:0});save();settings();toast(S.priv.strict?'Ajustes estrictos activados':'Ajustes estrictos desactivados');renderAll();return}
@@ -1775,6 +1785,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if('stnophoto' in d){stImg='';stVid=null;const sp=$('#sp');sp.style.backgroundImage='';sp.innerHTML='';sp.style.filter='';stFlt='none';stTrim=null;$('#stnophoto').style.display='none';$('#stc')&&$('#stc').classList.remove('media','mimg','mvid');const tb=$('#sttrim');if(tb)tb.remove();const fb=$('#stflt');if(fb)fb.remove()}
  else if('pubst' in d)stPublicar();
  
+ else if('stmas' in d){stMas=!stMas;renderList()}
  else if(d.stu){const l=stDe(d.stu);const k=l.findIndex(x=>!((S.stSeen||{})[x.top]>=x.seq));showStatus(l,k<0?0:k)}
  else if('newst' in d)myStatus();
  else if(d.stvistos){clearTimeout($('#st')._t);$('#st').classList.remove('on');stVerVistos(+d.stvistos)}
@@ -1932,7 +1943,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-05-v88';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-05-v89';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
