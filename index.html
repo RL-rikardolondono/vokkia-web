@@ -508,6 +508,8 @@ document.addEventListener('click',e=>{if(e.target&&e.target.matches&&e.target.ma
    Si hay una llamada o un selector de archivos abierto se espera y se vuelve a revisar; antes se revisaba una sola vez y la app quedaba conectada sin avisos. */
 function vkSoltar(){clearTimeout(window.__vkHid);if(!NTOK||!document.hidden)return;const pick=window.__vkPick&&Date.now()-window.__vkPick<600000;
  if(RC||pick){window.__vkHid=setTimeout(vkSoltar,15000);return}try{if(tn&&tn.isConnected())tn.disconnect()}catch(e){}}
+/* Los videos del chat quedaban en negro: el teléfono no pinta el primer cuadro solo con los datos del video. Se avanza un instante para que se vea la imagen, como una miniatura. */
+document.addEventListener('loadedmetadata',e=>{const v=e.target;if(v.tagName!=='VIDEO'||v.id||!v.paused||v.currentTime>0)return;try{v.currentTime=Math.min(.1,(v.duration||1)/10)}catch(x){}},true);
 document.addEventListener('visibilitychange',()=>{if(!NTOK)return;clearTimeout(window.__vkHid);if(document.hidden)window.__vkHid=setTimeout(vkSoltar,5000);else if(window.__vkPick&&Date.now()-window.__vkPick>1500)window.__vkPick=0});addEventListener('online',()=>{if(tn&&S.rt&&S.rt.tok)rtConectar().catch(()=>{})});
 function rtEst(t){let b=$('#rtbar');if(!b){b=document.createElement('div');b.id='rtbar';b.style.cssText='position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:60;background:#111b21;color:#fff;font-size:13px;padding:6px 14px;border-radius:0 0 12px 12px;display:none';document.body.appendChild(b)}b.textContent=t;b.style.display=t?'block':'none'}
 async function rtConectar(sinSesion){const c=rtCli();if(!c.isConnected()){rtEst('Conectando con el servidor…');const tm=setTimeout(()=>rtEst('Despertando el servidor, puede tardar hasta un minuto…'),4000);try{await c.connect()}finally{clearTimeout(tm)}rtEst('')}
@@ -1906,7 +1908,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-05-v86';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-05-v87';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
