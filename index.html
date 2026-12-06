@@ -26,7 +26,9 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font),system-ui,sans-serif;overflow:hidden}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#ov,#ov *,#pop,#pop *,.menu,.menu *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#ov input,#ov textarea,#ov input *,#ov textarea{-webkit-user-select:text;user-select:text}
 input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -772,12 +774,16 @@ function chatRowMenu(id){const ch=getCh(id);if(!ch)return;const n=cname(ch);
  open(hd(esc(n))+`<div class="menu">${ch.rt&&ch.type==='c'?mi('rsave','user',(S.alias||{})[ch.who]?'Cambiar nombre del contacto':'Guardar contacto'):''}${mi('rpin','pin',ch.pin?'Desfijar chat':'Fijar chat')}${mi('rmute','mute',ch.muted?'Activar sonido':'Silenciar')}${mi('rarch','arch',ch.archived?'Desarchivar':'Archivar chat')}${ch.type==='self'?'':mi('rdel','trash','Eliminar chat',1)}</div>`);$('#card').dataset.rid=id}
 async function borrarChat(id){const ch=getCh(id);if(!ch)return;if(ch.rt&&tn){try{await rtConectar();const t=tn.getTopic(id);if(ch.type==='g')await t.leave(true);else await t.delTopic(true)}catch(e){}}
  S.chats=S.chats.filter(c=>c.id!==id);if(cur===id)cur=null;save();renderAll();toast('Chat eliminado')}
-document.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-chat],[data-m]');if(!r)return;lpDone=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpDone=true;try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}if(r.dataset.chat)chatRowMenu(r.dataset.chat);else{selMsg=r.dataset.m;keepScroll(renderMain)}},550)},true);
+function callRowMenu(ts){const c=(S.calls||[]).find(x=>String(x.ts)===String(ts));if(!c)return;const p=CT[c.w]||{n:'Contacto'};
+ open(hd(esc(p.n))+`<div class="menu"><button data-callback="${c.w}" data-v="${c.v||0}">${ic(c.v?'video':'phone')} Llamar de nuevo</button><button data-calldel="${c.ts}" class="dng">${ic('trash')} Borrar esta llamada</button></div>`)}
+function borrarLlamada(ts){S.calls=(S.calls||[]).filter(x=>String(x.ts)!==String(ts));save();try{close()}catch(e){}renderAll();toast('Llamada borrada del registro')}
+function borrarTodasLlamadas(){if(!(S.calls||[]).length){toast('No hay llamadas en el registro');return}if(!confirm('¿Borrar todo el registro de llamadas? No borra los chats, solo la lista de llamadas.'))return;S.calls=[];save();renderAll();toast('Registro de llamadas borrado')}
+document.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-chat],[data-m],[data-callrow]');if(!r)return;lpDone=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpDone=true;try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}if(r.dataset.chat)chatRowMenu(r.dataset.chat);else if(r.dataset.callrow)callRowMenu(r.dataset.callrow);else{selMsg=r.dataset.m;keepScroll(renderMain)}},550)},true);
 ['pointerup','pointercancel','pointermove'].forEach(ev=>document.addEventListener(ev,e=>{if(ev==='pointermove'&&!(Math.abs(e.movementX)>6||Math.abs(e.movementY)>6))return;clearTimeout(lpT)},true));
-document.addEventListener('click',e=>{if(lpDone&&e.target.closest('[data-chat],[data-m]')){e.stopPropagation();e.preventDefault();lpDone=false}},true);
+document.addEventListener('click',e=>{if(lpDone&&e.target.closest('[data-chat],[data-m],[data-callrow]')){e.stopPropagation();e.preventDefault();lpDone=false}},true);
 document.addEventListener('contextmenu',e=>{const r=e.target.closest('[data-chat],[data-m]');if(!r)return;e.preventDefault()},true);
 function rtNuevo(u){let ch=getCh(u);if(!ch){ch={id:u,rt:1,type:'c',who:u,unread:0,msgs:[]};S.chats.push(ch);rtGuardaCT()}cur=u;tab='chats';close();renderAll();rtAbrir(u)}
-function topMenu(){pop(`<div class="menu"><button data-tnewg>Nuevo grupo</button><button data-tjoin>Unirse a un grupo</button><button data-tcanal>Canales</button><button data-tset>Ajustes</button></div>`)}
+function topMenu(){pop(`<div class="menu"><button data-tnewg>Nuevo grupo</button><button data-tjoin>Unirse a un grupo</button><button data-tcanal>Canales</button>${tab==='llamadas'?'<button data-tcallclr class="dng">Borrar registro de llamadas</button>':''}<button data-tset>Ajustes</button></div>`)}
 const GM={miem:'JRWPS',admin:'JRWPAS',lect:'JRP'};
 async function fndTag(tag){await rtConectar();const f=tn.getFndTopic();if(!f.isSubscribed())await f.subscribe();await f.setMeta({desc:{public:tag}});await f.getMeta(f.startMetaQuery().withSub().build());const r=[];f.contacts(c=>r.push(c.user||c.topic));return r.filter(Boolean)}
 function unirseVentana(){open(hd('Unirse a un grupo')+`<div class="cb"><label for="gjn" style="margin-top:0">Enlace de invitación o @nombre del grupo</label><input class="fld" id="gjn" placeholder="vokkia.com/?g=… o @nombre" autocapitalize="off"><button class="btn" data-gjoin>Unirse</button></div>`);setTimeout(()=>$('#gjn')?.focus(),50)}
@@ -1002,7 +1008,7 @@ function renderList(){vkApar();renderTabs();const L=$('#list'),F=$('#filters');
   <div class="sech chh"><span>Canales</span><button class="chexp" data-chexp>Explorar</button></div>${(()=>{const cs=S.chats.filter(c=>c.type==='ch').sort((a,b)=>(last(b).ts||0)-(last(a).ts||0));return cs.length?cs.map(chatRow).join(''):`<div class="ch-empty"><p>Siga canales de las empresas y personas que le interesan. Lo que publiquen le llega aquí; nadie ve que usted los sigue.</p><button class="btn" data-chexp>Explorar canales</button></div>`})()}`;
  }else{F.innerHTML='';
   L.innerHTML=`<div class="qa"><button data-dial><span>${ic('phone')}</span>Llamar</button><button data-dial><span>${ic('dialpad')}</span>Teclado</button><button data-newchatq><span>${ic('user')}</span>Contactos</button></div><div class="sech" style="font-size:17px">Recientes</div>`+(S.calls.length?'':`<p style="padding:20px;text-align:center;color:var(--soft)">Aún no hay llamadas. Toque «Llamar» y escriba el número.</p>`)+S.calls.filter(c=>!(getCh(c.w)||{}).hidden).sort((a,b)=>b.ts-a.ts).map(c=>{const p=CT[c.w]||{n:'Contacto',c:'#54656F'};
-   return `<div class="row">${av(p.n,p.c,'',0,p.im)}<div class="rb"><div class="r1"><b style="${c.ok?'':'color:#EA0038'}">${esc(p.n)}</b></div><div class="r2"><span style="color:${c.ok?'var(--soft)':'#EA0038'}">${ic(c.dir==='in'?'arrIn':'arrOut')} ${c.ok?(c.dir==='in'?'Entrante':'Saliente'):'Perdida'} · ${when(c.ts)}${c.dur?' · '+dur(c.dur):''}</span><button class="ib" data-call="${c.w}" data-v="${c.v}" aria-label="Llamar" style="color:var(--brand)">${ic(c.v?'video':'phone')}</button></div></div></div>`}).join('')+
+   return `<div class="row" data-callrow="${c.ts}">${av(p.n,p.c,'',0,p.im)}<div class="rb"><div class="r1"><b style="${c.ok?'':'color:#EA0038'}">${esc(p.n)}</b></div><div class="r2"><span style="color:${c.ok?'var(--soft)':'#EA0038'}">${ic(c.dir==='in'?'arrIn':'arrOut')} ${c.ok?(c.dir==='in'?'Entrante':'Saliente'):'Perdida'} · ${when(c.ts)}${c.dur?' · '+dur(c.dur):''}</span><button class="ib" data-call="${c.w}" data-v="${c.v}" aria-label="Llamar" style="color:var(--brand)">${ic(c.v?'video':'phone')}</button></div></div></div>`}).join('')+
    (S.priv.unknownCalls?`<p style="padding:12px 16px;color:var(--soft);font-size:13px;display:flex;gap:6px;align-items:center">${ic('shield')} Las llamadas de números desconocidos se silencian.</p>`:'');
  }}
 let stMas=false;
@@ -1871,6 +1877,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if('tnewg' in d){close();gsel=new Set();newGroup()}
  else if('tjoin' in d){close();unirseVentana()}
  else if('tcanal' in d){close();canExplorar()}
+ else if('tcallclr' in d){borrarTodasLlamadas()}
+ else if(d.calldel){borrarLlamada(d.calldel)}
+ else if(d.callback){close();startCall(d.callback,d.v==='1')}
  else if('tset' in d){close();settings('')}
  else if('gjoin' in d)rtUnirse($('#gjn').value);
  else if('gadd' in d){const v=($('#gph').value||'').replace(/\D/g,'').slice(-10);if(v.length<10){toast('Escriba el celular de 10 dígitos');return}const gn=$('#gn').value;t.disabled=true;rtBuscarUno(v).then(u=>{t.disabled=false;if(!u){toast('Ese número todavía no usa Vokkia');return}if(!CT[u])CT[u]={n:rtNom(u,{ph:v}),u:'',c:rtCol(u),on:0,i:'',k:1};else CT[u].k=1;rtGuardaCT();gsel.add(u);newGroup();$('#gn').value=gn;toast('Agregado')}).catch(()=>{t.disabled=false;toast('No se pudo buscar. Revise su conexión')})}
@@ -1899,7 +1908,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
   S.me.n=n;S.me.u=$('#lu').value.trim().replace(/^@/,'');S.me.ph=$('#card').dataset.ph;S.logged=true;save();close();renderAll();toast('¡Bienvenido a '+S.name+'!')}
 });
 document.addEventListener('change',e=>{const k=e.target.dataset.psel;if(!k)return;if(S.priv.strict&&['last','photo','about','groups','number'].includes(k)&&e.target.value==='todos'){toast('Desactive los ajustes estrictos para cambiar esto');e.target.value=S.priv[k];return}
- S.priv[k]=k==='defTimer'?+e.target.value:e.target.value;save();if(k==='theme')applyBrand();if(k==='who')renderAll();if(k==='photo'||k==='last'||k==='who'){rtPerfil();if(k==='last')rtSync()}renderAll();toast('Guardado')});
+ S.priv[k]=k==='defTimer'?+e.target.value:e.target.value;save();if(k==='theme')applyBrand();if(k==='photo'||k==='last'||k==='who'){rtPerfil();if(k==='last')rtSync()}renderAll();if(typeof setSec!=='undefined'&&setSec&&$('#ov')&&$('#ov').classList.contains('on'))settings(setSec);toast('Guardado')});
 document.addEventListener('input',e=>{const id=e.target.id;
  if(id==='q'){q=e.target.value;const p=e.target.selectionStart;renderList();const n=$('#q');n.focus();n.setSelectionRange(p,p)}
  if(id==='tx'){const rc=getCh(cur);if(rc&&rc.rt&&tn&&Date.now()-rtKp>2500){rtKp=Date.now();try{tn.getTopic(cur).noteKeyPress()}catch(x){}}draft[cur]=e.target.value;syncSend();e.target.style.height='auto';e.target.style.height=e.target.scrollHeight+'px'}
@@ -1958,10 +1967,11 @@ document.addEventListener('error',e=>{const t=e.target;if(!(t&&(t.matches?.('img
 /* Vincular otro dispositivo (teléfono, tableta o PC) */
 async function probarAviso(){let r=[];try{if(!('Notification' in window)){alert('Este navegador no permite avisos');return}
  if(Notification.permission!=='granted'){const q=await Notification.requestPermission();if(q!=='granted'){alert('Avisos: '+q+'. Actívelos en Información de la app → Notificaciones');return}}
- r.push('Permiso: sí');r.push('App nativa: '+(NTOK?'sí ('+NTOK.slice(0,6)+')':'NO'));r.push('Cuenta: '+(tn&&tn.getCurrentUserID?tn.getCurrentUserID():'?')+' · conectada: '+(tn&&tn.isConnected&&tn.isConnected()?'sí':'NO'));await rtPush();r.push('Registro: '+(pushTok?pushTok.slice(0,6):'NO')+(NTOK&&pushTok===NTOK?' (nativo ✅)':''));if(NTOK){alert(r.join('\n'));return}
- const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();r.push('Canal: '+(sub?'sí':'NO'));
- await reg.showNotification('Vokkia',{body:'Aviso de prueba local ✅',icon:'icon-192.png',badge:'icon-192.png',tag:'prueba'});r.push('Aviso local: enviado');
-}catch(e){r.push('Error: '+(e&&e.message||e))}alert(r.join('\n'))}
+ await rtPush();if(NTOK){toast('✅ Los avisos están activados. Recibirá mensajes y llamadas aunque la app esté cerrada.');return}
+ const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();
+ await reg.showNotification('Vokkia',{body:'Así se verán sus avisos ✅',icon:'icon-192.png',badge:'icon-192.png',tag:'prueba'});
+ toast(sub?'✅ Los avisos están activados.':'Se envió un aviso de prueba. Si no lo vio, revise los permisos del teléfono.');return;
+}catch(e){toast('No se pudo probar el aviso. Revise que los avisos estén permitidos en el teléfono.')}}
 async function rtModo(id,m){try{if(!tn||!id)return;const t=tn.getTopic(id);if(!t.isSubscribed())await t.subscribe();await t.updateMode(null,m)}catch(e){console.warn('modo',e)}}
 function rtPushOn(ch){if(ch&&ch.rt)rtModo(ch.id,(ch.muted||ch.hidden)?'-P':'+P')}
 function rtBloq(ch,b){if(ch&&ch.rt)rtModo(ch.id,b?'-JP':((ch.muted||ch.hidden)?'+J':'+JP'))}
@@ -1997,7 +2007,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-05-v93';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-06-v94';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
