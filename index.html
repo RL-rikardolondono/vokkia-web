@@ -795,7 +795,7 @@ document.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-chat
 document.addEventListener('click',e=>{if(lpDone&&e.target.closest('[data-chat],[data-m],[data-callrow]')){e.stopPropagation();e.preventDefault();lpDone=false}},true);
 document.addEventListener('contextmenu',e=>{const r=e.target.closest('[data-chat],[data-m]');if(!r)return;e.preventDefault()},true);
 function rtNuevo(u){let ch=getCh(u);if(!ch){ch={id:u,rt:1,type:'c',who:u,unread:0,msgs:[]};S.chats.push(ch);rtGuardaCT()}cur=u;tab='chats';close();renderAll();rtAbrir(u)}
-function topMenu(){pop(`<div class="menu"><button data-tnewg>Nuevo grupo</button><button data-tjoin>Unirse a un grupo</button><button data-tcanal>Canales</button>${tab==='llamadas'?'<button data-tcallclr class="dng">Borrar registro de llamadas</button>':''}<button data-tset>Ajustes</button></div>`)}
+function topMenu(){if(tab==='llamadas'){pop(`<div class="menu"><button data-tcallclr class="dng">Borrar registro de llamadas</button><button data-tsched>Llamadas programadas</button><button data-tevt>Eventos</button><button data-tswitch>Cambiar de cuenta</button></div>`);return}pop(`<div class="menu"><button data-tnewg>Nuevo grupo</button><button data-tjoin>Unirse a un grupo</button><button data-tcanal>Canales</button><button data-tset>Ajustes</button></div>`)}
 const GM={miem:'JRWPS',admin:'JRWPAS',lect:'JRP'};
 async function fndTag(tag){await rtConectar();const f=tn.getFndTopic();if(!f.isSubscribed())await f.subscribe();await f.setMeta({desc:{public:tag}});await f.getMeta(f.startMetaQuery().withSub().build());const r=[];f.contacts(c=>r.push(c.user||c.topic));return r.filter(Boolean)}
 function unirseVentana(){open(hd('Unirse a un grupo')+`<div class="cb"><label for="gjn" style="margin-top:0">Enlace de invitación o @nombre del grupo</label><input class="fld" id="gjn" placeholder="vokkia.com/?g=… o @nombre" autocapitalize="off"><button class="btn" data-gjoin>Unirse</button></div>`);setTimeout(()=>$('#gjn')?.focus(),50)}
@@ -1361,7 +1361,7 @@ function settingsRoot(){setSec='';const it=(attr,icn,t,d)=>`<button ${attr} clas
  <div class="tu-hero"><div class="tu-acts"><button class="ib" data-tusearch aria-label="Buscar en ajustes">${ic('search')}</button><button class="ib" data-copyinv="${esc(invLink())}" aria-label="Compartir">${ic('share')}</button><button class="ib" data-sec="Cuenta" aria-label="Editar perfil">${ic('edit')}</button></div>
   ${S.me.info?`<div class="tu-bub" data-sec="Cuenta">${esc(S.me.info)}</div>`:''}
   <div class="tu-avw" data-sbtn="myphoto">${foto}<i class="tu-plus">${ic('plus')}</i></div></div>
- <div class="tu-name">${esc(S.me.n||'Su nombre')}</div><div class="tu-user">${S.me.u?'@'+esc(S.me.u):esc(fmtPh(S.me.ph||''))}</div>
+ <div class="tu-name">${esc(S.me.n||'Su nombre')}</div><div class="tu-user">${S.me.u?'@'+esc(S.me.u):esc(fmtPh(S.me.ph||''))}</div>${(S.me.links||[]).length?`<div class="tu-links" style="text-align:center;margin:-8px 0 14px;display:flex;flex-direction:column;gap:3px">${(S.me.links||[]).map(u=>{const href=/^https?:\/\//.test(u)?u:'https://'+u;return `<a href="${esc(href)}" target="_blank" rel="noopener" style="color:var(--brand);font-size:14px;text-decoration:none">🔗 ${esc(u.replace(/^https?:\/\//,''))}</a>`}).join('')}</div>`:''}
  <div class="tu-search" id="tusq" style="display:none"><div class="search" style="margin:0 0 6px">${ic('search')}<input id="sq2" placeholder="Buscar en los ajustes"></div></div>
  <div class="tu-list">
  ${it('data-tuplus','diamond','Suscripciones y SkyCoins','Vokkia Plus, beneficios premium')}
@@ -1397,7 +1397,8 @@ function settings(sec){if(sec==='')return settingsRoot();if(sec===undefined)sec=
  <div class="srow" data-s="foto perfil" style="flex-direction:column;gap:8px">${av(S.me.n,'#54656F','',0,S.me.img).replace('class="av "','class="av " style="width:110px;height:110px;min-height:110px;flex:none;align-self:center;font-size:38px;'+(S.me.img?`background:#54656F url('${S.me.img}') center/cover`:'background:#54656F')+'"')}<div style="display:flex;gap:8px"><button class="chip on" data-sbtn="myphoto">${ic('cam')} ${S.me.img?'Cambiar foto':'Poner foto'}</button>${S.me.img?'<button class="chip" data-sbtn="nophoto">Quitar</button>':''}</div></div>
  <div class="srow" data-s="nombre perfil info"><div style="display:flex;gap:12px;align-items:center"><div style="flex:1"><label style="margin:0">Nombre</label><input class="fld" id="myn" value="${esc(S.me.n)}" maxlength="25" aria-label="Su nombre"><label>Info</label><input class="fld" id="myi" value="${esc(S.me.info)}" maxlength="60" placeholder="Disponible" aria-label="Su info"></div></div></div>
  <div class="srow" data-s="nombre de usuario @ usuario"><div>Nombre de usuario<small>Lo encuentran con @usuario sin saber su número</small></div><input class="fld" id="myu" value="${esc(S.me.u)}" maxlength="20" placeholder="@usuario" style="width:150px"></div>
- ${BT('savecta','Guardar cuenta','Nombre, info y usuario','Guardar')}
+ <div class="srow" data-s="enlaces links" style="flex-direction:column;align-items:stretch;gap:4px"><div>Enlaces<small>Su página, Instagram u otro enlace (uno por línea). Aparecen en su perfil.</small></div><textarea class="fld" id="myl" rows="2" maxlength="300" placeholder="https://skynetgenesis.com">${esc((S.me.links||[]).join('\n'))}</textarea></div>
+ ${BT('savecta','Guardar cuenta','Nombre, info, usuario y enlaces','Guardar')}
  <div class="shead" data-h>Cuenta de empresa</div>
  ${S.biz?BT('bizpanel','Panel de empresa',esc(S.biz.n)+' · plan '+PLANES.find(x=>x.id===S.biz.plan).n,'Abrir'):BT('bizform','Vokkia Business','Perfil de empresa, respuestas automáticas, citas y canal oficial · desde $49.900/mes','Cambiar')}
  <div class="shead" data-h>Privacidad</div>
@@ -1831,7 +1832,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
   if(d.priv==='strict'){if(S.priv.strict)Object.assign(S.priv,{last:'contactos',photo:'contactos',about:'contactos',groups:'contactos',number:'nadie',unknownCalls:1,linkPrev:0,unknownMedia:0});save();settings();toast(S.priv.strict?'Ajustes estrictos activados':'Ajustes estrictos desactivados');renderAll();return}
   t.classList.toggle('on');t.setAttribute('aria-checked',!!S.priv[d.priv]);save();renderList()}
  else if(d.sbtn){const k=d.sbtn;
-  if(k==='savecta'){const nu=$('#myu').value.trim().replace(/^@/,'');if(nu){if(!PIX){toast('Revisando el usuario…');cargarProt().then(()=>t.click());return}const pr=nombreProtegido('',nu);if(pr){avisoProt(pr);return}}if(nu&&nu.length<=4&&!S.owned.short){toast('Los usuarios de 4 letras o menos se desbloquean en la tienda SkyCoins');return}S.me.n=$('#myn').value.trim()||'Yo';S.me.info=$('#myi').value.trim();const nuevoU=$('#myu').value.trim().replace(/^@/,'').toLowerCase().replace(/[^a-z0-9_]/g,'');S.me.n=$('#myn').value.trim()||S.me.n;S.me.info=$('#myi').value.trim();
+  if(k==='savecta'){const nu=$('#myu').value.trim().replace(/^@/,'');if(nu){if(!PIX){toast('Revisando el usuario…');cargarProt().then(()=>t.click());return}const pr=nombreProtegido('',nu);if(pr){avisoProt(pr);return}}if(nu&&nu.length<=4&&!S.owned.short){toast('Los usuarios de 4 letras o menos se desbloquean en la tienda SkyCoins');return}S.me.n=$('#myn').value.trim()||'Yo';S.me.info=$('#myi').value.trim();const nuevoU=$('#myu').value.trim().replace(/^@/,'').toLowerCase().replace(/[^a-z0-9_]/g,'');S.me.n=$('#myn').value.trim()||S.me.n;S.me.info=$('#myi').value.trim();{const _l=$('#myl');if(_l)S.me.links=_l.value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,6)}
    (async()=>{if(nuevoU&&nuevoU!==S.me.u&&tn&&tn.isAuthenticated()){try{const r=(await fndTag('alias:'+nuevoU)).filter(x=>x!==tn.getCurrentUserID());if(r.length){toast('Ese @usuario ya lo tiene otra persona');return}}catch(e){toast('No se pudo revisar el usuario. Revise su conexión');return}}
     const viejoU=S.me.u;S.me.u=nuevoU;try{await rtTags()}catch(e){S.me.u=viejoU;save();toast(/duplicate|400|malformed/i.test(String(e&&e.message))?'Ese @usuario ya lo tiene otra persona':'No se pudo guardar el @usuario');return}save();await rtPerfil();toast('Perfil guardado');renderAll()})()}
   if(k==='myphoto')$('#myphf').click();if(k==='nophoto'){S.me.img='';save();rtPerfil();settings();renderAll();toast('Foto quitada')}
@@ -1914,6 +1915,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if('tjoin' in d){close();unirseVentana()}
  else if('tcanal' in d){close();canExplorar()}
  else if('tcallclr' in d){borrarTodasLlamadas()}
+ else if('tsched' in d){close();tuPage('evt','new')}
+ else if('tevt' in d){close();tuPage('evt')}
+ else if('tswitch' in d){close();open(hd('Cambiar de cuenta')+`<div class="cb"><p style="margin-top:0">Para entrar con otro número, primero se cierra la sesión actual en este dispositivo. Sus chats quedan guardados en su cuenta y vuelven al entrar de nuevo con su número y su clave.</p><button class="btn" data-logoutok style="background:#EA0038">Cerrar sesión y cambiar</button><button class="btn gh" data-close>Cancelar</button></div>`)}
  else if(d.calldel){borrarLlamada(d.calldel)}
  else if(d.callback){close();startCall(d.callback,d.v==='1')}
  else if('tset' in d){close();settings('')}
@@ -2044,7 +2048,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-06-v100';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-06-v101';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
