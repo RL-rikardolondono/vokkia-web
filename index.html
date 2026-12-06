@@ -413,7 +413,7 @@ img.stki{width:150px;height:150px;object-fit:contain;display:block;cursor:pointe
 .vm-ic{display:grid;transform:rotate(-90deg)}.vm-ic.up{transform:rotate(90deg)}.row.vermas{gap:20px;color:var(--soft);font-size:16px;padding-left:28px}
 .tu-ph{display:block;width:26px;height:26px;border-radius:50%;background:center/cover no-repeat}.tab .n.dot{min-width:9px!important;width:9px;height:9px;padding:0!important}
 
-.sech.chh{display:flex;align-items:center;justify-content:space-between;margin-top:14px}.chexp{border:0;background:var(--chip,#EEF2F8);color:var(--ink,#111);border-radius:20px;padding:8px 16px;font-weight:600;font-size:15px}
+.sech.chh{display:flex;align-items:center;justify-content:space-between;margin-top:14px}.chexp{border:0;background:rgba(127,140,160,.18);color:inherit;border-radius:20px;padding:8px 16px;font-weight:600;font-size:15px}
 .ch-empty{padding:4px 16px 16px;color:var(--soft)}.ch-empty p{margin:0 0 12px;font-size:14.5px;line-height:1.4}
 .btn.sm{padding:0 16px;font-size:14px;border-radius:18px;flex:none;width:auto;margin:0;min-height:34px}.btn.sm:not(.pri){background:#E6EEF8;color:var(--brand)}
 </style>
@@ -1153,6 +1153,7 @@ const DLG=['Enviar','¿Enviar este video?','¿Enviar este documento?','Cerrar se
 const pop=h=>{let w=$('#pop');if(!w){w=document.createElement('div');w.id='pop';document.body.appendChild(w);w.addEventListener('click',e=>{if(e.target===w)w.classList.remove('on');else if(e.target.closest('button'))setTimeout(()=>w.classList.remove('on'),0)})}w.innerHTML='<div class="pm">'+h+'</div>';w.classList.add('on')};
 const mi=(k,icn,t,red)=>`<button data-mi="${k}" class="${red?'red':''}">${ic(icn)}${t}</button>`;
 function chatMenu(){const ch=getCh(cur);const self=ch.type==='self';
+ if(ch.type==='ch'){pop(`<div class="menu">${ch.note?`<p style="padding:10px 16px;margin:0;color:var(--soft);font-size:13.5px;max-width:260px">${esc(ch.note)}</p>`:''}${ch.own?`<button data-candel="${ch.id}">Eliminar canal</button>`:`<button data-chunf="${ch.id}">Dejar de seguir</button>`}<button data-mi="mute">${ch.muted?'Activar sonido':'Silenciar'}</button></div>`);return}
  pop(`<div class="menu">${ch.rt&&ch.type==='c'?mi('savect','user',(S.alias||{})[ch.who]?'Cambiar nombre del contacto':'Guardar contacto'):''}${self?'':mi('info','user',ch.type==='g'?'Información del grupo':'Ver contacto')}
  ${self?'':mi('watch','tv','Ver juntos (SkyNet Play)')}${ch.type==='c'&&!CT[ch.who].biz?mi('buzz','buzz','Enviar zumbido'+(S.owned.buzz?'':' (100 SkyCoins)')):''}
  ${mi('starred','star','Mensajes destacados')}${self?'':mi('timer','timer','Mensajes temporales: '+TIMERS[ch.timer||0])}
@@ -1302,6 +1303,7 @@ async function canCrear(){const n=($('#cnn').value||'').trim(),d=($('#cnd').valu
   const t=tn.getTopic(tn.newGroupTopicName(true));await t.subscribe(null,{desc:{public:{fn:n,note:d,vkch:1},defacs:{auth:'JR',anon:'N'}},tags:['vkcanal',...pal]});
   const name=t.name;close();rtSync();setTimeout(()=>{cur=name;tab='estados';renderAll()},600);toast('Canal creado. Ya puede publicar.')}catch(e){console.warn('canal',e);toast('No se pudo crear el canal')}}
 async function canSeguir(name){try{await rtConectar();const t=tn.getTopic(name);await t.subscribe(t.startMetaQuery().withLaterDesc().withLaterData(30).build());close();rtSync();setTimeout(()=>{cur=name;renderAll()},500);toast('Ahora sigue este canal')}catch(e){console.warn('seguir',e);toast('No se pudo seguir el canal')}}
+async function canBorrar(name){if(!confirm('¿Eliminar este canal para siempre? Se borra para todos los seguidores.'))return;try{await tn.getTopic(name).delTopic(true)}catch(e){toast('No se pudo eliminar');return}S.chats=S.chats.filter(c=>c.id!==name);if(cur===name)cur=null;save();renderAll();toast('Canal eliminado')}
 async function canDejar(name){if(!confirm('¿Dejar de seguir este canal?'))return;try{await tn.getTopic(name).leave(true)}catch(e){}S.chats=S.chats.filter(c=>c.id!==name);if(cur===name)cur=null;save();renderAll();toast('Dejó de seguir el canal')}
 function settingsRoot(){setSec='';const it=(attr,icn,t,d)=>`<button ${attr} class="tu-it"><span class="tu-ic">${ic(icn)}</span><div><b>${t}</b>${d?`<small>${d}</small>`:''}</div></button>`;
  const foto=S.me.img?`<div class="tu-av" style="background-image:url('${String(S.me.img).replace(/'/g,'')}')"></div>`:`<div class="tu-av tu-ini">${esc(ini(S.me.n||'Yo'))}</div>`;
@@ -1813,6 +1815,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if(d.canseg)canSeguir(d.canseg);
  else if(d.canopen){close();cur=d.canopen;renderAll()}
  else if(d.chunf)canDejar(d.chunf);
+ else if(d.candel)canBorrar(d.candel);
  else if('stmas' in d){stMas=!stMas;renderList()}
  else if(d.stu){const l=stDe(d.stu);const k=l.findIndex(x=>!((S.stSeen||{})[x.top]>=x.seq));showStatus(l,k<0?0:k)}
  else if('newst' in d)myStatus();
@@ -1972,7 +1975,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-05-v90';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-05-v91';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
