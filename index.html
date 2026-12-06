@@ -1211,7 +1211,7 @@ const txtEv=e=>`📅 Evento: ${e.t}\n${fechaEv(e)}\n${e.v?'🎥 Videollamada':'�
 let evT=[];function evProg(){evT.forEach(clearTimeout);evT=[];const now=Date.now();(S.events||[]).forEach(e=>{[[e.a-(e.rem||0)*60000,e.rem?`En ${e.rem} min: ${e.t}`:''],[e.a,`Empieza ahora: ${e.t}`]].forEach(([t,msg])=>{if(msg&&t>now&&t-now<864e5)evT.push(setTimeout(()=>{toast('📅 '+msg);try{navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.showNotification('Vokkia · Evento',{body:msg,icon:'icon-192.png',tag:'ev'+e.id}))}catch(x){}},t-now))})})}
 function aChat(u){let ch=getCh(u);if(!ch){ch={id:u,rt:/^(usr|grp)/.test(u)?1:0,type:/^grp/.test(u)?'g':'c',who:/^grp/.test(u)?undefined:u,unread:0,msgs:[]};S.chats.push(ch);try{rtGuardaCT()}catch(e){}}return ch}
 function enviarA(id,text){const pv=cur;try{cur=aChat(id).id;sendMsg({t:'text',text})}finally{cur=pv}}
-const pickCT=(sel,key)=>{const ids=Object.keys(CT).filter(k=>k!=='s'&&CT[k].k&&(!S.rt||/^usr/.test(k)));return `<div class="pick">${ids.map(k=>`<button class="row" data-${key}="${k}"><i class="ck ${sel.has(k)?'on':''}"></i>${av(CT[k].n,CT[k].c,'sm',0,CT[k].im)}<b style="flex:1">${esc(CT[k].n)}</b></button>`).join('')||'<p style="color:var(--soft)">Aún no tiene contactos en Vokkia.</p>'}</div>`};
+const pickCT=(sel,key)=>{const guard=k=>((S.alias||{})[k]||(CT[k]&&(CT[k].biz||CT[k].vf)));const ids=Object.keys(CT).filter(k=>k!=='s'&&CT[k].k&&(!S.rt||/^usr/.test(k))&&guard(k));return `<div class="pick">${ids.map(k=>`<button class="row" data-${key}="${k}"><i class="ck ${sel.has(k)?'on':''}"></i>${av(CT[k].n,CT[k].c,'sm',0,CT[k].im)}<b style="flex:1">${esc(CT[k].n)}</b></button>`).join('')||'<p style="color:var(--soft)">Aún no tiene contactos guardados. Guarde un contacto (en el chat › Guardar contacto) para incluirlo en una difusión.</p>'}</div>`};
 let bsel=new Set(),bEdit=null;
 function tuPage(k,arg){const T=TUT[k];S.bcast=S.bcast||[];S.events=S.events||[];let b='';
  if(k==='apar')b=SEL('theme','Tema','Claro, oscuro o según el sistema',[['auto','Del sistema'],['light','Claro'],['dark','Oscuro']])+BT('wallp','Fondo de chat',WPS[S.wp].n,'Cambiar')+SEL('fs','Tamaño de la letra','Para leer más cómodo',[['90','Pequeña'],['100','Normal'],['112','Grande'],['125','Muy grande']]);
@@ -2007,7 +2007,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-06-v95';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-06-v96';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
