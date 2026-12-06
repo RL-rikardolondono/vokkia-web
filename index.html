@@ -1109,7 +1109,11 @@ function renderMain(){const Mn=$('#main');$('#app').classList.toggle('inchat',!!
  Mn.innerHTML=`<div class="chead"><button class="ib back" data-back aria-label="Volver">${ic('back')}</button>${chAv(ch,'sm')}<div class="who" data-chmenu><b>${nm(ch)}</b>${sub}</div>${ch.type==='self'||ch.type==='ch'||ch.blocked?'':`<button class="ib" data-call="${ch.type==='g'?'g':ch.who}" data-v="1" aria-label="Videollamada">${ic('video')}</button><button class="ib" data-call="${ch.type==='g'?'g':ch.who}" data-v="0" aria-label="Llamada">${ic('phone')}</button>`}<button class="ib" data-chmenu aria-label="Opciones del chat">${ic('dots')}</button></div>
  ${pm?`<div class="pinbar" data-gopin>${ic('pin')}<b>Fijado</b><span>${esc(prev(pm))}</span></div>`:''}
  ${ch.watch?watchPanel(ch):''}<div class="msgs" id="msgs" style="${WPS[S.wp]?.css||''}">${html}</div>${comp}`;
- const msE=$('#msgs');{const R=window.__rm||{};const ult=ch.msgs[ch.msgs.length-1];const mio=ult&&ult.f==='me'&&ult.id!==R.ult;if(R.cur!==cur||R.cerca||mio)msE.scrollTop=msE.scrollHeight;else msE.scrollTop=R.top;window.__rmU={cur,ult:ult&&ult.id}}const tx=$('#tx');if(tx){tx.value=draft[cur]||'';syncSend();if(innerWidth>860)tx.focus()}}
+ const msE=$('#msgs');{const R=window.__rm||{};const ult=ch.msgs[ch.msgs.length-1];const mio=ult&&ult.f==='me'&&ult.id!==R.ult;const abajo=R.cur!==cur||R.cerca||mio;if(abajo)msE.scrollTop=msE.scrollHeight;else msE.scrollTop=R.top;window.__rmU={cur,ult:ult&&ult.id};window.__stick=abajo;
+  const pin=()=>{if(window.__stick&&msE.isConnected)msE.scrollTop=msE.scrollHeight};
+  msE.querySelectorAll('img,video').forEach(el=>{if(el.__pin)return;el.__pin=1;const done=el.tagName==='VIDEO'?(el.readyState>=1):el.complete;if(!done)el.addEventListener(el.tagName==='VIDEO'?'loadedmetadata':'load',pin,{once:true})});
+  msE.onscroll=()=>{window.__stick=(msE.scrollHeight-msE.scrollTop-msE.clientHeight)<120};
+  if(abajo){[60,180,360,700].forEach(t=>setTimeout(pin,t))}}const tx=$('#tx');if(tx){tx.value=draft[cur]||'';syncSend();if(innerWidth>860)tx.focus()}}
 const bars=id=>{let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return Array.from({length:30},()=>{h=(h*1103515245+12345)>>>0;return 25+h%75})};
 function syncSend(){const tx=$('#tx'),b=$('#sendb');if(!tx||!b)return;const has=tx.value.trim()||editId;b.innerHTML=ic(editId?'check':has?'send':'mic');b.setAttribute('aria-label',has?'Enviar':'Grabar nota de voz')}
 const keepScroll=fn=>{const e=$('#msgs'),s=e?e.scrollTop:0;fn();const n=$('#msgs');if(n)n.scrollTop=s};
@@ -2085,7 +2089,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-06-v105';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-06-v106';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
