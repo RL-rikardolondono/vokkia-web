@@ -1526,7 +1526,7 @@ setTimeout(()=>{try{ofiProg()}catch(e){}},3200);
 /* ===================== OFICINA PREMIUM ===================== */
 function isPlus(){return !!(S&&S.owned&&S.owned.plus)}
 const OAPPS={
- pdf:{n:'PDF-IA',u:'https://skynetgenesis.com',p:'editar, convertir y firmar PDF'},
+ pdf:{n:'PDF-IA',u:'https://play.google.com/store/apps/details?id=com.skynetgenesis.pdfia',p:'escanear, editar y firmar PDF en su teléfono'},
  factura:{n:'Factura-IA',u:'https://skynetgenesis.com',p:'factura electrónica DIAN'},
  agenda:{n:'Agenda-IA',u:'https://agenda-ia.skynetgenesis.com',p:'agenda y tareas para su equipo'},
  play:{n:'SkyNet Play',u:'https://skynetplaytv.com',p:'TV, radio y cine gratis'},
@@ -2477,7 +2477,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-07-v125';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-07-v126';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
