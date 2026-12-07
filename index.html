@@ -523,7 +523,7 @@ const CT={a:{n:'Andrea Torres',u:'andreat',c:'#E27396',on:1,i:'Disponible',k:0},
  re:{n:'Clínica Reina Elizabeth IPS',u:'reinaelizabeth',c:'#0B4F8A',on:1,i:'Cuenta de empresa verificada · Santa Marta',k:1,biz:1},an:{n:'Colegio Anglocolombiano',u:'anglocolombiano',c:'#1F5FAD',on:0,i:'Canal oficial del colegio',k:1,biz:1},po:{n:'POLIANDES',u:'poliandes',c:'#C98A00',on:0,i:'Canal oficial · Educación técnica laboral',k:1,biz:1},
  x:{n:'+57 311 555 0199',u:'',c:'#9AA5AD',on:0,i:'',k:0}};
 const M=(f,text,ago,extra={})=>({id:uid(),f,t:'text',text,ts:now-ago,s:3,...extra});
-const seed=()=>({biz:null,me:{n:'Yo',info:'Disponible',u:'',ph:''},name:'Vokkia',logged:false,v:4,coins:1000,ledger:[{t:'Bienvenida a Vokkia',a:1000,ts:now}],owned:{},wp:0,accent:0,lastWeekly:0,profBonus:0,stEarn:{d:'',n:0},
+const seed=()=>({biz:null,me:{n:'Yo',info:'Disponible',u:'',ph:''},name:'Vokkia',logged:false,v:4,coins:1000,ledger:[{t:'Bienvenida a Vokkia',a:1000,ts:now}],owned:{},wp:0,accent:0,lastWeekly:0,profBonus:0,stEarn:{d:'',n:0},pay:{saldo:0,mov:[]},
  priv:{last:'todos',online:'igual',photo:'todos',about:'contactos',status:'contactos',groups:'contactos',number:'contactos',read:1,fwdAnon:0,strict:0,unknownCalls:0,linkPrev:1,unknownMedia:1,secNotif:1,notif:1,sound:1,autoDl:1,defTimer:0,theme:'auto',twoStep:'',appPin:'',chatPin:''},
  folders:[{id:'todos',n:'Todos'},{id:'noleidos',n:'No leídos'},{id:'grupos',n:'Grupos'},{id:'personales',n:'Personales'},{id:'empresas',n:'Empresas'}],
  chats:[
@@ -1256,7 +1256,7 @@ function enviarUbic(){if(!navigator.geolocation){toast('Este teléfono no compar
 async function enviarContacto(){if(!(navigator.contacts&&navigator.contacts.select)){const n=prompt('Nombre del contacto');if(!n)return;const t=prompt('Celular de '+n);if(!t)return;enviarTexto(`👤 ${n}: ${t}`);return}
  try{const sel=await navigator.contacts.select(['name','tel'],{multiple:false});if(!sel||!sel[0])return;const c=sel[0];enviarTexto(`👤 ${(c.name&&c.name[0])||'Contacto'}: ${(c.tel&&c.tel[0])||''}`)}catch(e){}}
 function attachMenu(){const g=(k,icn,t,c)=>`<button data-mi="${k}" style="display:flex;flex-direction:column;align-items:center;gap:6px;background:none;font-size:13px;color:var(--ink)"><span style="width:54px;height:54px;border-radius:50%;background:${c};color:#fff;display:grid;place-items:center">${ic(icn)}</span>${t}</button>`;
- open(hd('Enviar')+`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px 6px;padding:16px 12px 8px">${g('doc','clip','Documento','#7F66FF')}${g('photo','cam','Galería','#C861F9')}${g('video','video','Video','#D3396D')}${g('ubic','pin','Ubicación','#1FA855')}${g('contacto','user','Contacto','#009DE2')}${g('poll','poll','Encuesta','#FFBC38')}${g('oncephoto','eye1','Ver una vez','#02A698')}${g('sched','clock','Programar','#546E7A')}</div><div class="menu">${mi('fx','spark','Enviar con efecto'+(S.owned.fx?'':' (200 SkyCoins)'))}${mi('silent','mute','Enviar sin sonido')}<button data-vnote>${ic('video')}Grabar video en vivo</button><p style="padding:6px 20px 14px;color:var(--soft);font-size:13px;margin:0">Formato: *negrita*, _cursiva_, ~tachado~</p></div>`)}
+ open(hd('Enviar')+`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px 6px;padding:16px 12px 8px">${g('doc','clip','Documento','#7F66FF')}${g('photo','cam','Galería','#C861F9')}${g('video','video','Video','#D3396D')}${g('ubic','pin','Ubicación','#1FA855')}${g('contacto','user','Contacto','#009DE2')}${g('poll','poll','Encuesta','#FFBC38')}${g('oncephoto','eye1','Ver una vez','#02A698')}${g('sched','clock','Programar','#546E7A')}${g('pay','store','Pagar / Cobrar','#0FB85B')}</div><div class="menu">${mi('fx','spark','Enviar con efecto'+(S.owned.fx?'':' (200 SkyCoins)'))}${mi('silent','mute','Enviar sin sonido')}<button data-vnote>${ic('video')}Grabar video en vivo</button><p style="padding:6px 20px 14px;color:var(--soft);font-size:13px;margin:0">Formato: *negrita*, _cursiva_, ~tachado~</p></div>`)}
 let onceMode=false;
 function pollMenu(){open(hd('Nueva encuesta')+`<div class="cb"><label for="pq" style="margin-top:0">Pregunta</label><input class="fld" id="pq" maxlength="120" placeholder="Ej.: ¿Qué día nos vemos?">${[1,2,3,4].map(i=>`<label for="po${i}">Opción ${i}${i>2?' (opcional)':''}</label><input class="fld" id="po${i}" maxlength="60">`).join('')}<button class="btn" data-mkpoll>Enviar encuesta</button></div>`)}
 function schedMenu(){const t=$('#tx')?.value.trim();if(!t){toast('Primero escriba el mensaje');return}draft[cur]=t;
@@ -1907,9 +1907,14 @@ async function watchPlay(url){const v=document.getElementById('wvid');if(!v)retu
 function watchStop(){if(window.__hls){try{window.__hls.destroy()}catch(e){}window.__hls=null}const v=document.getElementById('wvid');if(v){try{v.pause();v.removeAttribute('src');v.load()}catch(e){}}}
 function skyTab(){const lw=Date.now()-(S.lastWeekly||0)>=7*D;const prof=!S.profBonus&&S.me.u&&S.me.info;const inv=`https://vokkia.com/?ref=${String(S.me.ph||'').replace(/\D/g,'').slice(-10)}`;
  return `<div class="wallet"><small>Mis SkyCoins · sirven en Vokkia, SkyFanz y SkyNet Play</small><b>${coinI}${fmtC(S.coins)}</b><small>Son monedas para funciones especiales. No son dinero y no se retiran.</small></div>
+ <div class="earn" style="background:linear-gradient(135deg,#13599C12,#53BDEB18);border:1px solid #13599C33"><span style="font-size:24px">🎁</span><div><b>Sus SkyCoins ahora valen más</b><small>Páguelas hasta el 10% del precio de cualquier app de SkyNet Genesis. Se descuentan al momento de comprar.</small></div></div>
+ ${payWallet()}
  <div class="sec">Apps de su cuenta SkyNet (gratis)</div>
  <a class="appcard" href="https://skynetplaytv.com" target="_blank" rel="noopener"><img class="ai" src="${LOGO.play}" alt=""><div><b>SkyNet Play</b><small>TV, radio y cine gratis con su cuenta Vokkia</small></div>${ic('arrOut')}</a>
  <a class="appcard" href="https://skyfanz.com" target="_blank" rel="noopener"><img class="ai" src="${LOGO.fanz}" alt=""><div><b>SkyFanz</b><small>La red social: publique, siga y gane SkyCoins</small></div>${ic('arrOut')}</a>
+ <div class="sec">Más de SkyNet Genesis</div>
+ <a class="appcard" href="https://play.google.com/store/apps/details?id=com.skynetgenesis.pdfia" target="_blank" rel="noopener"><span class="ai" style="display:grid;place-items:center;background:#D3396D;color:#fff;font-size:22px">📄</span><div><b>PDF-IA</b><small>Escanee, convierta, edite y firme PDF en su teléfono</small></div>${ic('arrOut')}</a>
+ <a class="appcard" href="https://wa.me/573128886611" target="_blank" rel="noopener"><span class="ai" style="display:grid;place-items:center;background:#0A7E3D;color:#fff;font-size:22px">🏥</span><div><b>Clínica Reina Elizabeth IPS</b><small>Citas y contacto por WhatsApp · Para una urgencia médica llame al 123</small></div>${ic('arrOut')}</a>
  <div class="sec">Gane SkyCoins</div>
  <div class="earn"><span style="font-size:24px">🤝</span><div><b>Invite a sus amigos</b><small>+5.000 por cada contacto nuevo que se registre con su enlace. Quien entra con su enlace recibe 3.000</small></div><button data-copyinv="${esc(inv)}">Compartir</button></div>
  <div class="earn"><span style="font-size:24px">📸</span><div><b>Publique estados</b><small>+10 por estado, hasta 3 al día</small></div><button data-tab="estados">Ir</button></div>
@@ -1921,6 +1926,33 @@ function skyTab(){const lw=Date.now()-(S.lastWeekly||0)>=7*D;const prof=!S.profB
  <div class="sec">Comprar SkyCoins</div><div class="shopg">${PACKS.map(([c,p])=>`<div class="item"><span class="ico">${coinI}</span><b>${fmtC(c)} SkyCoins</b><small>${ENPLAY?'Pago con Google Play':'Pago con Bold'}</small><button data-pack="${c}">${p}</button></div>`).join('')}</div>
  <div class="sec">Movimientos</div>${S.ledger.slice(0,12).map(l=>`<div class="earn"><div>${esc(l.t)}<small>${when(l.ts)}</small></div><b style="color:${l.a>0?'var(--brandD)':'#EA0038'}">${l.a>0?'+':''}${fmtC(l.a)}</b></div>`).join('')}`}
 function buy(id){const it=SHOP.find(x=>x.id===id);if(!it||S.owned[id])return;if(!spend(it.p,'Compró: '+it.n))return;S.owned[id]=1;save();toast('¡Listo! '+it.n+' ya es suyo');renderAll()}
+/* ---------- SkyNet Pay (en prueba) ---------- */
+function pfmt(n){return '$'+Math.round(n||0).toLocaleString('es-CO')}
+function paySaldo(){if(!S.pay||typeof S.pay!=='object')S.pay={saldo:0,mov:[]};if(!Array.isArray(S.pay.mov))S.pay.mov=[];if(typeof S.pay.saldo!=='number')S.pay.saldo=0;return S.pay}
+function payWallet(){const p=paySaldo();
+ return `<div class="sec">SkyNet Pay</div>
+ <div class="wallet" style="background:linear-gradient(135deg,#0A7E3D,#0FB85B)"><small>Billetera SkyNet Pay · En prueba</small><b>${pfmt(p.saldo)}</b><small>Saldo de demostración. Todavía no es dinero real: estamos probando cómo va a funcionar para cobrar y pagar entre contactos.</small></div>
+ <div style="display:flex;gap:8px;margin:10px 0 4px"><button class="btn pri" data-payrec style="flex:1">Recargar (prueba)</button><button class="btn gh" data-payreset style="flex:1">Reiniciar</button></div>
+ <p style="color:var(--soft);font-size:12.5px;margin:4px 0 0">Para pagar o cobrarle a un contacto, abra su chat y toque 📎 → <b>Pagar / Cobrar</b>.</p>
+ ${p.mov.length?`<div class="sec">Movimientos de SkyNet Pay</div>`+p.mov.slice(0,10).map(m=>`<div class="earn"><div>${m.tipo==='pago'?'➖ Pago enviado':m.tipo==='cobro'?'🧾 Cobro enviado':'➕ Recarga de prueba'}${m.con?' · '+esc(m.con):''}<small>${when(m.ts)}</small></div><b style="color:${m.tipo==='pago'?'#EA0038':'var(--brandD)'}">${m.tipo==='pago'?'-':m.tipo==='recarga'?'+':''}${pfmt(m.monto)}</b></div>`).join(''):''}`}
+function payMenu(){const ch=getCh(cur);if(!ch){toast('Abra un chat primero');return}const p=paySaldo();
+ open(hd('SkyNet Pay · En prueba')+`<div class="cb">
+ <p style="margin:0 0 10px;color:var(--soft);font-size:13px">Con <b>${esc(cname(ch))}</b>. En esta versión de prueba aún no se mueve dinero real.</p>
+ <label style="margin:0">Monto</label><input id="paym" class="fld" type="number" inputmode="numeric" placeholder="20000" style="margin:0">
+ <label>Concepto (opcional)</label><input id="payc" class="fld" placeholder="Ej: almuerzo" style="margin:0" maxlength="60">
+ <div style="display:flex;gap:8px;margin-top:14px"><button class="btn pri" data-pay="cobro" style="flex:1">🧾 Cobrar</button><button class="btn" data-pay="pago" style="flex:1;background:#0FB85B;color:#fff">💸 Pagar</button></div>
+ <p style="text-align:center;color:var(--soft);font-size:12px;margin-top:12px">Saldo de prueba: ${pfmt(p.saldo)}</p></div>`)}
+function paySend(tipo){const ch=getCh(cur);if(!ch)return;const monto=Math.round(+(($('#paym')||{}).value||0));const con=(($('#payc')||{}).value||'').trim();
+ if(!monto||monto<=0){toast('Escriba un monto');return}
+ const p=paySaldo();
+ if(tipo==='pago'){if(p.saldo<monto){toast('Saldo de prueba insuficiente. Toque Recargar (prueba) en su billetera');return}p.saldo-=monto;p.mov.unshift({ts:Date.now(),tipo:'pago',monto,con})}
+ else p.mov.unshift({ts:Date.now(),tipo:'cobro',monto,con});
+ save();close();
+ const txt=(tipo==='pago'?'💸 *Pago por SkyNet Pay*':'🧾 *Cobro por SkyNet Pay*')+'\n'+pfmt(monto)+(con?'\nConcepto: '+con:'')+'\n_En prueba — todavía no mueve dinero real_';
+ sendMsg({t:'text',text:txt});
+ toast(tipo==='pago'?'Pago de prueba enviado':'Cobro de prueba enviado')}
+function payRecarga(){const p=paySaldo();p.saldo+=50000;p.mov.unshift({ts:Date.now(),tipo:'recarga',monto:50000,con:'Recarga de prueba'});save();if(tab==='skynet')renderAll();toast('+'+pfmt(50000)+' de saldo de prueba')}
+function payReset(){const p=paySaldo();p.saldo=0;p.mov=[];save();if(tab==='skynet')renderAll();toast('Billetera de prueba reiniciada')}
 const NEWSVER='2026-12-07';
 function novedades(force){try{if(!force&&localStorage.getItem('vkNews')===NEWSVER)return}catch(e){}try{localStorage.setItem('vkNews',NEWSVER)}catch(e){}
  const f=(ico,t)=>`<div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:16px"><span style="font-size:25px;flex:none;width:30px;text-align:center;line-height:1.2">${ico}</span><p style="margin:0;font-size:15px;line-height:1.35">${t}</p></div>`;
@@ -2178,9 +2210,13 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
   else if(k==='fx'){if(!S.owned.fx){if(!confirmBuy('fx'))return}fxMenu()}
   else if(k==='buzz'){if(!S.owned.buzz){if(!confirmBuy('buzz'))return}close();push(ch,{id:uid(),f:'me',t:'sys',ic:'buzz',text:'Enviaste un zumbido 📳',ts:Date.now()});renderMain();const mn=$('#main');mn.classList.add('shake');setTimeout(()=>mn.classList.remove('shake'),1000);try{navigator.vibrate&&navigator.vibrate(300)}catch(x){}}
   else if(k==='sched')schedMenu();
+  else if(k==='pay')payMenu();
   else if(k==='silent'){const v=(draft[cur]||'').trim();close();if(!v){toast('Primero escriba el mensaje');return}sendMsg({t:'text',text:v},{silent:1});toast('Enviado sin sonido')}}
  else if(d.settimer!==undefined){ch.timer=+d.settimer;push(ch,{id:uid(),f:'me',t:'sys',ic:'timer',text:ch.timer?'Activaste los mensajes temporales: '+TIMERS[ch.timer]:'Desactivaste los mensajes temporales',ts:Date.now()});close();renderAll()}
  else if(d.schedat){const now2=new Date();let ts;if(d.schedat==='m8'){const t2=new Date(now2);t2.setDate(t2.getDate()+1);t2.setHours(8,0,0,0);ts=+t2}else ts=Date.now()+(+d.schedat)*60e3;const v=draft[cur];close();sendMsg({t:'text',text:v},{sched:ts})}
+ else if(d.pay){paySend(d.pay)}
+ else if('payrec' in d){payRecarga()}
+ else if('payreset' in d){payReset()}
  else if('mkpoll' in d){const qv=$('#pq').value.trim();const os=[1,2,3,4].map(i=>$('#po'+i).value.trim()).filter(Boolean);if(!qv||os.length<2){toast('Escriba la pregunta y al menos 2 opciones');return}close();sendMsg({t:'poll',poll:{q:qv,o:os.map(x=>({t:x,v:[]}))}})}
  else if(d.fwdto){const src=getCh(cur).msgs.find(x=>x.id===d.mid),dst=getCh(d.fwdto);const c2={...src,id:uid(),f:'me',ts:Date.now(),s:1,fwd:1,rep:null,rc:null,star:0};push(dst,c2);close();toast('Reenviado a '+cname(dst));renderAll()}
  else if('newfolder' in d){fsel=new Set();folderMenu()}
@@ -2477,7 +2513,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-07-v126';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-07-v127';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
