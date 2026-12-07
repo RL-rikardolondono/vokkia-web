@@ -808,6 +808,7 @@ function dialKey(k){const i=$('#dialn');if(!i)return;if(k==='bk')i.value=i.value
 function guardarContacto(u){const ph=(S.phones||{})[u];open(hd('Guardar contacto')+`<div class="cb"><p style="margin-top:0;color:var(--soft)">${esc(fmtPh(ph)||'')}</p><label for="ctn">Nombre</label><input class="fld" id="ctn" maxlength="30" value="${esc((S.alias||{})[u]||'')}" placeholder="Como usted quiera llamarlo"><button class="btn" data-savectok="${esc(u)}">Guardar</button></div>`);setTimeout(()=>{const i=$('#ctn');i&&i.focus()},50)}
 let lpT=null,lpDone=false,selMode='',selSet=new Set();
 function selToggle(type,id){if(selMode!==type)return false;id=String(id);if(selSet.has(id))selSet.delete(id);else selSet.add(id);if(!selSet.size)selMode='';renderList();return true}
+function selBarMsg(){const n=selSet.size;return `<div class="selbar" style="display:flex;align-items:center;gap:14px;padding:12px 16px;background:var(--brand);color:#fff;position:sticky;top:0;z-index:6"><button class="ib" data-selcancel aria-label="Cancelar" style="color:#fff">${ic('x')}</button><b style="flex:1;font-size:17px">${n} seleccionado${n===1?'':'s'}</b><button class="ib" data-seldelmsg aria-label="Eliminar" style="color:#fff">${ic('trash')}</button></div>`}
 function selBar(){const n=selSet.size;return `<div class="selbar" style="display:flex;align-items:center;gap:14px;padding:12px 16px;background:var(--brand);color:#fff;position:sticky;top:0;z-index:6"><button class="ib" data-selcancel aria-label="Cancelar" style="color:#fff">${ic('x')}</button><b style="flex:1;font-size:17px">${n} seleccionado${n===1?'':'s'}</b><button class="ib" data-seldel aria-label="Eliminar" style="color:#fff">${ic('trash')}</button>${n===1?`<button class="ib" data-selmore aria-label="Más" style="color:#fff;font-size:22px;line-height:1">⋮</button>`:''}</div>`}
 function chatRowMenu(id){const ch=getCh(id);if(!ch)return;const n=cname(ch);
  open(hd(esc(n))+`<div class="menu">${ch.rt&&ch.type==='c'?mi('rsave','user',(S.alias||{})[ch.who]?'Cambiar nombre del contacto':'Guardar contacto'):''}${mi('rpin','pin',ch.pin?'Desfijar chat':'Fijar chat')}${mi('rmute','mute',ch.muted?'Activar sonido':'Silenciar')}${mi('rarch','arch',ch.archived?'Desarchivar':'Archivar chat')}${ch.type==='self'?'':mi('rdel','trash','Eliminar chat',1)}</div>`);$('#card').dataset.rid=id}
@@ -1085,8 +1086,8 @@ function bubble(ch,m,cont){
  const sc=m.sched&&m.sched>Date.now();
  const meta=`<span class="meta">${m.star?`<span class="mini">${ic('star')}</span>`:''}${m.edited?'editado ':''}${m.silent?`<span class="mini">${ic('mute')}</span>`:''}${sc?`<span class="sbadge">${ic('clock')}Programado ${hm(m.sched)}</span>`:hm(m.ts)}${me&&m.t!=='del'&&!sc&&ch.type!=='self'?tick(m.s):''}</span>`;
  let acts='';if(selMsg===m.id&&m.t!=='del'){const mine=me;acts=`<div class="acts" style="flex-wrap:wrap">${sc?'':`<div class="rx" style="width:100%">${RX.map(e=>`<button data-rx="${e}" class="${m.rc&&m.rc[e]&&m.rc[e].includes('me')?'on':''}">${e}</button>`).join('')}</div>`}
-  ${sc?`<button data-act="sendnow">${ic('send')}Enviar ya</button>`:`<button data-act="rep">${ic('reply')}Responder</button>`}${ch.noshare||sc?'':`<button data-act="fwd">${ic('fwd')}Reenviar</button>`}${m.t==='text'&&!ch.noshare?`<button data-act="copy">${ic('copy')}Copiar</button>`:''}${mine&&m.t==='text'?`<button data-act="edit">${ic('edit')}Editar</button>`:''}<button data-act="star">${ic('star')}${m.star?'Quitar destacado':'Destacar'}</button><button data-act="pin">${ic('pin')}${ch.pinMsg===m.id?'Desfijar':'Fijar'}</button><button data-act="delme">${ic('trash')}Eliminar para mí</button>${mine&&!sc?`<button data-act="delall" style="color:#EA0038">${ic('trash')}Eliminar para todos</button>`:''}</div>`}
- return `<div class="m ${me?'me':'th'} ${m.t==='stk'||m.t==='stki'?'stkm':''} ${cont?'cont':''} ${rcs?'hasr':''} ${sc?'sched':''}" data-m="${m.id}" style="${cont?'margin-top:0':'margin-top:6px'}">${fr}${body}${meta}${rcs}${acts}</div>`}
+  ${sc?`<button data-act="sendnow">${ic('send')}Enviar ya</button>`:`<button data-act="rep">${ic('reply')}Responder</button>`}${ch.noshare||sc?'':`<button data-act="fwd">${ic('fwd')}Reenviar</button>`}${m.t==='text'&&!ch.noshare?`<button data-act="copy">${ic('copy')}Copiar</button>`:''}${mine&&m.t==='text'?`<button data-act="edit">${ic('edit')}Editar</button>`:''}<button data-act="star">${ic('star')}${m.star?'Quitar destacado':'Destacar'}</button><button data-act="pin">${ic('pin')}${ch.pinMsg===m.id?'Desfijar':'Fijar'}</button><button data-act="delme">${ic('trash')}Eliminar para mí</button>${mine&&!sc?`<button data-act="delall" style="color:#EA0038">${ic('trash')}Eliminar para todos</button>`:''}<button data-act="selmulti">${ic('check')||ic('star')}Seleccionar varios</button></div>`}
+ const selm=selMode==='msgs'&&selSet.has(m.id);return `<div class="m ${me?'me':'th'} ${m.t==='stk'||m.t==='stki'?'stkm':''} ${cont?'cont':''} ${rcs?'hasr':''} ${sc?'sched':''}" data-m="${m.id}" style="${cont?'margin-top:0':'margin-top:6px'}${selm?';outline:3px solid var(--brand);outline-offset:2px;border-radius:12px':''}">${fr}${body}${meta}${rcs}${acts}</div>`}
 function renderMain(){const Mn=$('#main');$('#app').classList.toggle('inchat',!!cur);
  if(!cur){Mn.innerHTML=`<div class="empty"><div>${logo('lg')}<h1>${esc(S.name)}</h1><p>Mensajes, fotos, notas de voz, llamadas y videollamadas con su gente. Lo mejor de las apps de mensajería, en una sola.</p><p style="display:flex;gap:6px;justify-content:center;align-items:center;font-size:14px">${ic('lock')} Sus conversaciones serán privadas: viajan cifradas y protegidas.</p></div></div>`;return}
  const ch=getCh(cur);if(!ch){cur=null;return renderMain()}
@@ -1117,7 +1118,7 @@ function renderMain(){const Mn=$('#main');$('#app').classList.toggle('inchat',!!
  <div class="comp"><div class="box"><button class="ib" data-emoji aria-label="Emojis">${ic('smile')}</button><textarea id="tx" rows="1" placeholder="Escribe un mensaje"></textarea><button class="ib" data-attach aria-label="Adjuntar y más opciones">${ic('clip')}</button><button class="ib" data-camchat aria-label="Cámara">${ic('cam')}</button></div><button class="send" id="sendb" data-send aria-label="Enviar">${ic('mic')}</button></div>`;
  Mn.innerHTML=`<div class="chead"><button class="ib back" data-back aria-label="Volver">${ic('back')}</button>${chAv(ch,'sm')}<div class="who" data-chmenu><b>${nm(ch)}</b>${sub}</div>${ch.type==='self'||ch.type==='ch'||ch.blocked?'':`<button class="ib" data-call="${ch.type==='g'?'g':ch.who}" data-v="1" aria-label="Videollamada">${ic('video')}</button><button class="ib" data-call="${ch.type==='g'?'g':ch.who}" data-v="0" aria-label="Llamada">${ic('phone')}</button>`}<button class="ib" data-chmenu aria-label="Opciones del chat">${ic('dots')}</button></div>
  ${pm?`<div class="pinbar" data-gopin>${ic('pin')}<b>Fijado</b><span>${esc(prev(pm))}</span></div>`:''}
- ${WATCH[ch.id]?watchPanel(ch):''}<div class="msgs" id="msgs" style="${WPS[S.wp]?.css||''}">${html}</div>${comp}`;
+ ${selMode==='msgs'?selBarMsg():''}${WATCH[ch.id]?watchPanel(ch):''}<div class="msgs" id="msgs" style="${WPS[S.wp]?.css||''}">${html}</div>${comp}`;
  const msE=$('#msgs');{const R=window.__rm||{};const ult=ch.msgs[ch.msgs.length-1];const mio=ult&&ult.f==='me'&&ult.id!==R.ult;const abajo=R.cur!==cur||R.cerca||mio;if(abajo)msE.scrollTop=msE.scrollHeight;else msE.scrollTop=R.top;window.__rmU={cur,ult:ult&&ult.id};window.__stick=abajo;
   const pin=()=>{if(window.__stick&&msE.isConnected)msE.scrollTop=msE.scrollHeight};
   msE.querySelectorAll('img,video').forEach(el=>{if(el.__pin)return;el.__pin=1;const done=el.tagName==='VIDEO'?(el.readyState>=1):el.complete;if(!done)el.addEventListener(el.tagName==='VIDEO'?'loadedmetadata':'load',pin,{once:true})});
@@ -1502,6 +1503,7 @@ function appLockScreen(){const L=$('#lockv');L.innerHTML=`<div>${logo().replace(
 
 /* ---------- acciones de mensajes ---------- */
 function msgAct(a){const ch=getCh(cur),m=ch.msgs.find(x=>x.id===selMsg);if(!m)return;
+ if(a==='selmulti'){selMode='msgs';selSet=new Set([m.id]);selMsg=null;renderAll();return}
  if(a==='rep'){replyTo=m.id;editId=null}
  if(a==='copy'){navigator.clipboard?.writeText(m.text).then(()=>toast('Mensaje copiado'),()=>toast('No se pudo copiar'))}
  if(a==='edit'){editId=m.id;replyTo=null;draft[cur]=m.text}
@@ -1774,7 +1776,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if('arch' in d){showArch=!showArch;renderList()}
  else if(d.chat&&selMode==='chats'){selToggle('chats',d.chat)}
  else if(d.callrow&&selMode==='calls'){selToggle('calls',d.callrow)}
- else if(d.chat||d.chat2){cur=d.chat||d.chat2;selMsg=null;replyTo=null;editId=null;emoOpen=false;close();renderAll()}
+ else if(d.chat||d.chat2){cur=d.chat||d.chat2;selMsg=null;if(selMode==='msgs'){selMode='';selSet=new Set()}replyTo=null;editId=null;emoOpen=false;close();renderAll()}
  else if('back' in d){cur=null;renderAll()}
  else if(d.call){startCall(d.call,d.v==='1')}
  else if(d.st){showStatus(S.status.filter(s=>s.w===d.st))}
@@ -1785,6 +1787,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if(d.act2==='block'){ch.blocked=!ch.blocked;save();renderAll();toast(ch.blocked?'Contacto bloqueado':'Contacto desbloqueado')}
  else if(d.vote){const m=ch.msgs.find(x=>x.id===d.vote);if(ch.rt&&m&&m.seq&&tn){rtPub(ch.id,{vk:'vote',s:m.seq,i:'o'+d.i}).then(()=>rtArmar(ch.id)).catch(()=>toast('Sin conexión'));return}m.poll.o.forEach(o=>o.v=o.v.filter(w=>w!=='me'));m.poll.o[+d.i].v.push('me');save();keepScroll(renderMain)}
  else if(d.once){const m=ch.msgs.find(x=>x.id===d.once);const E=$('#st');E.style.background='#000';E.innerHTML=`<div class="hd"><b style="flex:1">Foto de ver una vez</b><button class="ib" data-stx style="color:#fff" aria-label="Cerrar">${ic('x')}</button></div><div class="tx"><img src="${esc(m.src)}" style="max-width:100%;max-height:75vh;border-radius:8px" alt="Foto"></div><p style="text-align:center;opacity:.7">Al cerrar, la foto desaparece</p>`;E.classList.add('on');E.onclick=ev=>{if(ev.target.closest('[data-stx]')){E.classList.remove('on');m.opened=1;delete m.src;save();keepScroll(renderMain)}}}
+ else if(selMode==='msgs'&&d.m&&!e.target.closest('[data-play],[data-act],[data-rx],[data-vote],[data-once],a')){if(selSet.has(d.m))selSet.delete(d.m);else selSet.add(d.m);if(!selSet.size)selMode='';keepScroll(renderMain)}
+ else if('seldelmsg' in d){const n=selSet.size;if(!n)return;if(!confirm('¿Eliminar '+n+' mensaje'+(n===1?'':'s')+' para usted?'))return;const ch2=getCh(cur);if(ch2)ch2.msgs=ch2.msgs.filter(x=>!selSet.has(x.id));selMode='';selSet=new Set();save();renderAll();toast(n+' mensaje'+(n===1?'':'s')+' eliminado'+(n===1?'':'s')+' para usted')}
  else if(d.m&&!e.target.closest('[data-play],[data-act],[data-rx],[data-vote],[data-once],a')){selMsg=selMsg===d.m?null:d.m;keepScroll(renderMain)}
  else if('norep' in d){replyTo=null;renderMain()}
  else if('noedit' in d){editId=null;draft[cur]='';renderMain()}
@@ -2123,7 +2127,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-07-v118';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-07-v119';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
