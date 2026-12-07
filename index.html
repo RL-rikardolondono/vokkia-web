@@ -368,6 +368,10 @@ h2 .ht{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:now
 .calc-grid button.sp2{grid-column:span 2}
 .tmr-big{font-size:48px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:10px 0 18px;color:var(--ink)}
 .ofi-brand{font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--brand);opacity:.8;margin:0 0 12px}
+.ofi-pro-h{display:flex;align-items:center;gap:6px;margin:22px 0 12px;font-size:14px;font-weight:800;color:var(--ink)}
+.ofi-t{position:relative}
+.ofi-t.ofi-lock{opacity:.72}
+.ofi-lk{position:absolute;top:8px;right:10px;font-size:14px}
 .scan-thumb{width:70px;height:92px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .rec-dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#EA0038;animation:recb 1s infinite}
 @keyframes recb{50%{opacity:.25}}
@@ -1329,13 +1333,15 @@ const OCONV={
  Datos:{KB:0.001,MB:1,GB:1000,TB:1000000}
 };
 function ofiS(){S.ofi=S.ofi||{};const o=S.ofi;o.citas=o.citas||[];o.tasks=o.tasks||[];o.notes=o.notes||[];o.quick=o.quick||[];o.rates=o.rates||{COP:1,USD:4100,EUR:4400,MXN:230,ARS:4,CLP:4.3,PEN:1100,BRL:750};return o}
-function ofiClear(){try{clearInterval(OFI.chr)}catch(e){}try{clearInterval(OFI.tmr)}catch(e){}try{clearInterval(OFI.recInt)}catch(e){}try{if(OFI.recOn&&OFI.recMR&&OFI.recMR.state!=='inactive')OFI.recMR.stop()}catch(e){}try{scanStop()}catch(e){}try{scanStopQR()}catch(e){}OFI.chr=null;OFI.tmr=null}
+function ofiClear(){try{clearInterval(OFI.chr)}catch(e){}try{clearInterval(OFI.tmr)}catch(e){}try{clearInterval(OFI.recInt)}catch(e){}try{if(OFI.recOn&&OFI.recMR&&OFI.recMR.state!=='inactive')OFI.recMR.stop()}catch(e){}try{scanStop()}catch(e){}try{scanStopQR()}catch(e){}try{srStop()}catch(e){}OFI.chr=null;OFI.tmr=null}
 function ofiOpen(title,html,back){open(hd(title)+`<div class="cb"><div class="ofi-brand">${esc(title)} · SkyNet Genesis</div>${html}</div>`);volverA=back||(()=>oficina())}
 const lday=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function ofiBeep(){try{const c=new (window.AudioContext||window.webkitAudioContext)();const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.type='sine';o.frequency.value=880;g.gain.value=0.001;o.start();const t=c.currentTime;for(let i=0;i<4;i++){g.gain.setValueAtTime(0.25,t+i*0.35);g.gain.setValueAtTime(0.001,t+i*0.35+0.2)}o.stop(t+1.5);o.onended=()=>{try{c.close()}catch(e){}}}catch(e){}}
 
 function oficina(){ofiClear();const tools=[['agenda','🗓️','Agenda','Citas y reuniones'],['tareas','✅','Tareas','Pendientes'],['notas','📝','Notas','Bloc rápido'],['calc','🧮','Calculadora',''],['fechas','📅','Fechas','Días y edad'],['conv','🔁','Conversor','Medidas y moneda'],['scan','📄','Escáner','Foto a PDF'],['rec','🎙️','Grabadora','Notas de voz'],['qr','🔳','Código QR','Generar'],['crono','⏱️','Cronómetro',''],['timer','⏲️','Temporizador',''],['quick','⚡','Respuestas','Textos listos']];
- open(hd('Mi Oficina')+`<div class="cb"><p style="margin:0 0 14px;color:var(--soft);font-size:13px">Herramientas de SkyNet Genesis, siempre a la mano.</p><div class="ofi-grid">${tools.map(([k,e,t,d])=>`<button class="ofi-t" data-ofitool="${k}"><span class="ofi-emo">${e}</span><b>${t}</b>${d?`<small>${d}</small>`:''}</button>`).join('')}</div></div>`);
+ const pro=[['iva','💲','IVA y descuentos','Precios con IVA'],['tarjeta','🪪','Mi tarjeta QR','Contacto en QR'],['recibo','🧾','Recibos','Comprobante PDF'],['cuotas','🏦','Cuotas','Préstamos'],['pdf','📑','Unir / dividir PDF',''],['marca','💧','Marca de agua','En PDF'],['comp','🗜️','Comprimir','Imágenes'],['ocr','📷','Texto de foto','OCR'],['trad','🌐','Traductor',''],['voz','🎧','Voz a texto','Dictado']];
+ const plus=isPlus();
+ open(hd('Mi Oficina')+`<div class="cb"><p style="margin:0 0 14px;color:var(--soft);font-size:13px">Herramientas de SkyNet Genesis, siempre a la mano.</p><div class="ofi-grid">${tools.map(([k,e,t,d])=>`<button class="ofi-t" data-ofitool="${k}"><span class="ofi-emo">${e}</span><b>${t}</b>${d?`<small>${d}</small>`:''}</button>`).join('')}</div><div class="ofi-pro-h">⭐ Oficina Premium · Vokkia Plus${plus?' ✓':''}</div><div class="ofi-grid">${pro.map(([k,e,t,d])=>`<button class="ofi-t${plus?'':' ofi-lock'}" data-ofipro="${k}"><span class="ofi-emo">${e}</span><b>${t}</b>${d?`<small>${d}</small>`:''}${plus?'':'<span class="ofi-lk">🔒</span>'}</button>`).join('')}</div>${ofiPromoCard()}</div>`);
  volverA=()=>settingsRoot();
 }
 
@@ -1515,6 +1521,110 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-ofi],[data
 document.addEventListener('input',e=>{if(e.target.closest('[data-oficonv]'))ofiConvGo();else if(e.target.closest('[data-ofifch]'))ofiFechasGo()},true);
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='ofiScf'){const fs=[...(e.target.files||[])];if(!fs.length)return;OFI.scan=OFI.scan||[];let left=fs.length;fs.forEach(f=>{const rd=new FileReader();rd.onload=()=>{OFI.scan.push(rd.result);if(--left===0)ofiScan()};rd.onerror=()=>{if(--left===0)ofiScan()};rd.readAsDataURL(f)})}},true);
 setTimeout(()=>{try{ofiProg()}catch(e){}},3200);
+/* ===================== OFICINA PREMIUM ===================== */
+function isPlus(){return !!(S&&S.owned&&S.owned.plus)}
+const OAPPS={
+ pdf:{n:'PDF-IA',u:'https://skynetgenesis.com',p:'editar, convertir y firmar PDF'},
+ factura:{n:'Factura-IA',u:'https://skynetgenesis.com',p:'factura electrónica DIAN'},
+ agenda:{n:'Agenda-IA',u:'https://agenda-ia.skynetgenesis.com',p:'agenda y tareas para su equipo'},
+ play:{n:'SkyNet Play',u:'https://skynetplaytv.com',p:'TV, radio y cine gratis'},
+ conta:{n:'Contable-IA',u:'https://skynetgenesis.com',p:'la contabilidad de su empresa'},
+ inv:{n:'Inventario-IA',u:'https://skynetgenesis.com',p:'inventario y ventas'}
+};
+function ofiPromo(key){const a=OAPPS[key];if(!a)return '';return `<a href="${a.u}" target="_blank" rel="noopener" style="display:block;margin-top:16px;padding:11px 13px;border-radius:12px;background:var(--chat);color:var(--brand);text-decoration:none;font-size:13px">¿Necesita más? Conozca <b>${a.n}</b> — ${a.p} →</a>`}
+function ofiPromoCard(){const ks=Object.keys(OAPPS);const a=OAPPS[ks[Math.floor(Math.random()*ks.length)]];return `<a href="${a.u}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;margin-top:18px;padding:13px 15px;border-radius:16px;background:#0b2a4a;color:#fff;text-decoration:none"><span style="font-size:24px">⚡</span><div style="flex:1"><b style="display:block">Potenciado por SkyNet Genesis</b><small style="opacity:.85">${a.n} — ${a.p}</small></div><span style="font-size:20px">›</span></a>`}
+function ofiPlusLock(k){ofiOpen('Vokkia Plus',`<div style="text-align:center;padding:10px 0"><div style="font-size:46px">⭐</div><h3 style="margin:10px 0 6px">Herramienta de Vokkia Plus</h3><p style="color:var(--soft);margin:0 0 16px">Esta herramienta hace parte de la Oficina Premium. Actívela con Vokkia Plus y desbloquéelas todas.</p><button class="btn" data-ofipact="goplus">Ver Vokkia Plus</button></div>`)}
+
+/* helpers */
+function readDataURL(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
+function dlBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+function parseRange(s,total){const out=[];(s||'').split(',').forEach(part=>{part=part.trim();if(!part)return;const m=part.match(/^(\d+)\s*-\s*(\d+)$/);if(m){let a=+m[1],b=+m[2];if(a>b){const t=a;a=b;b=t}for(let i=a;i<=b;i++)if(i>=1&&i<=total)out.push(i-1)}else if(/^\d+$/.test(part)){const i=+part;if(i>=1&&i<=total)out.push(i-1)}});return [...new Set(out)]}
+async function compOne(data,q){const img=await scanLoad(data);let w=img.width,h=img.height;const mx=Math.max(w,h);if(mx>1600){const s=1600/mx;w=Math.round(w*s);h=Math.round(h*s)}const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);return await new Promise(r=>cv.toBlob(r,'image/jpeg',q))}
+const PDFLIBJS='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
+
+/* 1. IVA y descuentos */
+function ofiIVA(){ofiOpen('IVA y descuentos',`<label style="margin-top:0">Valor base</label><input id="ivb" class="fld" data-ofipin="iva" type="number" inputmode="decimal" placeholder="0" style="margin:0"><div style="display:flex;gap:10px;margin-top:8px"><div style="flex:1"><label>IVA %</label><input id="ivi" class="fld" data-ofipin="iva" type="number" inputmode="decimal" value="19" style="margin:0"></div><div style="flex:1"><label>Descuento %</label><input id="ivd" class="fld" data-ofipin="iva" type="number" inputmode="decimal" value="0" style="margin:0"></div></div><div id="ivr" style="margin-top:16px;font-size:15px;line-height:1.9"></div>`+ofiPromo('factura'));setTimeout(ivaGo,30)}
+function ivaGo(){const b=parseFloat(($('#ivb')||{}).value)||0,iv=parseFloat(($('#ivi')||{}).value)||0,d=parseFloat(($('#ivd')||{}).value)||0;const r=$('#ivr');if(!r)return;const desc=b*d/100,base2=b-desc,iva=base2*iv/100,tot=base2+iva;const f=n=>'$'+Math.round(n).toLocaleString('es-CO');r.innerHTML=`Base: <b>${f(b)}</b><br>Descuento (${d}%): −${f(desc)}<br>Subtotal: <b>${f(base2)}</b><br>IVA (${iv}%): ${f(iva)}<br><span style="color:var(--brand);font-size:18px">Total: <b>${f(tot)}</b></span>`}
+
+/* 2. Mi tarjeta QR (vCard) */
+function ofiVcard(){const m=S.me||{};ofiOpen('Mi tarjeta QR',`<label style="margin-top:0">Nombre</label><input id="vcn" class="fld" style="margin:0" value="${esc(m.n||'')}"><label>Teléfono</label><input id="vcp" class="fld" type="tel" style="margin:0" value="${esc((m.ph||'').toString())}"><label>Correo</label><input id="vce" class="fld" type="email" style="margin:0"><label>Empresa (opcional)</label><input id="vco" class="fld" style="margin:0"><label>Cargo (opcional)</label><input id="vcc" class="fld" style="margin:0"><button class="btn" data-ofipact="vcgen">Generar tarjeta QR</button><div style="text-align:center;margin-top:14px"><canvas id="vcq" style="background:#fff;border-radius:12px;padding:8px;max-width:240px"></canvas></div><p style="text-align:center;color:var(--soft);font-size:12px">Quien lo escanee guarda su contacto al instante.</p>`)}
+async function vcGen(){const n=($('#vcn')||{}).value||'',p=($('#vcp')||{}).value||'',e=($('#vce')||{}).value||'',o=($('#vco')||{}).value||'',c=($('#vcc')||{}).value||'';const v=`BEGIN:VCARD\nVERSION:3.0\nN:${n}\nFN:${n}\nTEL;TYPE=CELL:${p}\nEMAIL:${e}\nORG:${o}\nTITLE:${c}\nEND:VCARD`;try{await cargarJS('https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js');if(window.QRCode&&QRCode.toCanvas)QRCode.toCanvas($('#vcq'),v,{width:240,margin:1},er=>{if(er)toast('No se pudo generar')});else toast('No se pudo generar')}catch(x){toast('Sin conexión para generar')}}
+
+/* 3. Recibos PDF */
+function ofiRecibo(){ofiOpen('Recibos',`<label style="margin-top:0">Recibí de</label><input id="rbd" class="fld" style="margin:0"><label>Valor</label><input id="rbv" class="fld" type="number" inputmode="decimal" style="margin:0"><label>Por concepto de</label><input id="rbc" class="fld" style="margin:0"><label>Fecha</label><input id="rbf" class="fld" type="date" value="${lday(new Date())}" style="margin:0"><button class="btn" data-ofipact="rbpdf">Crear recibo PDF</button>`+ofiPromo('factura'))}
+async function reciboPDF(){const de=($('#rbd')||{}).value||'',v=parseFloat(($('#rbv')||{}).value)||0,c=($('#rbc')||{}).value||'',f=($('#rbf')||{}).value||'';if(!de||!v){toast('Complete nombre y valor');return}toast('Creando recibo…');try{await cargarJS('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');const J=window.jspdf&&window.jspdf.jsPDF;if(!J){toast('No se pudo preparar');return}const doc=new J({unit:'pt',format:'a5'});const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();doc.setFontSize(18);doc.text('RECIBO DE PAGO',W/2,52,{align:'center'});doc.setFontSize(11);const money='$'+Math.round(v).toLocaleString('es-CO');let y=104;doc.text('Recibí de: '+de,40,y);y+=26;doc.text('La suma de: '+money,40,y);y+=26;const cc=doc.splitTextToSize('Por concepto de: '+c,W-80);doc.text(cc,40,y);y+=26+(cc.length-1)*16;doc.text('Fecha: '+f,40,y);y+=64;doc.text('_______________________',40,y);y+=18;doc.text('Firma',40,y);doc.setFontSize(8);doc.setTextColor(150);doc.text('Generado con SkyNet Genesis · Vokkia',W/2,H-20,{align:'center'});doc.save('Recibo '+f+'.pdf');toast('Recibo creado')}catch(x){toast('No se pudo crear')}}
+
+/* 4. Cuotas / préstamos */
+function ofiCuotas(){ofiOpen('Cuotas / préstamos',`<label style="margin-top:0">Monto del préstamo</label><input id="cum" class="fld" data-ofipin="cuotas" type="number" inputmode="decimal" placeholder="0" style="margin:0"><div style="display:flex;gap:10px;margin-top:8px"><div style="flex:1"><label>Interés mensual %</label><input id="cui" class="fld" data-ofipin="cuotas" type="number" inputmode="decimal" value="2" style="margin:0"></div><div style="flex:1"><label>Meses</label><input id="cun" class="fld" data-ofipin="cuotas" type="number" inputmode="numeric" value="12" style="margin:0"></div></div><div id="cur" style="margin-top:16px;font-size:15px;line-height:1.9"></div>`+ofiPromo('conta'));setTimeout(cuoGo,30)}
+function cuoGo(){const m=parseFloat(($('#cum')||{}).value)||0,i=(parseFloat(($('#cui')||{}).value)||0)/100,n=parseInt(($('#cun')||{}).value)||0;const r=$('#cur');if(!r)return;if(!m||!n){r.innerHTML='';return}let cuota;if(i===0)cuota=m/n;else cuota=m*i/(1-Math.pow(1+i,-n));const tot=cuota*n;const f=x=>'$'+Math.round(x).toLocaleString('es-CO');r.innerHTML=`Cuota mensual: <span style="color:var(--brand);font-size:18px"><b>${f(cuota)}</b></span><br>Total a pagar: <b>${f(tot)}</b><br>Intereses: ${f(tot-m)}`}
+
+/* 5. Unir / dividir PDF */
+function ofiPdfTool(){OFI.pdfFiles=OFI.pdfFiles||[];const m=OFI.pdfMode||'unir';const tabs=`<div style="display:flex;gap:8px;margin-bottom:12px"><button class="chip ${m==='unir'?'on':''}" data-ofipact="pdfmode:unir">Unir</button><button class="chip ${m==='dividir'?'on':''}" data-ofipact="pdfmode:dividir">Dividir</button></div>`;let body;if(m==='unir'){body=`<input type="file" id="ofiPdfM" accept="application/pdf" multiple style="display:none"><button class="btn" data-ofipact="pdfpickm">Elegir PDFs (${OFI.pdfFiles.length})</button>${OFI.pdfFiles.length?'<div style="margin:10px 0;color:var(--soft);font-size:13px">'+OFI.pdfFiles.map(f=>'• '+esc(f.name)).join('<br>')+'</div>':''}${OFI.pdfFiles.length>=2?'<button class="btn" data-ofipact="pdfmerge">Unir en un PDF</button>':'<p style="color:var(--soft);font-size:12px">Elija 2 o más PDF.</p>'}`}else{body=`<input type="file" id="ofiPdfD" accept="application/pdf" style="display:none"><button class="btn" data-ofipact="pdfpickd">${OFI.pdfOne?'PDF: '+esc(OFI.pdfOne.name):'Elegir un PDF'}</button><label>Páginas (ej.: 1-3,5)</label><input id="pdfrange" class="fld" placeholder="1-3,5" style="margin:0">${OFI.pdfOne?'<button class="btn" data-ofipact="pdfsplit">Crear PDF con esas páginas</button>':''}`}ofiOpen('Unir / dividir PDF',tabs+body+ofiPromo('pdf'))}
+async function pdfMerge(){if(!OFI.pdfFiles||OFI.pdfFiles.length<2){toast('Elija 2 o más PDF');return}toast('Uniendo…');try{await cargarJS(PDFLIBJS);const {PDFDocument}=window.PDFLib;const out=await PDFDocument.create();for(const f of OFI.pdfFiles){const src=await PDFDocument.load(await f.arrayBuffer());const pgs=await out.copyPages(src,src.getPageIndices());pgs.forEach(p=>out.addPage(p))}dlBlob(new Blob([await out.save()],{type:'application/pdf'}),'Unido SkyNet.pdf');toast('PDF unido')}catch(e){toast('No se pudo unir (revise los archivos)')}}
+async function pdfSplit(){const f=OFI.pdfOne;if(!f){toast('Elija un PDF');return}const rng=($('#pdfrange')||{}).value||'';toast('Procesando…');try{await cargarJS(PDFLIBJS);const {PDFDocument}=window.PDFLib;const src=await PDFDocument.load(await f.arrayBuffer());const total=src.getPageCount();const idx=parseRange(rng,total);if(!idx.length){toast('Escriba páginas, ej. 1-3,5');return}const out=await PDFDocument.create();const pgs=await out.copyPages(src,idx);pgs.forEach(p=>out.addPage(p));dlBlob(new Blob([await out.save()],{type:'application/pdf'}),'Dividido SkyNet.pdf');toast('PDF creado')}catch(e){toast('No se pudo dividir')}}
+
+/* 6. Marca de agua en PDF */
+function ofiMarca(){ofiOpen('Marca de agua en PDF',`<input type="file" id="ofiMpdf" accept="application/pdf" style="display:none"><button class="btn" data-ofipact="mpick">${OFI.mFile?'PDF: '+esc(OFI.mFile.name):'Elegir PDF'}</button><label>Texto de la marca</label><input id="mtx" class="fld" value="CONFIDENCIAL" style="margin:0">${OFI.mFile?'<button class="btn" data-ofipact="mgo">Agregar marca y descargar</button>':'<p style="color:var(--soft);font-size:12px">Elija un PDF.</p>'}`+ofiPromo('pdf'))}
+async function marcaGo(){const f=OFI.mFile;if(!f){toast('Elija un PDF');return}const tx=($('#mtx')||{}).value||'MARCA';toast('Procesando…');try{await cargarJS(PDFLIBJS);const {PDFDocument,rgb,degrees,StandardFonts}=window.PDFLib;const doc=await PDFDocument.load(await f.arrayBuffer());const font=await doc.embedFont(StandardFonts.HelveticaBold);doc.getPages().forEach(pg=>{const sz=pg.getSize();pg.drawText(tx,{x:sz.width*0.12,y:sz.height*0.42,size:46,font,color:rgb(0.6,0.6,0.6),rotate:degrees(35),opacity:0.3})});dlBlob(new Blob([await doc.save()],{type:'application/pdf'}),'Con marca SkyNet.pdf');toast('Listo')}catch(e){toast('No se pudo')}}
+
+/* 7. Comprimir imágenes */
+function ofiComp(){OFI.compImgs=OFI.compImgs||[];ofiOpen('Comprimir imágenes',`<input type="file" id="ofiCimg" accept="image/*" multiple style="display:none"><button class="btn" data-ofipact="cpick">Elegir imágenes (${OFI.compImgs.length})</button><label>Calidad</label><select id="cq" class="fld" style="margin:0"><option value="0.5">Alta compresión (más liviana)</option><option value="0.7" selected>Media</option><option value="0.85">Mejor calidad</option></select>${OFI.compImgs.length?'<button class="btn" data-ofipact="cgo">Comprimir y descargar</button>':'<p style="color:var(--soft);font-size:12px">Elija una o varias imágenes.</p>'}`+ofiPromo('pdf'))}
+async function compGo(){if(!OFI.compImgs||!OFI.compImgs.length){toast('Elija imágenes');return}const q=parseFloat(($('#cq')||{}).value)||0.7;toast('Comprimiendo…');try{const blobs=[];for(const f of OFI.compImgs){const data=await readDataURL(f);const b=await compOne(data,q);blobs.push({name:((f.name||'imagen').replace(/\.\w+$/,''))+'.jpg',blob:b})}if(blobs.length===1){dlBlob(blobs[0].blob,'Comprimida SkyNet.jpg')}else{await cargarJS('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');const zip=new JSZip();blobs.forEach(x=>zip.file(x.name,x.blob));dlBlob(await zip.generateAsync({type:'blob'}),'Imagenes SkyNet.zip')}toast('Listo')}catch(e){toast('No se pudo comprimir')}}
+
+/* 8. OCR texto de foto */
+function ofiOCR(){ofiOpen('Texto de una foto',`<input type="file" id="ofiOcr" accept="image/*" style="display:none"><button class="btn" data-ofipact="ocrpick">Elegir foto</button><p style="color:var(--soft);font-size:12px">La primera vez descarga el motor (unos MB) y puede tardar.</p><div id="ocrr" style="margin-top:12px"></div>`+ofiPromo('pdf'))}
+async function ocrRun(file){const box=$('#ocrr');if(box)box.innerHTML='<p style="color:var(--soft)">Leyendo… ⏳</p>';try{await cargarJS('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');const data=await readDataURL(file);const res=await Tesseract.recognize(data,'spa');const text=(res&&res.data&&res.data.text||'').trim();const b=$('#ocrr');if(b)b.innerHTML=`<textarea class="fld" rows="8" id="ocrt" style="margin:0">${esc(text)}</textarea><button class="btn" data-ofipact="ocrcopy">Copiar texto</button>`}catch(e){const b=$('#ocrr');if(b)b.innerHTML='<p style="color:var(--soft)">No se pudo leer. Revise la conexión.</p>'}}
+
+/* 9. Traductor */
+function tradOpts(sel){return [['es','Español'],['en','Inglés'],['pt','Portugués'],['it','Italiano'],['fr','Francés'],['de','Alemán']].map(([v,l])=>`<option value="${v}" ${v===sel?'selected':''}>${l}</option>`).join('')}
+function ofiTrad(){ofiOpen('Traductor',`<div style="display:flex;gap:8px"><select id="tfrom" class="fld" style="margin:0">${tradOpts('es')}</select><select id="tto" class="fld" style="margin:0">${tradOpts('en')}</select></div><textarea id="ttx" class="fld" rows="4" placeholder="Escriba el texto" style="margin:8px 0 0"></textarea><button class="btn" data-ofipact="trgo">Traducir</button><div id="trr" style="margin-top:12px;font-size:16px"></div>`+ofiPromo('play'))}
+async function tradGo(){const t=(($('#ttx')||{}).value||'').trim();if(!t){toast('Escriba el texto');return}const from=($('#tfrom')||{}).value,to=($('#tto')||{}).value;const r=$('#trr');if(r)r.innerHTML='<span style="color:var(--soft)">Traduciendo…</span>';try{const res=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(t)+'&langpair='+from+'|'+to);const j=await res.json();const out=j&&j.responseData&&j.responseData.translatedText;OFI.trLast=out||'';if(r)r.innerHTML=out?`<div style="background:var(--chat);border-radius:12px;padding:14px">${esc(out)}</div><button class="btn gh" data-ofipact="trcopy" style="margin-top:8px">Copiar</button>`:'No se pudo traducir'}catch(e){if(r)r.innerHTML='<span style="color:var(--soft)">Sin conexión para traducir</span>'}}
+
+/* 10. Voz a texto */
+function srSupported(){return ('webkitSpeechRecognition' in window)||('SpeechRecognition' in window)}
+function srStop(){try{if(OFI.sr){OFI.sr.onend=null;OFI.sr.stop()}}catch(e){}OFI.srOn=false;OFI.sr=null}
+function ofiVoz(){const sup=srSupported();ofiOpen('Nota de voz a texto',sup?`<button class="btn" id="vozbtn" style="${OFI.srOn?'background:#EA0038':''}" data-ofipact="voztog">${OFI.srOn?'■ Detener':'🎙️ Hablar'}</button><textarea id="vozt" class="fld" rows="6" placeholder="Aquí aparece lo que usted dicte" style="margin:10px 0 0">${esc(OFI.srText||'')}</textarea><button class="btn gh" data-ofipact="vozcopy">Copiar</button><button class="btn gh" data-ofipact="vozclear">Borrar</button>`:`<p style="color:var(--soft)">Este dispositivo no permite el dictado por voz aquí.</p>`);volverA=()=>{srStop();oficina()}}
+function vozTog(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;if(OFI.srOn){srStop();ofiVoz();return}const r=new SR();OFI.sr=r;r.lang='es-CO';r.continuous=true;r.interimResults=false;OFI.srText=OFI.srText||'';r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)OFI.srText+=(OFI.srText?' ':'')+e.results[i][0].transcript}const t=$('#vozt');if(t)t.value=OFI.srText};r.onend=()=>{OFI.srOn=false;const b=$('#vozbtn');if(b){b.textContent='🎙️ Hablar';b.style.background=''}};r.onerror=()=>{OFI.srOn=false};try{r.start();OFI.srOn=true;ofiVoz()}catch(e){toast('No se pudo iniciar el micrófono')}}
+
+/* dispatcher premium */
+function ofiProDispatch(d){
+ if(('ofipact' in d)&&!/^voz/.test(d.ofipact)){srStop()}
+ if('ofipro' in d){if(!isPlus()){ofiPlusLock(d.ofipro);return}({iva:ofiIVA,tarjeta:ofiVcard,recibo:ofiRecibo,cuotas:ofiCuotas,pdf:ofiPdfTool,marca:ofiMarca,comp:ofiComp,ocr:ofiOCR,trad:ofiTrad,voz:ofiVoz}[d.ofipro]||oficina)();return}
+ if('ofipact' in d){const i=d.ofipact.indexOf(':');const a=i<0?d.ofipact:d.ofipact.slice(0,i);const arg=i<0?'':d.ofipact.slice(i+1);
+  switch(a){
+   case 'goplus':$('#ov').classList.remove('on');volverA=null;tab='skynet';renderAll();break;
+   case 'vcgen':vcGen();break;
+   case 'rbpdf':reciboPDF();break;
+   case 'pdfmode':OFI.pdfMode=arg;ofiPdfTool();break;
+   case 'pdfpickm':{const f=$('#ofiPdfM');if(f){f.value='';f.click()}break}
+   case 'pdfpickd':{const f=$('#ofiPdfD');if(f){f.value='';f.click()}break}
+   case 'pdfmerge':pdfMerge();break;
+   case 'pdfsplit':pdfSplit();break;
+   case 'mpick':{const f=$('#ofiMpdf');if(f){f.value='';f.click()}break}
+   case 'mgo':marcaGo();break;
+   case 'cpick':{const f=$('#ofiCimg');if(f){f.value='';f.click()}break}
+   case 'cgo':compGo();break;
+   case 'ocrpick':{const f=$('#ofiOcr');if(f){f.value='';f.click()}break}
+   case 'ocrcopy':{const t=$('#ocrt');if(t&&navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>toast('Copiado'),()=>toast('No se pudo'));break}
+   case 'trgo':tradGo();break;
+   case 'trcopy':if(OFI.trLast&&navigator.clipboard)navigator.clipboard.writeText(OFI.trLast).then(()=>toast('Copiado'),()=>toast('No se pudo'));break;
+   case 'voztog':vozTog();break;
+   case 'vozcopy':{const t=$('#vozt');if(t&&navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>toast('Copiado'),()=>toast('No se pudo'));break}
+   case 'vozclear':OFI.srText='';{const t=$('#vozt');if(t)t.value=''}break;
+  }
+  return}
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-ofipro],[data-ofipact]');if(!t)return;e.stopImmediatePropagation();ofiProDispatch(t.dataset)},true);
+document.addEventListener('input',e=>{const el=e.target.closest('[data-ofipin]');if(!el)return;({iva:ivaGo,cuotas:cuoGo}[el.dataset.ofipin]||function(){})()},true);
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.id)return;
+ if(t.id==='ofiPdfM'){OFI.pdfFiles=[...(t.files||[])];ofiPdfTool()}
+ else if(t.id==='ofiPdfD'){OFI.pdfOne=(t.files||[])[0]||null;ofiPdfTool()}
+ else if(t.id==='ofiMpdf'){OFI.mFile=(t.files||[])[0]||null;ofiMarca()}
+ else if(t.id==='ofiCimg'){OFI.compImgs=[...(t.files||[])];ofiComp()}
+ else if(t.id==='ofiOcr'){const f=(t.files||[])[0];if(f)ocrRun(f)}
+},true);
+/* =================== FIN OFICINA PREMIUM =================== */
+
 /* =================== FIN MI OFICINA =================== */
 
 /* ---------- Stickers propios: crear desde una foto, guardar y enviar ---------- */
@@ -2349,7 +2459,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-07-v122';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-07-v123';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
