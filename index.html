@@ -367,6 +367,10 @@ h2 .ht{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:now
 .calc-grid button.fn{background:var(--panel2);color:var(--ink)}
 .calc-grid button.sp2{grid-column:span 2}
 .tmr-big{font-size:48px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:10px 0 18px;color:var(--ink)}
+.ofi-brand{font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--brand);opacity:.8;margin:0 0 12px}
+.scan-thumb{width:70px;height:92px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.rec-dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#EA0038;animation:recb 1s infinite}
+@keyframes recb{50%{opacity:.25}}
 .tu-acts{position:absolute;top:6px;right:8px;display:flex;gap:2px;z-index:2}.tu-acts .ib{color:var(--ink)}
 .tu-avw{position:absolute;left:50%;bottom:-66px;transform:translateX(-50%);z-index:2;cursor:pointer}
 .tu-av{width:150px;height:150px;border-radius:50%;background:#54656F center/cover no-repeat;border:4px solid var(--panel);box-shadow:0 2px 10px #0002}
@@ -1325,13 +1329,13 @@ const OCONV={
  Datos:{KB:0.001,MB:1,GB:1000,TB:1000000}
 };
 function ofiS(){S.ofi=S.ofi||{};const o=S.ofi;o.citas=o.citas||[];o.tasks=o.tasks||[];o.notes=o.notes||[];o.quick=o.quick||[];o.rates=o.rates||{COP:1,USD:4100,EUR:4400,MXN:230,ARS:4,CLP:4.3,PEN:1100,BRL:750};return o}
-function ofiClear(){try{clearInterval(OFI.chr)}catch(e){}try{clearInterval(OFI.tmr)}catch(e){}OFI.chr=null;OFI.tmr=null}
-function ofiOpen(title,html,back){open(hd(title)+`<div class="cb">${html}</div>`);volverA=back||(()=>oficina())}
+function ofiClear(){try{clearInterval(OFI.chr)}catch(e){}try{clearInterval(OFI.tmr)}catch(e){}try{clearInterval(OFI.recInt)}catch(e){}try{if(OFI.recOn&&OFI.recMR&&OFI.recMR.state!=='inactive')OFI.recMR.stop()}catch(e){}OFI.chr=null;OFI.tmr=null}
+function ofiOpen(title,html,back){open(hd(title)+`<div class="cb"><div class="ofi-brand">${esc(title)} · SkyNet Genesis</div>${html}</div>`);volverA=back||(()=>oficina())}
 const lday=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function ofiBeep(){try{const c=new (window.AudioContext||window.webkitAudioContext)();const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.type='sine';o.frequency.value=880;g.gain.value=0.001;o.start();const t=c.currentTime;for(let i=0;i<4;i++){g.gain.setValueAtTime(0.25,t+i*0.35);g.gain.setValueAtTime(0.001,t+i*0.35+0.2)}o.stop(t+1.5);o.onended=()=>{try{c.close()}catch(e){}}}catch(e){}}
 
-function oficina(){ofiClear();const tools=[['agenda','🗓️','Agenda','Citas y reuniones'],['tareas','✅','Tareas','Pendientes'],['notas','📝','Notas','Bloc rápido'],['calc','🧮','Calculadora',''],['fechas','📅','Fechas','Días y edad'],['conv','🔁','Conversor','Medidas y moneda'],['qr','🔳','Código QR','Generar'],['crono','⏱️','Cronómetro',''],['timer','⏲️','Temporizador',''],['quick','⚡','Respuestas','Textos listos']];
- open(hd('Mi Oficina')+`<div class="cb"><p style="margin:0 0 14px;color:var(--soft);font-size:13px">Sus herramientas de trabajo, siempre a la mano.</p><div class="ofi-grid">${tools.map(([k,e,t,d])=>`<button class="ofi-t" data-ofitool="${k}"><span class="ofi-emo">${e}</span><b>${t}</b>${d?`<small>${d}</small>`:''}</button>`).join('')}</div></div>`);
+function oficina(){ofiClear();const tools=[['agenda','🗓️','Agenda','Citas y reuniones'],['tareas','✅','Tareas','Pendientes'],['notas','📝','Notas','Bloc rápido'],['calc','🧮','Calculadora',''],['fechas','📅','Fechas','Días y edad'],['conv','🔁','Conversor','Medidas y moneda'],['scan','📄','Escáner','Foto a PDF'],['rec','🎙️','Grabadora','Notas de voz'],['qr','🔳','Código QR','Generar'],['crono','⏱️','Cronómetro',''],['timer','⏲️','Temporizador',''],['quick','⚡','Respuestas','Textos listos']];
+ open(hd('Mi Oficina')+`<div class="cb"><p style="margin:0 0 14px;color:var(--soft);font-size:13px">Herramientas de SkyNet Genesis, siempre a la mano.</p><div class="ofi-grid">${tools.map(([k,e,t,d])=>`<button class="ofi-t" data-ofitool="${k}"><span class="ofi-emo">${e}</span><b>${t}</b>${d?`<small>${d}</small>`:''}</button>`).join('')}</div></div>`);
  volverA=()=>settingsRoot();
 }
 
@@ -1420,10 +1424,32 @@ function ofiQuick(arg){const o=ofiS();
  ofiOpen('Respuestas rápidas',`<p style="color:var(--soft);font-size:13px;margin-top:0">Textos listos para copiar y pegar en sus chats.</p><button class="btn" style="margin-top:0" data-ofiact="qknew">➕ Nueva respuesta</button><div style="margin-top:8px">${o.quick.length?o.quick.map(q=>`<div class="ofi-row"><div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(q.t)}</div><button class="chip" data-ofiact="qkcopy:${q.id}">Copiar</button><button data-ofiact="qkdel:${q.id}" style="border:0;background:none;color:var(--soft);cursor:pointer;font-size:18px">✕</button></div>`).join(''):'<p style="color:var(--soft)">Aún no tiene respuestas guardadas.</p>'}</div>`);
 }
 
+/* ---- Escáner: foto a PDF ---- */
+function ofiScan(){OFI.scan=OFI.scan||[];const n=OFI.scan.length;
+ ofiOpen('Escáner',`<p style="color:var(--soft);font-size:13px;margin-top:0">Tome fotos de un documento y conviértalas en un PDF.</p><div style="display:flex;gap:8px"><button class="btn" style="margin:0;flex:1" data-ofiact="scancam">📷 Cámara</button><button class="btn gh" style="margin:0;flex:1" data-ofiact="scangal">🖼️ Galería</button></div><input type="file" id="ofiScf" accept="image/*" multiple style="display:none">${n?`<div style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0">${OFI.scan.map((d,i)=>`<div style="position:relative"><img src="${d}" class="scan-thumb"><button data-ofiact="scandel:${i}" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#EA0038;color:#fff;font-size:13px;cursor:pointer">✕</button></div>`).join('')}</div><label class="ofi-row" style="justify-content:space-between"><span>Blanco y negro (documento)</span><button class="sw ${OFI.scanBW?'on':''}" data-ofiact="scanbw" role="switch" aria-checked="${!!OFI.scanBW}"></button></label><button class="btn" data-ofiact="scanpdf">📄 Crear PDF (${n} ${n===1?'página':'páginas'})</button><button class="btn gh" data-ofiact="scanclear">Quitar todas</button>`:'<p style="color:var(--soft);margin-top:16px">Agregue una o varias fotos para crear el PDF.</p>'}`);
+}
+function scanLoad(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src})}
+async function scanProc(data,bw){const img=await scanLoad(data);let w=img.width,h=img.height;const mx=Math.max(w,h);if(mx>1600){const s=1600/mx;w=Math.round(w*s);h=Math.round(h*s)}const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.drawImage(img,0,0,w,h);if(bw){const id=x.getImageData(0,0,w,h),p=id.data;for(let i=0;i<p.length;i+=4){let g=0.3*p[i]+0.59*p[i+1]+0.11*p[i+2];g=(g-128)*1.35+140;g=g<0?0:g>255?255:g;p[i]=p[i+1]=p[i+2]=g}x.putImageData(id,0,0)}return {data:cv.toDataURL('image/jpeg',0.85),w,h}}
+async function scanBuildPDF(){if(!OFI.scan||!OFI.scan.length){toast('Agregue al menos una foto');return}toast('Creando PDF…');try{await cargarJS('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');const J=window.jspdf&&window.jspdf.jsPDF;if(!J){toast('No se pudo preparar el PDF');return}const doc=new J({unit:'pt',format:'a4'});const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();for(let i=0;i<OFI.scan.length;i++){const pr=await scanProc(OFI.scan[i],OFI.scanBW);const r=Math.min((W-40)/pr.w,(H-40)/pr.h);const w=pr.w*r,h=pr.h*r;if(i>0)doc.addPage();doc.addImage(pr.data,'JPEG',(W-w)/2,(H-h)/2,w,h)}doc.save('Documento SkyNet '+new Date().toISOString().slice(0,10)+'.pdf');toast('PDF creado')}catch(e){toast('No se pudo crear el PDF')}}
+
+/* ---- Grabadora de voz ---- */
+function ofiRec(){const on=OFI.recOn;const top=on?`<div style="text-align:center;margin:10px 0 14px"><span class="rec-dot"></span> <b id="recT" style="font-variant-numeric:tabular-nums;font-size:22px">00:00</b></div><button class="btn" style="background:#EA0038" data-ofiact="recstop">■ Detener y guardar</button>`:`<button class="btn" style="margin-top:0" data-ofiact="recstart">🎙️ Grabar</button>`;
+ ofiOpen('Grabadora',`${top}<div id="recList" style="margin-top:14px"><p style="color:var(--soft)">Cargando…</p></div>`);recFill()}
+function idbOfi(){return new Promise((res,rej)=>{const r=indexedDB.open('vkOfi',1);r.onupgradeneeded=()=>{try{r.result.createObjectStore('rec',{keyPath:'id'})}catch(e){}};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function recSave(o){const db=await idbOfi();return new Promise((res,rej)=>{const t=db.transaction('rec','readwrite');t.objectStore('rec').put(o);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+async function recAll(){try{const db=await idbOfi();return await new Promise(res=>{const t=db.transaction('rec','readonly');const q=t.objectStore('rec').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])})}catch(e){return []}}
+async function recGet(id){return (await recAll()).find(r=>r.id===id)}
+async function recDelDB(id){try{const db=await idbOfi();await new Promise(res=>{const t=db.transaction('rec','readwrite');t.objectStore('rec').delete(id);t.oncomplete=res;t.onerror=res})}catch(e){}}
+async function recFill(){const el=$('#recList');if(!el)return;const list=(await recAll()).sort((a,b)=>b.ts-a.ts);if(!el.isConnected)return;el.innerHTML=list.length?list.map(r=>`<div class="ofi-row" style="flex-wrap:wrap"><div style="flex:1;min-width:120px"><b style="display:block">${new Date(r.ts).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</b><small style="color:var(--soft)">${tmrFmt(r.dur||0)}</small></div><button class="chip" data-ofiact="recplay:${r.id}">▶</button><button class="chip" data-ofiact="recdl:${r.id}">⬇</button><button data-ofiact="recdel:${r.id}" style="border:0;background:none;color:var(--soft);font-size:18px;cursor:pointer">✕</button><div id="recp-${r.id}" style="width:100%"></div></div>`).join(''):'<p style="color:var(--soft)">Aún no tiene grabaciones.</p>'}
+async function recStart(){if(!navigator.mediaDevices||!window.MediaRecorder){toast('Este dispositivo no permite grabar aquí');return}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});OFI.recStream=stream;const mr=new MediaRecorder(stream);OFI.recMR=mr;OFI.recChunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)OFI.recChunks.push(e.data)};mr.onstop=async()=>{try{clearInterval(OFI.recInt)}catch(e){}const blob=new Blob(OFI.recChunks,{type:(OFI.recMR&&OFI.recMR.mimeType)||'audio/webm'});const dur=Math.round((Date.now()-OFI.recStartT)/1000);OFI.recOn=false;try{OFI.recStream&&OFI.recStream.getTracks().forEach(t=>t.stop())}catch(e){}OFI.recStream=null;if(blob.size)try{await recSave({id:uid(),ts:Date.now(),dur,blob})}catch(e){}if($('#recList'))ofiRec()};OFI.recStartT=Date.now();OFI.recOn=true;mr.start();ofiRec();OFI.recInt=setInterval(()=>{const el=$('#recT');if(el)el.textContent=tmrFmt(Math.round((Date.now()-OFI.recStartT)/1000))},300)}catch(e){toast('No se pudo usar el micrófono. Active el permiso de micrófono.')}}
+function recStop(){try{OFI.recMR&&OFI.recMR.state!=='inactive'&&OFI.recMR.stop()}catch(e){}}
+async function recPlay(id){const box=$('#recp-'+id);if(!box)return;if(box.dataset.on){box.innerHTML='';box.dataset.on='';return}const r=await recGet(id);if(!r||!r.blob){toast('No se encontró el audio');return}const u=URL.createObjectURL(r.blob);box.innerHTML=`<audio controls autoplay src="${u}" style="width:100%;margin-top:8px"></audio>`;box.dataset.on='1'}
+async function recDownload(id){const r=await recGet(id);if(!r||!r.blob){toast('No se encontró el audio');return}const u=URL.createObjectURL(r.blob);const a=document.createElement('a');a.href=u;a.download='Nota de voz SkyNet '+new Date(r.ts).toISOString().slice(0,10)+'.webm';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+
 /* ---- Dispatcher ---- */
 function ofiDispatch(d){
  if(('ofi' in d)&&!('ofitool' in d)&&!('ofiact' in d)){oficina();return}
- if('ofitool' in d){ofiClear();({agenda:ofiAgenda,tareas:ofiTareas,notas:ofiNotas,calc:ofiCalc,fechas:ofiFechas,conv:ofiConv,qr:ofiQR,crono:ofiCrono,timer:ofiTimer,quick:ofiQuick}[d.ofitool]||oficina)();return}
+ if('ofitool' in d){ofiClear();({agenda:ofiAgenda,tareas:ofiTareas,notas:ofiNotas,calc:ofiCalc,fechas:ofiFechas,conv:ofiConv,scan:ofiScan,rec:ofiRec,qr:ofiQR,crono:ofiCrono,timer:ofiTimer,quick:ofiQuick}[d.ofitool]||oficina)();return}
  if('ofiact' in d){const i=d.ofiact.indexOf(':');const a=i<0?d.ofiact:d.ofiact.slice(0,i);const arg=i<0?'':d.ofiact.slice(i+1);const o=ofiS();
   switch(a){
    case 'agnew':ofiAgenda('new');break;
@@ -1457,11 +1483,23 @@ function ofiDispatch(d){
    case 'qksave':{const v=(($('#qkx')||{}).value||'').trim();if(!v){toast('Escriba el texto');break}o.quick.push({id:uid(),t:v});save();ofiQuick();break}
    case 'qkcopy':{const q=o.quick.find(x=>x.id===arg);if(q)navigator.clipboard?navigator.clipboard.writeText(q.t).then(()=>toast('Copiado'),()=>toast('No se pudo copiar')):toast('No se pudo copiar');break}
    case 'qkdel':o.quick=o.quick.filter(x=>x.id!==arg);save();ofiQuick();break;
+   case 'scancam':{const f=$('#ofiScf');if(f){f.setAttribute('capture','environment');f.value='';f.click()}break}
+   case 'scangal':{const f=$('#ofiScf');if(f){f.removeAttribute('capture');f.value='';f.click()}break}
+   case 'scandel':OFI.scan=OFI.scan||[];OFI.scan.splice(+arg,1);ofiScan();break;
+   case 'scanbw':OFI.scanBW=!OFI.scanBW;ofiScan();break;
+   case 'scanclear':OFI.scan=[];ofiScan();break;
+   case 'scanpdf':scanBuildPDF();break;
+   case 'recstart':recStart();break;
+   case 'recstop':recStop();break;
+   case 'recplay':recPlay(arg);break;
+   case 'recdl':recDownload(arg);break;
+   case 'recdel':recDelDB(arg).then(()=>ofiRec());break;
   }
   return}
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-ofi],[data-ofitool],[data-ofiact]');if(!t)return;e.stopImmediatePropagation();ofiDispatch(t.dataset)},true);
 document.addEventListener('input',e=>{if(e.target.closest('[data-oficonv]'))ofiConvGo();else if(e.target.closest('[data-ofifch]'))ofiFechasGo()},true);
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='ofiScf'){const fs=[...(e.target.files||[])];if(!fs.length)return;OFI.scan=OFI.scan||[];let left=fs.length;fs.forEach(f=>{const rd=new FileReader();rd.onload=()=>{OFI.scan.push(rd.result);if(--left===0)ofiScan()};rd.onerror=()=>{if(--left===0)ofiScan()};rd.readAsDataURL(f)})}},true);
 setTimeout(()=>{try{ofiProg()}catch(e){}},3200);
 /* =================== FIN MI OFICINA =================== */
 
@@ -2297,7 +2335,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-07-v120';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-07-v121';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
