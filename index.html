@@ -964,6 +964,27 @@ async function rtPush(){try{if(tn&&NTOK){if(pushTok!==NTOK){pushTok=NTOK;tn.setD
  await cargarJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');await cargarJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
  if(!firebase.apps.length)firebase.initializeApp(FB);const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
  const t=await firebase.messaging().getToken({vapidKey:FB_VAPID,serviceWorkerRegistration:reg});if(t&&t!==pushTok){pushTok=t;tn.setDeviceToken(t)}}catch(e){console.warn('avisos',e)}}
+/* ---- Recordatorios/cobros de Vokkia Empresarial: avisos al empleado con la app cerrada (servidor de Agenda-IA) ---- */
+const VK_REC_API='https://agenda-ia-api.onrender.com';
+function vkB64(s){const pad='='.repeat((4-s.length%4)%4);const b=(s+pad).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(b);const u=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i);return u}
+let vkSubHecho=false;
+async function vkSuscribir(){try{
+ if(vkSubHecho)return;
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)||location.protocol!=='https:')return;
+ if(!('Notification' in window)||Notification.permission!=='granted')return;
+ const uid=tn&&tn.getCurrentUserID&&tn.getCurrentUserID();if(!uid)return;
+ const reg=await navigator.serviceWorker.register('sw-rec.js',{scope:'./vkrec/'});
+ let sub=await reg.pushManager.getSubscription();
+ if(!sub){const r=await fetch(VK_REC_API+'/api/vk/clave');const j=await r.json();if(!j||!j.clave)return;sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vkB64(j.clave)})}
+ await fetch(VK_REC_API+'/api/vk/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid,sub:sub.toJSON?sub.toJSON():sub})});
+ vkSubHecho=true;
+}catch(e){console.warn('vkSub',e&&e.message)}}
+async function vkEnviarRec(){try{
+ const owner=tn&&tn.getCurrentUserID&&tn.getCurrentUserID();if(!owner)return;
+ const items=(S.rtSched||[]).filter(s=>s&&s.at>Date.now()-6e4&&s.ch&&s.m).map(s=>{if(!s.id)s.id='sp'+s.at+Math.random().toString(36).slice(2,6);return{id:s.id,to:s.ch,texto:(s.m.text||'').slice(0,480),cuando:new Date(s.at).toISOString(),rep:s.rep||'una',hhmm:s.hhmm||'08:00'}});
+ await fetch(VK_REC_API+'/api/vk/rec',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({owner,items})});
+}catch(e){console.warn('vkRec',e&&e.message)}}
+function vkInit(){try{vkSuscribir();vkEnviarRec()}catch(e){}}
 async function rtVoz(){const ss=await navigator.mediaDevices.getUserMedia({audio:true});const op=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?{mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:12000}:{audioBitsPerSecond:12000};const mr=new MediaRecorder(ss,op);const ch=[];mr.ondataavailable=e=>e.data.size&&ch.push(e.data);mr.start();return {mr,ss,ch}}
 const rtFin=r=>new Promise(ok=>{if(!r||!r.mr||r.mr.state==='inactive')return ok(null);r.mr.onstop=()=>{r.ss.getTracks().forEach(t=>t.stop());const b=new Blob(r.ch,{type:r.mr.mimeType||'audio/webm'});const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)};r.mr.stop()});
 /* llamadas 1 a 1 */
@@ -1299,7 +1320,7 @@ function schedProMenu(){const t=(draft[cur]||$('#tx')?.value||'').trim();schedSe
  <label>Enviar a (empleados)</label>
  <div class="pick" style="max-height:34vh;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:4px">${contactos.length?contactos.map(c=>`<button class="row" data-spsel="${esc(c.id)}"><i class="ck ${schedSel.has(c.id)?'on':''}"></i>${chAv(c,'sm')}<b style="flex:1">${esc(cname(c))}</b></button>`).join(''):'<p style="color:var(--soft);padding:12px">No tiene contactos guardados todavía.</p>'}</div>
  <button class="btn pri" data-schedprocrear style="width:100%;margin-top:14px">Programar</button>
- <p style="color:var(--soft);font-size:12px;text-align:center;margin-top:8px">Se envía solo a la hora indicada, mientras Vokkia esté abierta. Si tiene Agenda-IA, próximamente se sincroniza.</p></div>`);
+ <p style="color:var(--soft);font-size:12px;text-align:center;margin-top:8px">Le llega al empleado a la hora indicada, aunque usted tenga Vokkia cerrada. El empleado debe tener Vokkia con los avisos activados.</p></div>`);
  const sel=$('#spTipo');if(sel)sel.onchange=()=>{const w=$('#spMontoW');if(w)w.style.display=sel.value==='cob'?'':'none'}}
 function schedProCrear(){const msg=($('#spMsg')?.value||'').trim();const tipo=$('#spTipo')?.value||'rec';const rep=$('#spRep')?.value||'una';const hora=$('#spHora')?.value||'08:00';const monto=Math.round(+($('#spMonto')?.value||0));
  if(!msg){toast('Escriba el mensaje');return}
@@ -1307,7 +1328,7 @@ function schedProCrear(){const msg=($('#spMsg')?.value||'').trim();const tipo=$(
  const texto=tipo==='cob'?('🧾 *Cobro*'+(monto>0?' '+pfmt(monto):'')+'\n'+msg):('⏰ '+msg);
  const at=nextAt(rep,hora);S.rtSched=S.rtSched||[];let n=0;
  schedSel.forEach(id=>{const ch=getCh(id);if(!ch)return;S.rtSched.push({ch:id,m:{t:'text',text:texto},at,rep,hhmm:hora});n++});
- save();close();toast(n+' '+(tipo==='cob'?'cobro':'recordatorio')+(n===1?'':'s')+' programado'+(n===1?'':'s')+(rep==='una'?'':' ('+({dia:'cada día',sem:'cada semana',mes:'cada mes'}[rep])+')'))}
+ save();vkEnviarRec();close();toast(n+' '+(tipo==='cob'?'cobro':'recordatorio')+(n===1?'':'s')+' programado'+(n===1?'':'s')+(rep==='una'?'':' ('+({dia:'cada día',sem:'cada semana',mes:'cada mes'}[rep])+')'))}
 function fwdMenu(mid){open(hd('Reenviar a…')+`<div class="cb pick">${S.chats.filter(c=>!c.blocked).map(c=>`<button class="row" data-fwdto="${c.id}" data-mid="${mid}">${chAv(c,'sm')}<b style="flex:1">${esc(cname(c))}</b></button>`).join('')}</div>`)}
 function folderMenu(){const ids=new Set();open(hd('Nueva carpeta')+`<div class="cb"><label for="fn" style="margin-top:0">Nombre de la carpeta</label><input class="fld" id="fn" maxlength="20" placeholder="Ej.: Trabajo"><label>Chats incluidos</label><div class="pick">${S.chats.map(c=>`<button class="row" data-fp="${c.id}"><i class="ck"></i>${chAv(c,'sm')}<b style="flex:1">${esc(cname(c))}</b></button>`).join('')}</div><button class="btn" data-mkfolder>Crear carpeta</button>${S.folders.length>5?`<label>Carpetas creadas</label>${S.folders.slice(5).map(f=>`<div class="srow"><div>${esc(f.n)}</div><button class="ib" data-delfolder="${f.id}" aria-label="Borrar carpeta" style="color:#EA0038">${ic('trash')}</button></div>`).join('')}`:''}</div>`)}
 function addToFolder(){const fs=S.folders.slice(5);if(!fs.length){folderMenu();return}open(hd('Agregar a carpeta')+`<div class="menu">${fs.map(f=>`<button data-tofolder="${f.id}">${ic('folder')}${esc(f.n)}</button>`).join('')}${mi('newfolder2','plus','Nueva carpeta')}</div>`)}
@@ -2623,7 +2644,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-09-v137';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-09-v138';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
@@ -2647,6 +2668,7 @@ let instEv=null;const yaInst=()=>matchMedia('(display-mode: standalone)').matche
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(!yaInst())$('#bInst').style.display=''});
 window.addEventListener('appinstalled',()=>{$('#bInst').style.display='none';toast('¡Vokkia quedó instalada! Ábrala desde el ícono')});
 if(location.protocol==='https:'){try{navigator.serviceWorker&&navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}if(!yaInst())$('#bInst').style.display=''}
+[4000,12000,30000].forEach(t=>setTimeout(()=>{try{vkInit()}catch(e){}},t));
 $('#bInst').addEventListener('click',async()=>{if(instEv){instEv.prompt();const r=await instEv.userChoice;instEv=null;if(r.outcome==='accepted')$('#bInst').style.display='none';return}
  const ios=/iphone|ipad/i.test(navigator.userAgent);open(hd('Instalar Vokkia')+`<div class="cb"><p style="margin-top:0">Así queda Vokkia como una app, con su ícono, sin buscarla en Google:</p>${ios?'<p>1. Toque <b>Compartir</b> (el cuadro con la flecha).<br>2. Toque <b>Agregar a inicio</b>.</p>':'<p>1. Toque el menú <b>⋮</b> del navegador (arriba a la derecha).<br>2. Toque <b>Instalar aplicación</b> o <b>Agregar a pantalla de inicio</b>.</p>'}<p style="color:var(--soft);font-size:13px">Use Chrome y escriba la dirección arriba, en la barra de direcciones: <b>vokkia.com</b></p></div>`)});
 applyBrand();renderAll();if(!S.logged)login();else if(S.priv.appPin)appLockScreen();
