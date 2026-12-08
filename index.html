@@ -364,7 +364,11 @@ h2 .ht{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:now
 @keyframes skyPulse{0%{box-shadow:0 0 0 0 #19e36baa}70%{box-shadow:0 0 0 7px #19e36b00}100%{box-shadow:0 0 0 0 #19e36b00}}
 .sky-card::after{content:"";position:absolute;top:0;left:-60%;width:38%;height:100%;background:linear-gradient(100deg,transparent,#ffffff40,transparent);transform:skewX(-18deg);animation:skyShine 3.8s infinite}
 @keyframes skyShine{0%{left:-60%}55%{left:135%}100%{left:135%}}
-@media(prefers-reduced-motion:reduce){.sky-card::after,.sky-card .sky-dot{animation:none}}
+.fanz-card{display:flex;align-items:center;gap:14px;width:100%;color:#fff;border:0;border-radius:20px;padding:16px 18px;margin:0 0 16px;cursor:pointer;position:relative;overflow:hidden;background:linear-gradient(120deg,#0EA5A5 0%,#1E78C2 55%,#6D5DF6 100%);box-shadow:0 6px 18px #1e78c244;text-decoration:none}
+.fanz-card .fanz-logo{width:36px;height:36px;border-radius:10px;object-fit:cover;background:#ffffff26;flex:none}
+.fanz-card .oc-emo{font-size:30px}
+.fanz-card::after{content:"";position:absolute;top:0;left:-60%;width:38%;height:100%;background:linear-gradient(100deg,transparent,#ffffff33,transparent);transform:skewX(-18deg);animation:skyShine 4.4s infinite}
+@media(prefers-reduced-motion:reduce){.sky-card::after,.sky-card .sky-dot,.fanz-card::after{animation:none}}
 .ofi-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 6px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:left;color:var(--ink);font-size:15px}
 .calc-sub{font-size:14px;color:var(--soft);min-height:18px;text-align:right}
 .calc-dsp{background:var(--chat);border-radius:14px;padding:16px;text-align:right;font-size:32px;font-weight:700;min-height:34px;word-break:break-all;margin:6px 0 12px}
@@ -1383,8 +1387,8 @@ function ofiOpen(title,html,back){open(hd(title)+`<div class="cb"><div class="of
 const lday=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function ofiBeep(){try{const c=new (window.AudioContext||window.webkitAudioContext)();const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.type='sine';o.frequency.value=880;g.gain.value=0.001;o.start();const t=c.currentTime;for(let i=0;i<4;i++){g.gain.setValueAtTime(0.25,t+i*0.35);g.gain.setValueAtTime(0.001,t+i*0.35+0.2)}o.stop(t+1.5);o.onended=()=>{try{c.close()}catch(e){}}}catch(e){}}
 
-function oficina(){ofiClear();const tools=[['agenda','🗓️','Agenda','Citas y reuniones'],['tareas','✅','Tareas','Pendientes'],['notas','📝','Notas','Bloc rápido'],['calc','🧮','Calculadora',''],['fechas','📅','Fechas','Días y edad'],['conv','🔁','Conversor','Medidas y moneda'],['scan','📄','Escáner','Foto a PDF'],['pdfver','📖','Lector de PDF','Ábralos aquí'],['rec','🎙️','Grabadora','Notas de voz'],['qr','🔳','Código QR','Generar'],['crono','⏱️','Cronómetro',''],['timer','⏲️','Temporizador',''],['quick','⚡','Respuestas','Textos listos']];
- const pro=[['iva','💲','IVA y descuentos','Precios con IVA'],['tarjeta','🪪','Mi tarjeta QR','Contacto en QR'],['recibo','🧾','Recibos','Comprobante PDF'],['cuotas','🏦','Cuotas','Préstamos'],['pdf','📑','Unir / dividir PDF',''],['pdffull','🧰','PDF completo','Editar, firmar, convertir'],['marca','💧','Marca de agua','En PDF'],['comp','🗜️','Comprimir','Imágenes'],['ocr','📷','Texto de foto','OCR'],['trad','🌐','Traductor',''],['voz','🎧','Voz a texto','Dictado']];
+function oficina(){ofiClear();const tools=[['agenda','🗓️','Agenda','Citas y reuniones'],['tareas','✅','Tareas','Pendientes'],['notas','📝','Notas','Bloc rápido'],['calc','🧮','Calculadora',''],['fechas','📅','Fechas','Días y edad'],['conv','🔁','Conversor','Medidas y moneda'],['scan','📄','Escáner','Foto a PDF'],['rec','🎙️','Grabadora','Notas de voz'],['qr','🔳','Código QR','Generar'],['crono','⏱️','Cronómetro',''],['timer','⏲️','Temporizador',''],['quick','⚡','Respuestas','Textos listos']];
+ const pro=[['iva','💲','IVA y descuentos','Precios con IVA'],['tarjeta','🪪','Mi tarjeta QR','Contacto en QR'],['recibo','🧾','Recibos','Comprobante PDF'],['cuotas','🏦','Cuotas','Préstamos'],['pdflec','📄','Lector de PDF','Leer y foto a PDF'],['marca','💧','Marca de agua','En PDF'],['comp','🗜️','Comprimir','Imágenes'],['ocr','📷','Texto de foto','OCR'],['trad','🌐','Traductor',''],['voz','🎧','Voz a texto','Dictado']];
  const plus=isPlus();
  open(hd('Mi Oficina')+`<div class="cb"><p style="margin:0 0 14px;color:var(--soft);font-size:13px">Herramientas de SkyNet Genesis, siempre a la mano.</p><div class="ofi-grid">${tools.map(([k,e,t,d])=>`<button class="ofi-t" data-ofitool="${k}"><span class="ofi-emo">${e}</span><b>${t}</b>${d?`<small>${d}</small>`:''}</button>`).join('')}</div><div class="ofi-pro-wrap"><div class="ofi-pro-h">⭐ Oficina Premium${plus?' · Activa ✓':' · Vokkia Plus'}</div><div class="ofi-grid">${pro.map(([k,e,t,d])=>`<button class="ofi-t${plus?' ofi-pt':' ofi-lock ofi-pt'}" data-ofipro="${k}"><span class="ofi-emo">${e}</span><b>${t}</b>${d?`<small>${d}</small>`:''}${plus?'':'<span class="ofi-lk">🔒</span>'}</button>`).join('')}</div></div>${ofiPromoCard()}</div>`);
  volverA=()=>settingsRoot();
@@ -1455,10 +1459,10 @@ async function qrDataURL(text,cell,margin){await cargarJS('https://cdn.jsdelivr.
 async function ofiGenQR(){const el=$('#qrc');const x=(($('#qrx')||{}).value||'').trim();if(!el||!x)return;el.innerHTML='<p style="color:var(--soft);font-size:13px">Generando…</p>';try{const u=await qrDataURL(x,8,16);el.innerHTML='<img src="'+u+'" alt="Código QR" style="width:240px;max-width:100%;image-rendering:pixelated;background:#fff;border-radius:12px;padding:8px;box-sizing:border-box">';}catch(e){el.innerHTML='';toast('No se pudo generar')}}
 async function qrScanStart(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){const b=$('#qrres');if(b)b.innerHTML='<p style="color:var(--soft)">Este dispositivo no permite la cámara aquí.</p>';return}try{await cargarJS('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js');const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});OFI.qrStream=stream;const v=$('#qrv2');if(!v){scanStopQR();return}v.srcObject=stream;const cv=document.createElement('canvas');const tick=()=>{const vv=$('#qrv2');if(!vv||!OFI.qrStream)return;if(vv.videoWidth){cv.width=vv.videoWidth;cv.height=vv.videoHeight;const cx=cv.getContext('2d');cx.drawImage(vv,0,0);let code=null;try{const id=cx.getImageData(0,0,cv.width,cv.height);code=window.jsQR&&jsQR(id.data,cv.width,cv.height)}catch(e){}if(code&&code.data){qrFound(code.data);return}}OFI.qrRAF=requestAnimationFrame(tick)};OFI.qrRAF=requestAnimationFrame(tick)}catch(e){const b=$('#qrres');if(b)b.innerHTML='<p style="color:var(--soft)">No se pudo abrir la cámara. Dé permiso de cámara.</p>'}}
 function scanStopQR(){try{cancelAnimationFrame(OFI.qrRAF)}catch(e){}try{OFI.qrStream&&OFI.qrStream.getTracks().forEach(t=>t.stop())}catch(e){}OFI.qrStream=null}
-/* ---- Lector de PDF (dentro de Vokkia, sin CamScanner) ---- */
-function ofiPdfVer(){ofiOpen('Lector de PDF',`<p style="color:var(--soft);font-size:13px;margin-top:0">Abra y lea sus PDF aquí mismo, dentro de Vokkia. Sin pasar por otras apps.</p><input type="file" id="pvf" accept="application/pdf" style="display:none"><button class="btn" data-ofiact="pvpick">📂 Abrir un PDF</button><div id="pvwrap" style="margin-top:14px"></div><a href="https://pdf-ia.skynetgenesis.com" target="_blank" rel="noopener" style="display:block;margin-top:16px;padding:11px 13px;border-radius:12px;background:var(--chat);color:var(--brand);text-decoration:none;font-size:13px">¿Necesita editar, firmar o convertir? Use <b>PDF completo</b> →</a>`)}
-async function pvRender(file){const wrap=$('#pvwrap');if(!wrap)return;wrap.innerHTML='<p style="color:var(--soft);font-size:13px">Abriendo el PDF…</p>';try{await cargarJS('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js');if(!window.pdfjsLib){wrap.innerHTML='<p style="color:var(--soft)">No se pudo abrir el lector. Revise su conexión.</p>';return}try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js'}catch(e){}const buf=await file.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:buf}).promise;wrap.innerHTML='';for(let i=1;i<=pdf.numPages;i++){const page=await pdf.getPage(i);const vp=page.getViewport({scale:1.4});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.cssText='width:100%;height:auto;border-radius:8px;margin-bottom:10px;box-shadow:0 1px 6px #0002;background:#fff';wrap.appendChild(c);await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}}catch(e){wrap.innerHTML='<p style="color:var(--soft)">No se pudo abrir este PDF.</p>'}}
-function ofiPdfFull(){try{window.open('https://pdf-ia.skynetgenesis.com','_blank','noopener')}catch(e){location.href='https://pdf-ia.skynetgenesis.com'}}
+/* ---- Lector de PDF (Premium): leer PDF y foto a PDF, dentro de Vokkia ---- */
+function ofiPdfLec(){ofiOpen('Lector de PDF',`<p style="color:var(--soft);font-size:13px;margin-top:0">Lea sus PDF aquí mismo y convierta una foto en PDF, sin pasar por otras apps.</p><input type="file" id="plpdf" accept="application/pdf" style="display:none"><input type="file" id="plimg" accept="image/*" capture="environment" style="display:none"><button class="btn" data-ofipact="plopen">📂 Abrir un PDF</button><button class="btn gh" data-ofipact="plfoto" style="margin-top:8px">📷 Tomar foto y hacer PDF</button><div id="plwrap" style="margin-top:14px"></div>`)}
+async function pvRender(file){const wrap=$('#plwrap');if(!wrap)return;wrap.innerHTML='<p style="color:var(--soft);font-size:13px">Abriendo el PDF…</p>';try{await cargarJS('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js');if(!window.pdfjsLib){wrap.innerHTML='<p style="color:var(--soft)">No se pudo abrir el lector. Revise su conexión.</p>';return}try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js'}catch(e){}const buf=await file.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:buf}).promise;wrap.innerHTML='';for(let i=1;i<=pdf.numPages;i++){const page=await pdf.getPage(i);const vp=page.getViewport({scale:1.4});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.cssText='width:100%;height:auto;border-radius:8px;margin-bottom:10px;box-shadow:0 1px 6px #0002;background:#fff';wrap.appendChild(c);await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}}catch(e){wrap.innerHTML='<p style="color:var(--soft)">No se pudo abrir este PDF.</p>'}}
+function plFotoPDF(file){try{const rd=new FileReader();rd.onload=()=>{OFI.scan=[rd.result];OFI.scanBW=false;scanBuildPDF()};rd.onerror=()=>toast('No se pudo leer la foto');rd.readAsDataURL(file)}catch(e){toast('No se pudo crear el PDF')}}
 function qrFound(txt){scanStopQR();OFI.qrLast=txt;const isUrl=/^https?:\/\//i.test(txt);const vv=$('#qrv2');if(vv)vv.style.display='none';const box=$('#qrres');if(!box)return;box.innerHTML=`<div style="background:var(--chat);border-radius:12px;padding:14px;word-break:break-all"><small style="color:var(--soft)">Resultado</small><br><b>${esc(txt)}</b></div><div style="display:flex;gap:8px;margin-top:10px">${isUrl?`<a class="btn" style="margin:0;flex:1;text-align:center;text-decoration:none" href="${esc(txt)}" target="_blank" rel="noopener">Abrir</a>`:''}<button class="btn gh" style="margin:0;flex:1" data-ofiact="qrcopy">Copiar</button><button class="btn gh" style="margin:0;flex:1" data-ofiact="qrrescan">Escanear otro</button></div>`;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
 
 /* ---- Cronómetro ---- */
@@ -1514,7 +1518,7 @@ async function recDownload(id){const r=await recGet(id);if(!r||!r.blob){toast('N
 /* ---- Dispatcher ---- */
 function ofiDispatch(d){
  if(('ofi' in d)&&!('ofitool' in d)&&!('ofiact' in d)){oficina();return}
- if('ofitool' in d){ofiClear();({agenda:ofiAgenda,tareas:ofiTareas,notas:ofiNotas,calc:ofiCalc,fechas:ofiFechas,conv:ofiConv,scan:ofiScan,pdfver:ofiPdfVer,rec:ofiRec,qr:ofiQR,crono:ofiCrono,timer:ofiTimer,quick:ofiQuick}[d.ofitool]||oficina)();return}
+ if('ofitool' in d){ofiClear();({agenda:ofiAgenda,tareas:ofiTareas,notas:ofiNotas,calc:ofiCalc,fechas:ofiFechas,conv:ofiConv,scan:ofiScan,rec:ofiRec,qr:ofiQR,crono:ofiCrono,timer:ofiTimer,quick:ofiQuick}[d.ofitool]||oficina)();return}
  if('ofiact' in d){const i=d.ofiact.indexOf(':');const a=i<0?d.ofiact:d.ofiact.slice(0,i);const arg=i<0?'':d.ofiact.slice(i+1);const o=ofiS();
   switch(a){
    case 'agnew':ofiAgenda('new');break;
@@ -1555,7 +1559,6 @@ function ofiDispatch(d){
    case 'qkdel':o.quick=o.quick.filter(x=>x.id!==arg);save();ofiQuick();break;
    case 'scancam':scanCam();break;
    case 'scangal':{const f=$('#ofiScf');if(f){f.removeAttribute('capture');f.value='';f.click()}break}
-   case 'pvpick':{const f=$('#pvf');if(f){f.value='';f.click()}break}
    case 'scandel':OFI.scan=OFI.scan||[];OFI.scan.splice(+arg,1);ofiScan();break;
    case 'scanbw':OFI.scanBW=!OFI.scanBW;ofiScan();break;
    case 'scanclear':OFI.scan=[];ofiScan();break;
@@ -1570,7 +1573,7 @@ function ofiDispatch(d){
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-ofi],[data-ofitool],[data-ofiact]');if(!t)return;e.stopImmediatePropagation();ofiDispatch(t.dataset)},true);
 document.addEventListener('input',e=>{if(e.target.closest('[data-oficonv]'))ofiConvGo();else if(e.target.closest('[data-ofifch]'))ofiFechasGo()},true);
-document.addEventListener('change',e=>{if(e.target&&e.target.id==='pvf'){const f=e.target.files&&e.target.files[0];if(f)pvRender(f);return}if(e.target&&e.target.id==='ofiScf'){const fs=[...(e.target.files||[])];if(!fs.length)return;OFI.scan=OFI.scan||[];let left=fs.length;fs.forEach(f=>{const rd=new FileReader();rd.onload=()=>{OFI.scan.push(rd.result);if(--left===0)ofiScan()};rd.onerror=()=>{if(--left===0)ofiScan()};rd.readAsDataURL(f)})}},true);
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='plpdf'){const f=e.target.files&&e.target.files[0];if(f)pvRender(f);return}if(e.target&&e.target.id==='plimg'){const f=e.target.files&&e.target.files[0];if(f)plFotoPDF(f);return}if(e.target&&e.target.id==='ofiScf'){const fs=[...(e.target.files||[])];if(!fs.length)return;OFI.scan=OFI.scan||[];let left=fs.length;fs.forEach(f=>{const rd=new FileReader();rd.onload=()=>{OFI.scan.push(rd.result);if(--left===0)ofiScan()};rd.onerror=()=>{if(--left===0)ofiScan()};rd.readAsDataURL(f)})}},true);
 setTimeout(()=>{try{ofiProg()}catch(e){}},3200);
 /* ===================== OFICINA PREMIUM ===================== */
 function isPlus(){return !!(S&&S.owned&&S.owned.plus)}
@@ -1654,7 +1657,7 @@ function vozTog(){const SR=window.SpeechRecognition||window.webkitSpeechRecognit
 /* dispatcher premium */
 function ofiProDispatch(d){
  if(('ofipact' in d)&&!/^voz/.test(d.ofipact)){srStop()}
- if('ofipro' in d){if(!isPlus()){ofiPlusLock(d.ofipro);return}({iva:ofiIVA,tarjeta:ofiVcard,recibo:ofiRecibo,cuotas:ofiCuotas,pdf:ofiPdfTool,pdffull:ofiPdfFull,marca:ofiMarca,comp:ofiComp,ocr:ofiOCR,trad:ofiTrad,voz:ofiVoz}[d.ofipro]||oficina)();return}
+ if('ofipro' in d){if(!isPlus()){ofiPlusLock(d.ofipro);return}({iva:ofiIVA,tarjeta:ofiVcard,recibo:ofiRecibo,cuotas:ofiCuotas,pdflec:ofiPdfLec,marca:ofiMarca,comp:ofiComp,ocr:ofiOCR,trad:ofiTrad,voz:ofiVoz}[d.ofipro]||oficina)();return}
  if('ofipact' in d){const i=d.ofipact.indexOf(':');const a=i<0?d.ofipact:d.ofipact.slice(0,i);const arg=i<0?'':d.ofipact.slice(i+1);
   switch(a){
    case 'goplus':$('#ov').classList.remove('on');volverA=null;tab='skynet';renderAll();break;
@@ -1671,6 +1674,8 @@ function ofiProDispatch(d){
    case 'cpick':{const f=$('#ofiCimg');if(f){f.value='';f.click()}break}
    case 'cgo':compGo();break;
    case 'ocrpick':{const f=$('#ofiOcr');if(f){f.value='';f.click()}break}
+   case 'plopen':{const f=$('#plpdf');if(f){f.value='';f.click()}break}
+   case 'plfoto':{const f=$('#plimg');if(f){f.value='';f.click()}break}
    case 'ocrcopy':{const t=$('#ocrt');if(t&&navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>toast('Copiado'),()=>toast('No se pudo'));break}
    case 'trgo':tradGo();break;
    case 'trcopy':if(OFI.trLast&&navigator.clipboard)navigator.clipboard.writeText(OFI.trLast).then(()=>toast('Copiado'),()=>toast('No se pudo'));break;
@@ -1799,6 +1804,7 @@ function settingsRoot(){setSec='';const it=(attr,icn,t,d)=>`<button ${attr} clas
  <div class="tu-search" id="tusq" style="display:none"><div class="search" style="margin:0 0 6px">${ic('search')}<input id="sq2" placeholder="Buscar en los ajustes"></div></div>
  <button class="ofi-card" data-ofi><span class="oc-emo">🗂️</span><div style="flex:1;text-align:left"><b style="font-size:17px;display:block">Mi Oficina</b><small style="opacity:.85">Agenda, tareas, notas, calculadora y más</small></div><span style="font-size:22px">›</span></button>
  <button class="sky-card" data-skytv><span class="oc-emo">📺</span><div style="flex:1;text-align:left"><b style="font-size:17px;display:block">Ver SkyNet Play</b><small style="opacity:.92">Mini TV en vivo — niños, películas, series, fe y más</small><span class="sky-live"><span class="sky-dot"></span>EN VIVO</span></div><span style="font-size:22px">›</span></button>
+ <a class="fanz-card" href="https://skyfanz.com" target="_blank" rel="noopener"><img class="fanz-logo" src="${LOGO.fanz}" alt="" onerror="this.outerHTML='<span class=\\'oc-emo\\'>🏙️</span>'"><div style="flex:1;text-align:left"><b style="font-size:17px;display:block">Entrar a SkyFanz</b><small style="opacity:.92">La ciudad SkyNet — publique, siga y gane SkyCoins</small></div><span style="font-size:22px">›</span></a>
  <div class="tu-list">
  ${it('data-tuplus','diamond','Suscripciones y SkyCoins','Vokkia Plus, beneficios premium')}
  ${it('data-sbtn="vincular"','devices','Dispositivos vinculados','Usar Vokkia en otros dispositivos')}
@@ -2617,7 +2623,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-09-v136';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-09-v137';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
