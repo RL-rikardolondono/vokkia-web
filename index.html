@@ -1116,7 +1116,7 @@ function bubble(ch,m,cont){
  const sc=m.sched&&m.sched>Date.now();
  const meta=`<span class="meta">${m.star?`<span class="mini">${ic('star')}</span>`:''}${m.edited?'editado ':''}${m.silent?`<span class="mini">${ic('mute')}</span>`:''}${sc?`<span class="sbadge">${ic('clock')}Programado ${hm(m.sched)}</span>`:hm(m.ts)}${me&&m.t!=='del'&&!sc&&ch.type!=='self'?tick(m.s):''}</span>`;
  let acts='';if(selMsg===m.id&&m.t!=='del'){const mine=me;acts=`<div class="acts" style="flex-wrap:wrap">${sc?'':`<div class="rx" style="width:100%">${RX.map(e=>`<button data-rx="${e}" class="${m.rc&&m.rc[e]&&m.rc[e].includes('me')?'on':''}">${e}</button>`).join('')}</div>`}
-  ${sc?`<button data-act="sendnow">${ic('send')}Enviar ya</button>`:`<button data-act="rep">${ic('reply')}Responder</button>`}${ch.noshare||sc?'':`<button data-act="fwd">${ic('fwd')}Reenviar</button>`}${m.t==='text'&&!ch.noshare?`<button data-act="copy">${ic('copy')}Copiar</button>`:''}${mine&&m.t==='text'?`<button data-act="edit">${ic('edit')}Editar</button>`:''}<button data-act="star">${ic('star')}${m.star?'Quitar destacado':'Destacar'}</button><button data-act="pin">${ic('pin')}${ch.pinMsg===m.id?'Desfijar':'Fijar'}</button><button data-act="delme">${ic('trash')}Eliminar para mí</button>${mine&&!sc?`<button data-act="delall" style="color:#EA0038">${ic('trash')}Eliminar para todos</button>`:''}<button data-act="selmulti">${ic('check')||ic('star')}Seleccionar varios</button></div>`}
+  ${sc?`<button data-act="sendnow">${ic('send')}Enviar ya</button>`:`<button data-act="rep">${ic('reply')}Responder</button>`}${ch.noshare||sc?'':`<button data-act="fwd">${ic('fwd')}Reenviar</button>`}${m.t==='text'&&!ch.noshare?`<button data-act="copy">${ic('copy')}Copiar</button>`:''}${mine&&m.t==='text'?`<button data-act="edit">${ic('edit')}Editar</button>`:''}${m.t==='voice'&&m.src&&!ch.noshare?`<button data-act="voztxt">${ic('ai')}Pasar a texto</button>`:''}${m.t==='text'&&m.text&&!ch.noshare?`<button data-act="trad">${ic('transl')}Traducir</button>`:''}<button data-act="star">${ic('star')}${m.star?'Quitar destacado':'Destacar'}</button><button data-act="pin">${ic('pin')}${ch.pinMsg===m.id?'Desfijar':'Fijar'}</button><button data-act="delme">${ic('trash')}Eliminar para mí</button>${mine&&!sc?`<button data-act="delall" style="color:#EA0038">${ic('trash')}Eliminar para todos</button>`:''}<button data-act="selmulti">${ic('check')||ic('star')}Seleccionar varios</button></div>`}
  const selm=selMode==='msgs'&&selSet.has(m.id);return `<div class="m ${me?'me':'th'} ${m.t==='stk'||m.t==='stki'?'stkm':''} ${cont?'cont':''} ${rcs?'hasr':''} ${sc?'sched':''}" data-m="${m.id}" style="${cont?'margin-top:0':'margin-top:6px'}${selm?';outline:3px solid var(--brand);outline-offset:2px;border-radius:12px':''}">${fr}${body}${meta}${rcs}${acts}</div>`}
 function recAbort(){try{if(rec){clearInterval(rec.i);if(rec.r)rec.r.ss.getTracks().forEach(t=>t.stop());rec=null}}catch(e){rec=null}}
 function renderMain(){if(rec&&rec.c!==undefined&&rec.c!==cur)recAbort();if(!cur&&window.__wch){try{watchStop()}catch(e){}window.__wch=''}const Mn=$('#main');$('#app').classList.toggle('inchat',!!cur);
@@ -1869,7 +1869,22 @@ function msgAct(a){const ch=getCh(cur),m=ch.msgs.find(x=>x.id===selMsg);if(!m)re
  if(a==='sendnow'){delete m.sched;m.ts=Date.now();afterSend(ch,m)}
  if(a==='transc'){m.tr=m.f==='me'?'(Prueba) En la versión final aquí aparece el texto de su audio, hecho por la IA.':'(Prueba) Hola, ya casi te paso la cotización, dame un momento que la termino y te la envío por aquí.'}
  if(a==='fwd'){selMsg=null;save();fwdMenu(m.id);return}
+ if(a==='trad'){selMsg=null;save();tradPick(m.id);return}
+ if(a==='voztxt'){selMsg=null;save();vozTexto(m.id);return}
  selMsg=null;save();renderAll();if(a==='edit'){const t=$('#tx');t.value=m.text;t.focus();syncSend()}}
+/* ---------- Nota de voz → texto (Whisper en el dispositivo, gratis; descarga el motor la 1.ª vez) ---------- */
+async function audio16k(url){const ab=await(await fetch(url)).arrayBuffer();const AC=window.AudioContext||window.webkitAudioContext;const actx=new AC();let buf;try{buf=await actx.decodeAudioData(ab)}finally{try{actx.close&&actx.close()}catch(e){}}
+ const off=new OfflineAudioContext(1,Math.max(1,Math.ceil(buf.duration*16000)),16000);const sn=off.createBufferSource();sn.buffer=buf;sn.connect(off.destination);sn.start();const rb=await off.startRendering();return rb.getChannelData(0)}
+async function vozTexto(id){const ch=getCh(cur);if(!ch)return;const m=ch.msgs.find(x=>x.id===id);if(!m||!m.src){toast('No hay audio para pasar a texto');return}
+ if(m._vt){return}m._vt=1;m.tr='Pasando a texto… (la 1.ª vez descarga el motor, puede tardar)';keepScroll(renderMain);
+ try{const pcm=await audio16k(m.src);
+  window.__asr=window.__asr||(async()=>{const t=await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');t.env.allowLocalModels=false;t.env.useBrowserCache=true;return t.pipeline('automatic-speech-recognition','Xenova/whisper-tiny')})();
+  const asr=await window.__asr;
+  const out=await asr(pcm,{language:'spanish',task:'transcribe',chunk_length_s:30});
+  const txt=((out&&out.text)||'').trim();
+  m.tr=txt||'No se entendió el audio';}
+ catch(e){m.tr='No se pudo pasar a texto (revise la conexión)';}
+ m._vt=0;save();keepScroll(renderMain)}
 /* ---------- Traducir mensajes (API MyMemory, misma del traductor de la Oficina) ---------- */
 function detLang(t){t=(' '+String(t||'').toLowerCase()+' ');const H={es:['ñ','¿','¡',' que ',' de ',' la ',' el ',' los ',' para ',' con ',' está ',' hola ',' gracias ',' por ',' qué ',' muy ',' pero '],en:[' the ',' and ',' you ',' for ',' hello ',' hi ',' thanks ',' thank ',' is ',' are ',' to ',' what ',' please ',' with '],pt:['ã','õ',' você ',' obrigado ',' não ',' está ',' com ',' olá ',' por favor ',' muito '],it:[' perché ',' sono ',' grazie ',' ciao ',' gli ',' sei ',' molto ',' per favore '],fr:['ç',' être ',' bonjour ',' merci ',' est ',' vous ',' je ',' pour ',' avec ',' très ',' s\'il '],de:['ß',' danke ',' und ',' ist ',' nicht ',' hallo ',' bitte ',' sehr ',' mit ',' ich ']};let best='en',bs=0;for(const k in H){let s=0;H[k].forEach(w=>{if(t.indexOf(w)>=0)s++});if(s>bs){bs=s;best=k}}return best}
 function tradPick(id){const langs=[['es','Español'],['en','Inglés'],['pt','Portugués'],['it','Italiano'],['fr','Francés'],['de','Alemán']];
@@ -2553,7 +2568,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-08-v131';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-08-v132';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
