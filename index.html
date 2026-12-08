@@ -476,7 +476,7 @@ img.stki{width:150px;height:150px;object-fit:contain;display:block;cursor:pointe
 <div class="toast" id="toast"></div>
 <input type="file" id="file" accept="image/*" hidden><input type="file" id="stkfile" accept="image/*" hidden><input type="file" id="stfile" accept="image/*" hidden><input type="file" id="stvfile" accept="video/*" hidden><input type="file" id="myphf" accept="image/*" hidden><input type="file" id="mybanf" accept="image/*" hidden><input type="file" id="vfile" accept="video/*" hidden><input type="file" id="dfile" accept="application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,*/*" hidden>
 
-<script src="https://cdn.jsdelivr.net/npm/tinode-sdk@0.25.5/umd/tinode.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tinode-sdk@0.25.5/umd/tinode.prod.js" integrity="sha384-2ok/wbr3fNe75RoWFU3x52dI72eBJUbejv1Y7YpAmD0Kf8bQhRSBH1v3sTf8k2Rj" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
 // App Android nativa: token propio (?ntok=) y contestar desde el timbre (?contestar=)
 let NTOK='',CONTESTAR=null,ABRIRCH=null;try{const q=new URLSearchParams(location.search);const APPN=String(document.referrer||'').startsWith('android-app://com.skynetgenesis.vokkia');const nt=q.get('ntok');if(nt&&APPN&&/^[\w:\-]{20,400}$/.test(nt))localStorage.setItem('vkNTok',nt);NTOK=localStorage.getItem('vkNTok')||'';const ct=q.get('contestar');if(ct&&APPN)CONTESTAR={t:ct,ts:Date.now()};const ac=q.get('chat');if(ac)ABRIRCH=ac;const nv=q.get('nv');if(nv&&APPN&&/^\d{1,3}$/.test(nv))localStorage.setItem('vkNV',nv);if(nt||ct||ac||nv){q.delete('ntok');q.delete('contestar');q.delete('chat');q.delete('nv');history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}}catch(e){}
@@ -646,6 +646,14 @@ function e2ePeer(name){const c=CT[name]||{};let pk=c.pk;if(!pk){try{const p=tn.g
 async function e2eClave(pk){const k=pk.x+'.'+pk.y;if(E2E.claves[k])return E2E.claves[k];const pub=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:pk.x,y:pk.y,ext:true},{name:'ECDH',namedCurve:'P-256'},false,[]);
  const r=await crypto.subtle.deriveKey({name:'ECDH',public:pub},E2E.priv,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);E2E.claves[k]=r;return r}
 const e2eChat=name=>/^usr/.test(name||'')&&E2E.ok&&!!e2ePeer(name);
+async function e2eCodigoSeguridad(){const ch=getCh(cur);if(!ch||!ch.rt||ch.type!=='c'){toast('Disponible en chats de una persona');return}
+ const pk=e2ePeer(ch.who);
+ if(!E2E.ok||!pk){open(hd('Código de seguridad')+`<div class="cb"><p style="margin-top:0">El cifrado de punta a punta todavía no está activo en este chat. Actívelo en <b>Tú › Seguridad</b> y, cuando la otra persona también lo tenga, vuelva aquí.</p></div>`);return}
+ try{const mine=E2E.pub.x+'.'+E2E.pub.y,their=pk.x+'.'+pk.y;const base=[mine,their].sort().join('|');
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(base));const b=new Uint8Array(buf);
+  let digs='';for(let i=0;i<30;i++)digs+=(b[i]%10).toString();const grp=digs.match(/.{1,5}/g).join(' ');
+  open(hd('Código de seguridad')+`<div class="cb"><p style="margin-top:0">Este es el código de seguridad de su chat cifrado con <b>${esc(nm(ch))}</b>.</p><div style="font-family:monospace;font-size:21px;letter-spacing:2px;text-align:center;background:var(--chat);border-radius:14px;padding:20px;line-height:1.9;word-break:break-word">${grp}</div><p style="color:var(--soft);font-size:13px;margin-top:14px">Compárelo con el que ve la otra persona en su teléfono (en persona o por una llamada). Si coincide, nadie está interceptando sus mensajes. Si no coincide, no comparta información delicada.</p></div>`);
+ }catch(e){toast('No se pudo calcular el código')}}
 async function e2eCifrar(name,content){const pk=e2ePeer(name);const k=await e2eClave(pk);const txt=JSON.stringify(content);const o=await aesEnc(k,txt);e2eDecSet(o.iv,content);return {txt:'🔒 Mensaje nuevo',e2e:{v:1,iv:o.iv,ct:o.ct,a:{x:E2E.pub.x,y:E2E.pub.y},b:{x:pk.x,y:pk.y}}}}
 function e2eVer(m,name){const c=m&&m.content;if(!c||!c.e2e)return m;const e=c.e2e;if(e.iv in E2E.dec)return {...m,content:E2E.dec[e.iv]};
  if(E2E.ok&&!E2E.pend[e.iv]){E2E.pend[e.iv]=1;(async()=>{try{let k;if(e.g){if(!(E2E.gk[name]&&E2E.gk[name][e.g]))await e2eGrupoLeer(name);k=E2E.gk[name]&&E2E.gk[name][e.g];if(!k){E2E.pend[e.iv]=0;E2E.dec[e.iv]='🔒 Mensaje cifrado antes de que usted tuviera la llave de este grupo';throw 0}}else{const otro=(e.a&&e.a.x===E2E.pub.x)?e.b:e.a;k=await e2eClave(otro)}e2eDecSet(e.iv,JSON.parse(await aesDec(k,e)))}catch(x){if(!(e.iv in E2E.dec))E2E.dec[e.iv]='🔒 Este mensaje no se pudo descifrar en este dispositivo'}
@@ -795,7 +803,7 @@ function rtArmar(name){const ch=getCh(name),t=tn.getTopic(name);if(!ch)return;co
  const mx=Math.max(0,...raw.map(m=>m.seq||0));if(nuevo)rtAviso(ch,nuevo);rtVisto[name]=Math.max(rtVisto[name]||0,mx);
  {/* La caché del servidor a veces suelta mensajes viejos: se conservan los que ya se veían, salvo los borrados */const ya=new Set(ms.map(x=>x.id)),dl=[];try{t._messages.forEach(x=>{if(x&&x._deleted)dl.push([x.low||x.seq,x.hi||((x.low||x.seq)+1)])})}catch(e){}
  const borrado=q=>dl.some(([a,b])=>q>=a&&q<b);Object.values(viejos).forEach(o=>{if(o&&o.seq&&!ya.has(o.id)&&!borrado(o.seq)&&o.t!=='sys')ms.push(o)});ms.sort((a,b)=>(a.seq||1e12)-(b.seq||1e12)||(a.ts||0)-(b.ts||0))}
- ch.msgs=ms.concat(rtPend[name]||[]);{let mi=0;raw.forEach(m=>{if(m.from&&m.from!==yo&&m.seq>mi)mi=m.seq});if(mi>(t._rcv||0)){t._rcv=mi;try{t.noteRecv(mi)}catch(e){}}}if(cur===name&&!document.hidden){if(mx&&S.priv.read&&!esSol(ch))t.noteRead(mx);ch.unread=0}
+ ch.msgs=(ch.dm&&ch.dm.length?ms.filter(x=>!x.seq||ch.dm.indexOf(x.seq)<0):ms).concat(rtPend[name]||[]);{let mi=0;raw.forEach(m=>{if(m.from&&m.from!==yo&&m.seq>mi)mi=m.seq});if(mi>(t._rcv||0)){t._rcv=mi;try{t.noteRecv(mi)}catch(e){}}}if(cur===name&&!document.hidden){if(mx&&S.priv.read&&!esSol(ch))t.noteRead(mx);ch.unread=0}
  if(cur===name)keepScroll(renderMain);renderList()}
 async function rtAbrir(name){const t=tn.getTopic(name);if(t._vk)return;t._vk=1;
  t.onData=()=>rtArmar(name);t.onAllMessagesReceived=()=>rtArmar(name);
@@ -1296,7 +1304,7 @@ function info(){const ch=getCh(cur);if(ch.type==='g'){open(hd('Información del 
  const p=CT[ch.who]||{n:'Contacto',c:'#54656F'};const ph=(S.phones||{})[ch.who];const guardado=!!(S.alias||{})[ch.who];
  open(hd('Información del contacto')+`<div class="cb" style="text-align:center">${av(p.n,p.c,'big',0,p.im).replace('class="av big"','class="av big" style="width:110px;height:110px;flex:none;font-size:38px;margin:0 auto;'+(p.im?`background:${p.c} url('${sImg(p.im)}') center/cover`:`background:${p.c}`)+'"')}<h3 style="margin:12px 0 2px">${nm(ch)}</h3><p style="color:var(--soft);margin:0">${ph&&fmtPh(ph)!==p.n?esc(fmtPh(ph)):''}</p>${p.note?`<p style="margin:10px 0 0">${esc(p.note)}</p>`:''}
  <div style="display:flex;gap:10px;justify-content:center;margin:16px 0"><button class="chip on" data-call="${ch.who}" data-v="0">${ic('phone')} Llamar</button><button class="chip on" data-call="${ch.who}" data-v="1">${ic('video')} Video</button>${ch.rt?`<button class="chip" data-rtsave="${esc(ch.who)}">${ic('user')} ${guardado?'Editar nombre':'Guardar'}</button>`:''}</div>
- <div class="menu" style="text-align:left">${mi('mute','mute',ch.muted?'Activar sonido':'Silenciar notificaciones')}${mi('timer','timer','Mensajes temporales: '+TIMERS[ch.timer||0])}${mi('starred','star','Mensajes destacados')}${mi('block','ban',ch.blocked?'Desbloquear '+esc(p.n):'Bloquear '+esc(p.n),1)}${mi('report','shield','Reportar '+esc(p.n),1)}</div></div>`)}
+ <div class="menu" style="text-align:left">${mi('mute','mute',ch.muted?'Activar sonido':'Silenciar notificaciones')}${mi('timer','timer','Mensajes temporales: '+TIMERS[ch.timer||0])}${mi('starred','star','Mensajes destacados')}${ch.rt&&ch.type==='c'?mi('seccode','sec','Código de seguridad'):''}${mi('block','ban',ch.blocked?'Desbloquear '+esc(p.n):'Bloquear '+esc(p.n),1)}${mi('report','shield','Reportar '+esc(p.n),1)}</div></div>`)}
 function pinPrompt(title,msg,cb,confirm){open(hd(title)+`<div class="cb" style="text-align:center"><p style="margin-top:0;color:var(--soft)">${msg}</p><input class="fld pinin" id="pin1" type="password" inputmode="numeric" maxlength="6" aria-label="Código de 6 dígitos" placeholder="••••••">${confirm?`<input class="fld pinin" id="pin2" type="password" inputmode="numeric" maxlength="6" aria-label="Repetir código" placeholder="Repetir" style="margin-top:10px">`:''}<button class="btn" data-pinok>Aceptar</button></div>`);pinCb={cb,confirm}}
 let pinCb=null;
 
@@ -1886,7 +1894,7 @@ function msgAct(a){const ch=getCh(cur),m=ch.msgs.find(x=>x.id===selMsg);if(!m)re
  if(a==='edit'){editId=m.id;replyTo=null;draft[cur]=m.text}
  if(a==='star'){m.star=!m.star;toast(m.star?'Mensaje destacado':'Destacado quitado')}
  if(a==='pin'){ch.pinMsg=ch.pinMsg===m.id?null:m.id;if(ch.pinMsg)push(ch,{id:uid(),f:'me',t:'sys',ic:'pin',text:'Fijaste un mensaje',ts:Date.now()})}
- if(a==='delme'){ch.msgs=ch.msgs.filter(x=>x!==m);toast('Eliminado para usted')}
+ if(a==='delme'){if(m.seq){ch.dm=ch.dm||[];if(ch.dm.indexOf(m.seq)<0)ch.dm.push(m.seq)}ch.msgs=ch.msgs.filter(x=>x!==m);toast('Eliminado para usted')}
  if(a==='delall'&&ch.rt&&m.seq&&tn){tn.getTopic(ch.id).delMessagesList([m.seq],true).then(()=>rtArmar(ch.id)).catch(()=>toast('No se pudo eliminar'));toast('Eliminado para todos')}
  else if(a==='delall'){m.t='del';m.text='';delete m.poll;delete m.src;toast('Eliminado para todos')}
  if(a==='sendnow'){delete m.sched;m.ts=Date.now();afterSend(ch,m)}
@@ -2244,7 +2252,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if(d.vote){const m=ch.msgs.find(x=>x.id===d.vote);if(ch.rt&&m&&m.seq&&tn){rtPub(ch.id,{vk:'vote',s:m.seq,i:'o'+d.i}).then(()=>rtArmar(ch.id)).catch(()=>toast('Sin conexión'));return}m.poll.o.forEach(o=>o.v=o.v.filter(w=>w!=='me'));m.poll.o[+d.i].v.push('me');save();keepScroll(renderMain)}
  else if(d.once){const m=ch.msgs.find(x=>x.id===d.once);const E=$('#st');E.style.background='#000';E.innerHTML=`<div class="hd"><b style="flex:1">Foto de ver una vez</b><button class="ib" data-stx style="color:#fff" aria-label="Cerrar">${ic('x')}</button></div><div class="tx"><img src="${esc(m.src)}" style="max-width:100%;max-height:75vh;border-radius:8px" alt="Foto"></div><p style="text-align:center;opacity:.7">Al cerrar, la foto desaparece</p>`;E.classList.add('on');E.onclick=ev=>{if(ev.target.closest('[data-stx]')){E.classList.remove('on');m.opened=1;delete m.src;save();keepScroll(renderMain)}}}
  else if(selMode==='msgs'&&d.m&&!e.target.closest('[data-play],[data-act],[data-rx],[data-vote],[data-once],a')){if(selSet.has(d.m))selSet.delete(d.m);else selSet.add(d.m);if(!selSet.size)selMode='';keepScroll(renderMain)}
- else if('seldelmsg' in d){const n=selSet.size;if(!n)return;if(!confirm('¿Eliminar '+n+' mensaje'+(n===1?'':'s')+' para usted?'))return;const ch2=getCh(cur);if(ch2)ch2.msgs=ch2.msgs.filter(x=>!selSet.has(x.id));selMode='';selSet=new Set();save();renderAll();toast(n+' mensaje'+(n===1?'':'s')+' eliminado'+(n===1?'':'s')+' para usted')}
+ else if('seldelmsg' in d){const n=selSet.size;if(!n)return;if(!confirm('¿Eliminar '+n+' mensaje'+(n===1?'':'s')+' para usted?'))return;const ch2=getCh(cur);if(ch2){ch2.dm=ch2.dm||[];ch2.msgs.forEach(x=>{if(selSet.has(x.id)&&x.seq&&ch2.dm.indexOf(x.seq)<0)ch2.dm.push(x.seq)});ch2.msgs=ch2.msgs.filter(x=>!selSet.has(x.id))}selMode='';selSet=new Set();save();renderAll();toast(n+' mensaje'+(n===1?'':'s')+' eliminado'+(n===1?'':'s')+' para usted')}
  else if(d.m&&!e.target.closest('[data-play],[data-act],[data-rx],[data-vote],[data-once],a')){selMsg=selMsg===d.m?null:d.m;keepScroll(renderMain)}
  else if('norep' in d){replyTo=null;renderMain()}
  else if('noedit' in d){editId=null;draft[cur]='';renderMain()}
@@ -2276,6 +2284,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
   else if(k==='clear'){ch.msgs=[];ch.pinMsg=null;save();close();renderAll();toast('Chat vaciado')}
   else if(k==='block'){ch.blocked=!ch.blocked;save();close();renderAll();rtBloq(ch,ch.blocked);toast(ch.blocked?'Contacto bloqueado: ya no puede escribirle ni llamarle':'Contacto desbloqueado')}
   else if(k==='report'){close();reportarMenu(ch)}
+  else if(k==='seccode')e2eCodigoSeguridad();
   else if(k==='photo'){close();onceMode=false;$('#file').removeAttribute('capture');$('#file').click()}
   else if(k==='video'||k==='doc'){close();if(!(getCh(cur)?.rt&&tn)){toast('Videos y documentos: solo en chats reales de Vokkia');return}$(k==='video'?'#vfile':'#dfile').click()}
   else if(k==='oncephoto'){close();onceMode=true;$('#file').removeAttribute('capture');$('#file').click()}
@@ -2594,7 +2603,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-08-v133';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-08-v134';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
