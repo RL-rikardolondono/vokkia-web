@@ -1757,6 +1757,7 @@ function settingsRoot(){setSec='';const it=(attr,icn,t,d)=>`<button ${attr} clas
  ${it('data-tuplus','diamond','Suscripciones y SkyCoins','Vokkia Plus, beneficios premium')}
  ${it('data-sbtn="vincular"','devices','Dispositivos vinculados','Usar Vokkia en otros dispositivos')}
  ${it('data-sec="Cuenta"','keyg','Cuenta','Nombre, info, @usuario y foto')}
+ ${it('data-verif','check','Perfil verificado',isVerif()?'Su cuenta está verificada ✓':'Insignia azul para cuentas auténticas')}
  ${it('data-sec="Privacidad"','lock','Privacidad','Bloqueados, mensajes temporales, confirmaciones')}
  ${it('data-sec="Seguridad"','sec','Seguridad','Bloqueo de la app, cifrado, clave')}
  ${it('data-sbtn="folders"','lists','Listas','Administrar personas y grupos en carpetas')}
@@ -1868,6 +1869,27 @@ function msgAct(a){const ch=getCh(cur),m=ch.msgs.find(x=>x.id===selMsg);if(!m)re
  if(a==='transc'){m.tr=m.f==='me'?'(Prueba) En la versión final aquí aparece el texto de su audio, hecho por la IA.':'(Prueba) Hola, ya casi te paso la cotización, dame un momento que la termino y te la envío por aquí.'}
  if(a==='fwd'){selMsg=null;save();fwdMenu(m.id);return}
  selMsg=null;save();renderAll();if(a==='edit'){const t=$('#tx');t.value=m.text;t.focus();syncSend()}}
+/* ---------- Traducir mensajes (API MyMemory, misma del traductor de la Oficina) ---------- */
+function detLang(t){t=(' '+String(t||'').toLowerCase()+' ');const H={es:['ñ','¿','¡',' que ',' de ',' la ',' el ',' los ',' para ',' con ',' está ',' hola ',' gracias ',' por ',' qué ',' muy ',' pero '],en:[' the ',' and ',' you ',' for ',' hello ',' hi ',' thanks ',' thank ',' is ',' are ',' to ',' what ',' please ',' with '],pt:['ã','õ',' você ',' obrigado ',' não ',' está ',' com ',' olá ',' por favor ',' muito '],it:[' perché ',' sono ',' grazie ',' ciao ',' gli ',' sei ',' molto ',' per favore '],fr:['ç',' être ',' bonjour ',' merci ',' est ',' vous ',' je ',' pour ',' avec ',' très ',' s\'il '],de:['ß',' danke ',' und ',' ist ',' nicht ',' hallo ',' bitte ',' sehr ',' mit ',' ich ']};let best='en',bs=0;for(const k in H){let s=0;H[k].forEach(w=>{if(t.indexOf(w)>=0)s++});if(s>bs){bs=s;best=k}}return best}
+function tradPick(id){const langs=[['es','Español'],['en','Inglés'],['pt','Portugués'],['it','Italiano'],['fr','Francés'],['de','Alemán']];
+ open(hd('Traducir a…')+`<div class="menu" style="padding:6px 0 14px">${langs.map(([v,l])=>`<button data-tradto="${v}" data-mid="${esc(id)}">${ic('transl')}${l}</button>`).join('')}</div>`)}
+async function tradMsg(id,to){const ch=getCh(cur);if(!ch)return;const m=ch.msgs.find(x=>x.id===id);if(!m||!m.text){toast('No hay texto para traducir');return}close();
+ let from=detLang(m.text);if(from===to)from=(to==='es'?'en':'es');
+ m.trad='Traduciendo…';keepScroll(renderMain);
+ try{const res=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(m.text)+'&langpair='+from+'|'+to);const j=await res.json();const out=j&&j.responseData&&j.responseData.translatedText;m.trad=out?out:'No se pudo traducir';}
+ catch(e){m.trad='Sin conexión para traducir';}
+ save();keepScroll(renderMain)}
+/* ---------- Perfil verificado ---------- */
+function isVerif(){try{const t=String(S.me&&S.me.ph||'').replace(/\D/g,'').slice(-10);return (typeof OWN_TELS!=='undefined'&&OWN_TELS.indexOf(t)>=0)||(typeof CREA_TEL!=='undefined'&&t===CREA_TEL)||!!S.biz}catch(e){return false}}
+function verifPage(){S.verifReq=S.verifReq||{estado:'none'};const v=S.verifReq;
+ if(isVerif()){open(hd('Perfil verificado')+`<div class="cb" style="text-align:center"><div style="display:flex;gap:6px;justify-content:center;align-items:center;margin:4px 0 12px;font-size:17px">${VB}<b>Su perfil está verificado</b></div><p style="color:var(--soft)">La insignia azul aparece junto a su nombre. Les dice a los demás que SkyNet Genesis confirmó que esta cuenta es auténtica.</p></div>`);return}
+ if(v.estado==='pendiente'){open(hd('Perfil verificado')+`<div class="cb"><p style="margin-top:0"><b>Solicitud en revisión</b></p><p style="color:var(--soft)">Recibimos su solicitud${v.tipo?' ('+esc(v.tipo)+(v.nombre?' · '+esc(v.nombre):'')+')':''}. El equipo de SkyNet Genesis la revisa y confirma su identidad con Carné-IA. Le avisaremos aquí mismo.</p><a class="btn gh" href="https://wa.me/573013444422" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Escribir a SkyNet Genesis</a><button class="btn gh" data-verifcancel style="margin-top:8px">Cancelar solicitud</button></div>`);return}
+ open(hd('Perfil verificado')+`<div class="cb"><p style="margin-top:0">La insignia azul ${VB} junto a su nombre les muestra a los demás que su cuenta es auténtica. Es para empresas, entidades, figuras públicas y creadores.</p>
+ <label style="margin:0">Tipo de cuenta</label><select id="vtipo" class="fld" style="margin:0"><option>Empresa</option><option>Entidad</option><option>Figura pública</option><option>Creador de contenido</option></select>
+ <label>Nombre oficial</label><input id="vnom" class="fld" style="margin:0" placeholder="El nombre que debe verse" value="${esc(S.me.n||'')}">
+ <button class="btn pri" data-verifenviar style="width:100%;margin-top:14px">Enviar solicitud</button>
+ <p style="color:var(--soft);font-size:12px;text-align:center;margin-top:10px">SkyNet Genesis revisa cada solicitud y confirma la identidad con Carné-IA. No es automático: así la insignia sigue dando confianza.</p></div>`)}
+function verifEnviar(){const tipo=(($('#vtipo')||{}).value)||'Empresa';const nombre=(($('#vnom')||{}).value||'').trim();S.verifReq={estado:'pendiente',tipo,nombre,ts:Date.now()};save();verifPage();toast('Solicitud enviada. El equipo la revisará')}
 
 /* ---------- SkyCoins, tienda y ecosistema SkyNet ---------- */
 const coinI='<span class="coin">S</span>';
@@ -2222,6 +2244,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if('payreset' in d){payReset()}
  else if('mkpoll' in d){const qv=$('#pq').value.trim();const os=[1,2,3,4].map(i=>$('#po'+i).value.trim()).filter(Boolean);if(!qv||os.length<2){toast('Escriba la pregunta y al menos 2 opciones');return}close();sendMsg({t:'poll',poll:{q:qv,o:os.map(x=>({t:x,v:[]}))}})}
  else if(d.fwdto){const src=getCh(cur).msgs.find(x=>x.id===d.mid),dst=getCh(d.fwdto);const c2={...src,id:uid(),f:'me',ts:Date.now(),s:1,fwd:1,rep:null,rc:null,star:0};push(dst,c2);close();toast('Reenviado a '+cname(dst));renderAll()}
+ else if(d.tradto){tradMsg(d.mid,d.tradto)}
+ else if('verif' in d){verifPage()}
+ else if('verifenviar' in d){verifEnviar()}
+ else if('verifcancel' in d){S.verifReq={estado:'none'};save();close();toast('Solicitud cancelada')}
  else if('newfolder' in d){fsel=new Set();folderMenu()}
  else if(d.fp){fsel.has(d.fp)?fsel.delete(d.fp):fsel.add(d.fp);t.querySelector('.ck').classList.toggle('on')}
  else if('mkfolder' in d){const n=$('#fn').value.trim();if(!n){toast('Escriba el nombre');return}if(!fsel.size){toast('Escoja al menos un chat');return}const f={id:'f'+Date.now(),n,ids:[...fsel]};S.folders.push(f);flt=f.id;save();close();renderList();toast('Carpeta creada')}
@@ -2516,7 +2542,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-08-v128';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-08-v129';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
