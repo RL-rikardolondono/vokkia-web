@@ -813,7 +813,7 @@ async function rtEnviar(ch,m,o){if(o.sched){S.rtSched=S.rtSched||[];S.rtSched.pu
  else{toast('Ese tipo de mensaje llega pronto al servidor');return}
  emoOpen=false;draft[cur]='';replyTo=null;renderAll();
  try{await rtPub(ch.id,cont,Object.keys(head).length?head:null);rtArmar(ch.id)}catch(e){toast('No se envió: revise su conexión')}}
-setInterval(()=>{if(!tn||!S.rtSched||!S.rtSched.length)return;const ya=S.rtSched.filter(x=>x.at<=Date.now()&&!x._ing);if(!ya.length)return;ya.forEach(x=>{const ch=getCh(x.ch);if(!ch){S.rtSched=S.rtSched.filter(y=>y!==x);save();return}x._ing=1;rtPub(ch.id,x.m.text).then(()=>{S.rtSched=S.rtSched.filter(y=>y!==x);save();rtArmar(ch.id)}).catch(()=>{x._ing=0})})},10000);
+setInterval(()=>{if(!tn||!S.rtSched||!S.rtSched.length)return;const ya=S.rtSched.filter(x=>x.at<=Date.now()&&!x._ing);if(!ya.length)return;ya.forEach(x=>{const ch=getCh(x.ch);if(!ch){S.rtSched=S.rtSched.filter(y=>y!==x);save();return}x._ing=1;rtPub(ch.id,x.m.text).then(()=>{if(x.rep&&x.rep!=='una'){x.at=nextAt(x.rep,x.hhmm);x._ing=0;save();rtArmar(ch.id)}else{S.rtSched=S.rtSched.filter(y=>y!==x);save();rtArmar(ch.id)}}).catch(()=>{x._ing=0})})},10000);
 function rtBuscar(){const raw=($('#rtq').value||'').trim();const isU=raw.startsWith('@')||/[a-z]/i.test(raw);const un=raw.replace(/^@/,'').toLowerCase().replace(/[^a-z0-9_]/g,'');const v0=raw.replace(/\D/g,'').slice(-10);if(isU?un.length<3:v0.length<10){toast(isU?'Escriba el @usuario':'Escriba el celular de 10 dígitos');return}
  const box=$('#rtres');box.innerHTML='<p style="color:var(--soft)">Buscando…</p>';
  (async()=>{try{await rtConectar();const f=tn.getFndTopic();if(!f.isSubscribed())await f.subscribe();await f.setMeta({desc:{public:isU?'alias:'+un:'vk'+v0}});await f.getMeta(f.startMetaQuery().withSub().build());const r=[];f.contacts(c=>r.push(c));
@@ -1264,7 +1264,30 @@ function attachMenu(){const g=(k,icn,t,c)=>`<button data-mi="${k}" style="displa
 let onceMode=false;
 function pollMenu(){open(hd('Nueva encuesta')+`<div class="cb"><label for="pq" style="margin-top:0">Pregunta</label><input class="fld" id="pq" maxlength="120" placeholder="Ej.: ¿Qué día nos vemos?">${[1,2,3,4].map(i=>`<label for="po${i}">Opción ${i}${i>2?' (opcional)':''}</label><input class="fld" id="po${i}" maxlength="60">`).join('')}<button class="btn" data-mkpoll>Enviar encuesta</button></div>`)}
 function schedMenu(){const t=$('#tx')?.value.trim();if(!t){toast('Primero escriba el mensaje');return}draft[cur]=t;
- open(hd('Programar mensaje')+`<div class="cb"><p style="margin:0;color:var(--soft)">«${esc(t.slice(0,80))}»</p><div class="menu" style="margin-top:8px">${[[1,'En 1 minuto'],[60,'En 1 hora'],[180,'En 3 horas'],['m8','Mañana a las 8:00 a. m.']].map(([k,l])=>`<button data-schedat="${k}">${ic('clock')}${l}</button>`).join('')}</div></div>`)}
+ open(hd('Programar mensaje')+`<div class="cb"><p style="margin:0;color:var(--soft)">«${esc(t.slice(0,80))}»</p><div class="menu" style="margin-top:8px">${[[1,'En 1 minuto'],[60,'En 1 hora'],[180,'En 3 horas'],['m8','Mañana a las 8:00 a. m.']].map(([k,l])=>`<button data-schedat="${k}">${ic('clock')}${l}</button>`).join('')}<button data-schedpro>${ic('group')}Recurrente / a varios (Empresarial)${isPlus()?'':' 🔒'}</button></div></div>`)}
+/* ---------- Programador recurrente para empleados (Vokkia Empresarial) ---------- */
+function nextAt(rep,hhmm){const p=(hhmm||'08:00').split(':');const h=+p[0]||0,mi=+p[1]||0;const d=new Date();d.setSeconds(0,0);d.setHours(h,mi);if(d.getTime()<=Date.now()){if(rep==='sem')d.setDate(d.getDate()+7);else if(rep==='mes')d.setMonth(d.getMonth()+1);else d.setDate(d.getDate()+1)}return +d}
+let schedSel=new Set();
+function schedProMenu(){const t=(draft[cur]||$('#tx')?.value||'').trim();schedSel=new Set(cur?[cur]:[]);
+ const contactos=S.chats.filter(c=>(c.type==='c')&&!c.blocked);
+ open(hd('Recordatorio / cobro programado')+`<div class="cb">
+ <label style="margin:0">Mensaje</label><textarea id="spMsg" class="fld" rows="3" style="margin:0" placeholder="Ej: Recuerde subir la contabilidad hoy">${esc(t)}</textarea>
+ <label>Tipo</label><select id="spTipo" class="fld" style="margin:0"><option value="rec">Recordatorio</option><option value="cob">Cobro</option></select>
+ <div id="spMontoW" style="display:none"><label>Monto (opcional)</label><input id="spMonto" class="fld" type="number" inputmode="numeric" placeholder="20000" style="margin:0"></div>
+ <label>Repetir</label><select id="spRep" class="fld" style="margin:0"><option value="una">Una vez</option><option value="dia">Cada día</option><option value="sem" selected>Cada semana</option><option value="mes">Cada mes</option></select>
+ <label>Hora</label><input id="spHora" class="fld" type="time" value="08:00" style="margin:0">
+ <label>Enviar a (empleados)</label>
+ <div class="pick" style="max-height:34vh;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:4px">${contactos.length?contactos.map(c=>`<button class="row" data-spsel="${esc(c.id)}"><i class="ck ${schedSel.has(c.id)?'on':''}"></i>${chAv(c,'sm')}<b style="flex:1">${esc(cname(c))}</b></button>`).join(''):'<p style="color:var(--soft);padding:12px">No tiene contactos guardados todavía.</p>'}</div>
+ <button class="btn pri" data-schedprocrear style="width:100%;margin-top:14px">Programar</button>
+ <p style="color:var(--soft);font-size:12px;text-align:center;margin-top:8px">Se envía solo a la hora indicada, mientras Vokkia esté abierta. Si tiene Agenda-IA, próximamente se sincroniza.</p></div>`);
+ const sel=$('#spTipo');if(sel)sel.onchange=()=>{const w=$('#spMontoW');if(w)w.style.display=sel.value==='cob'?'':'none'}}
+function schedProCrear(){const msg=($('#spMsg')?.value||'').trim();const tipo=$('#spTipo')?.value||'rec';const rep=$('#spRep')?.value||'una';const hora=$('#spHora')?.value||'08:00';const monto=Math.round(+($('#spMonto')?.value||0));
+ if(!msg){toast('Escriba el mensaje');return}
+ if(!schedSel.size){toast('Escoja al menos un empleado');return}
+ const texto=tipo==='cob'?('🧾 *Cobro*'+(monto>0?' '+pfmt(monto):'')+'\n'+msg):('⏰ '+msg);
+ const at=nextAt(rep,hora);S.rtSched=S.rtSched||[];let n=0;
+ schedSel.forEach(id=>{const ch=getCh(id);if(!ch)return;S.rtSched.push({ch:id,m:{t:'text',text:texto},at,rep,hhmm:hora});n++});
+ save();close();toast(n+' '+(tipo==='cob'?'cobro':'recordatorio')+(n===1?'':'s')+' programado'+(n===1?'':'s')+(rep==='una'?'':' ('+({dia:'cada día',sem:'cada semana',mes:'cada mes'}[rep])+')'))}
 function fwdMenu(mid){open(hd('Reenviar a…')+`<div class="cb pick">${S.chats.filter(c=>!c.blocked).map(c=>`<button class="row" data-fwdto="${c.id}" data-mid="${mid}">${chAv(c,'sm')}<b style="flex:1">${esc(cname(c))}</b></button>`).join('')}</div>`)}
 function folderMenu(){const ids=new Set();open(hd('Nueva carpeta')+`<div class="cb"><label for="fn" style="margin-top:0">Nombre de la carpeta</label><input class="fld" id="fn" maxlength="20" placeholder="Ej.: Trabajo"><label>Chats incluidos</label><div class="pick">${S.chats.map(c=>`<button class="row" data-fp="${c.id}"><i class="ck"></i>${chAv(c,'sm')}<b style="flex:1">${esc(cname(c))}</b></button>`).join('')}</div><button class="btn" data-mkfolder>Crear carpeta</button>${S.folders.length>5?`<label>Carpetas creadas</label>${S.folders.slice(5).map(f=>`<div class="srow"><div>${esc(f.n)}</div><button class="ib" data-delfolder="${f.id}" aria-label="Borrar carpeta" style="color:#EA0038">${ic('trash')}</button></div>`).join('')}`:''}</div>`)}
 function addToFolder(){const fs=S.folders.slice(5);if(!fs.length){folderMenu();return}open(hd('Agregar a carpeta')+`<div class="menu">${fs.map(f=>`<button data-tofolder="${f.id}">${ic('folder')}${esc(f.n)}</button>`).join('')}${mi('newfolder2','plus','Nueva carpeta')}</div>`)}
@@ -2265,6 +2288,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
   else if(k==='silent'){const v=(draft[cur]||'').trim();close();if(!v){toast('Primero escriba el mensaje');return}sendMsg({t:'text',text:v},{silent:1});toast('Enviado sin sonido')}}
  else if(d.settimer!==undefined){ch.timer=+d.settimer;push(ch,{id:uid(),f:'me',t:'sys',ic:'timer',text:ch.timer?'Activaste los mensajes temporales: '+TIMERS[ch.timer]:'Desactivaste los mensajes temporales',ts:Date.now()});close();renderAll()}
  else if(d.schedat){const now2=new Date();let ts;if(d.schedat==='m8'){const t2=new Date(now2);t2.setDate(t2.getDate()+1);t2.setHours(8,0,0,0);ts=+t2}else ts=Date.now()+(+d.schedat)*60e3;const v=draft[cur];close();sendMsg({t:'text',text:v},{sched:ts})}
+ else if('schedpro' in d){if(!isPlus()){close();tab='skynet';renderAll();toast('El programador recurrente es de Vokkia Plus / Empresarial');return}schedProMenu()}
+ else if(d.spsel){schedSel.has(d.spsel)?schedSel.delete(d.spsel):schedSel.add(d.spsel);t.querySelector('.ck').classList.toggle('on')}
+ else if('schedprocrear' in d){schedProCrear()}
  else if(d.pay){paySend(d.pay)}
  else if('payrec' in d){payRecarga()}
  else if('payreset' in d){payReset()}
@@ -2568,7 +2594,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-08-v132';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-08-v133';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
