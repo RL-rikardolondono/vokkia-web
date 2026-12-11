@@ -985,7 +985,33 @@ async function vkEnviarRec(){try{
  const items=(S.rtSched||[]).filter(s=>s&&s.at>Date.now()-6e4&&s.ch&&s.m).map(s=>{if(!s.id)s.id='sp'+s.at+Math.random().toString(36).slice(2,6);return{id:s.id,to:s.ch,texto:(s.m.text||'').slice(0,480),cuando:new Date(s.at).toISOString(),rep:s.rep||'una',hhmm:s.hhmm||'08:00'}});
  await fetch(VK_REC_API+'/api/vk/rec',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({owner,items})});
 }catch(e){console.warn('vkRec',e&&e.message)}}
-function vkInit(){try{vkSuscribir();vkEnviarRec()}catch(e){}}
+/* ---- Suscripción Vokkia Empresarial (pago con Bold, activación automática) ---- */
+function vkUid(){try{return (tn&&tn.getCurrentUserID&&tn.getCurrentUserID())||(S.rt&&S.rt.uid)||''}catch(e){return ''}}
+function vkPagarBold(prueba){
+ const uid=vkUid();
+ if(!prueba&&!uid){toast('Entre a su cuenta de Vokkia para suscribirse');return}
+ const plan=prueba?'vokkia-empresarial:prueba':'vokkia-empresarial:mensual';
+ const emp=prueba?'plataforma':uid;
+ const url='https://skynetgenesis.com/bold-firma.php?plan='+encodeURIComponent(plan)+'&empresa='+encodeURIComponent(emp)+'&meses=1&volver='+encodeURIComponent('https://skynetgenesis.com/');
+ if(!prueba){S.bizPagoPend=Date.now();save();vkPollEstado(18)}
+ try{window.open(url,'_blank')||(location.href=url)}catch(e){location.href=url}
+ toast(prueba?'Abriendo el pago de prueba…':'Abriendo el pago seguro de Bold. Al terminar, vuelva a Vokkia.');
+}
+async function vkEstado(){const uid=vkUid();if(!uid)return null;try{const r=await fetch(VK_REC_API+'/api/vk/estado?uid='+encodeURIComponent(uid));if(!r.ok)return null;return await r.json()}catch(e){return null}}
+async function vkAplicarEstado(j){
+ if(!j||!j.activo)return false;
+ S.biz=S.biz||{};const yaActivo=!!S.biz.paid;
+ if(!S.biz.paid)S.biz.paid=Date.now();
+ S.biz.hasta=j.pagado_hasta||S.biz.hasta||'';
+ if(!S.biz.plan)S.biz.plan='mensual';
+ S.bizPagoPend=0;save();
+ if(!yaActivo){toast('¡Listo! Vokkia Empresarial quedó activa en su cuenta');try{renderAll()}catch(e){}}
+ return true;
+}
+let _vkPoll=0;
+function vkPollEstado(veces){clearInterval(_vkPoll);let n=0;_vkPoll=setInterval(async()=>{n++;const j=await vkEstado();if((await vkAplicarEstado(j))||n>=(veces||18))clearInterval(_vkPoll)},5000)}
+document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&S&&S.bizPagoPend){vkEstado().then(vkAplicarEstado);vkPollEstado(8)}}catch(e){}});
+function vkInit(){try{vkSuscribir();vkEnviarRec();vkEstado().then(vkAplicarEstado)}catch(e){}}
 async function rtVoz(){const ss=await navigator.mediaDevices.getUserMedia({audio:true});const op=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?{mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:12000}:{audioBitsPerSecond:12000};const mr=new MediaRecorder(ss,op);const ch=[];mr.ondataavailable=e=>e.data.size&&ch.push(e.data);mr.start();return {mr,ss,ch}}
 const rtFin=r=>new Promise(ok=>{if(!r||!r.mr||r.mr.state==='inactive')return ok(null);r.mr.onstop=()=>{r.ss.getTracks().forEach(t=>t.stop());const b=new Blob(r.ch,{type:r.mr.mimeType||'audio/webm'});const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)};r.mr.stop()});
 /* llamadas 1 a 1 */
@@ -1598,7 +1624,7 @@ document.addEventListener('input',e=>{if(e.target.closest('[data-oficonv]'))ofiC
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='plpdf'){const f=e.target.files&&e.target.files[0];if(f)pvRender(f);return}if(e.target&&e.target.id==='plimg'){const f=e.target.files&&e.target.files[0];if(f)plFotoPDF(f);return}if(e.target&&e.target.id==='ofiScf'){const fs=[...(e.target.files||[])];if(!fs.length)return;OFI.scan=OFI.scan||[];let left=fs.length;fs.forEach(f=>{const rd=new FileReader();rd.onload=()=>{OFI.scan.push(rd.result);if(--left===0)ofiScan()};rd.onerror=()=>{if(--left===0)ofiScan()};rd.readAsDataURL(f)})}},true);
 setTimeout(()=>{try{ofiProg()}catch(e){}},3200);
 /* ===================== OFICINA PREMIUM ===================== */
-function isPlus(){return !!(S&&S.owned&&S.owned.plus)}
+function isPlus(){return !!(S&&((S.owned&&S.owned.plus)||(S.biz&&S.biz.paid)))}
 const OAPPS={
  pdf:{n:'PDF-IA',u:'https://play.google.com/store/apps/details?id=com.skynetgenesis.pdfia',p:'escanear, editar y firmar PDF en su teléfono'},
  factura:{n:'Factura-IA',u:'https://skynetgenesis.com',p:'factura electrónica DIAN'},
@@ -1865,7 +1891,7 @@ function settings(sec){if(sec==='')return settingsRoot();if(sec===undefined)sec=
  <div class="srow" data-s="enlaces links" style="flex-direction:column;align-items:stretch;gap:4px"><div>Enlaces<small>Su página, Instagram u otro enlace (uno por línea). Aparecen en su perfil.</small></div><textarea class="fld" id="myl" rows="2" maxlength="300" placeholder="https://skynetgenesis.com">${esc((S.me.links||[]).join('\n'))}</textarea></div>
  ${BT('savecta','Guardar cuenta','Nombre, info, usuario y enlaces','Guardar')}
  <div class="shead" data-h>Cuenta de empresa</div>
- ${S.biz?BT('bizpanel','Panel de empresa',esc(S.biz.n)+' · plan '+PLANES.find(x=>x.id===S.biz.plan).n,'Abrir'):BT('bizform','Vokkia Business','Perfil de empresa, respuestas automáticas, citas y canal oficial · desde $49.900/mes','Cambiar')}
+ ${S.biz?BT('bizpanel','Panel de empresa',esc(S.biz.n)+' · plan '+((PLANES.find(x=>x.id===S.biz.plan)||PLANES[0]).n),'Abrir'):BT('bizform','Vokkia Business','Perfil de empresa, respuestas automáticas, citas y canal oficial · desde $49.900/mes','Cambiar')}
  <div class="shead" data-h>Privacidad</div>
  ${SEL('who','Quién puede escribirme','Con «Solo mis contactos», los demás llegan a Solicitudes',[['todos','Todos'],['contactos','Solo mis contactos']])}${SEL('last','Hora de últ. vez y en línea','Si elige Nadie, tampoco verá la de los demás',[['todos','Todos'],['nadie','Nadie']])}${SEL('photo','Foto de perfil','Quién ve su foto',[['todos','Todos'],['nadie','Nadie']])}
  ${TG('read','Confirmaciones de lectura','Palomitas azules al leer (si lo apaga, tampoco ve las de otros)')}
@@ -2244,10 +2270,10 @@ const NIVTXT={propio:'un nombre reservado de SkyNet Genesis y sus empresas',glob
 function avisoProt(r,paraEmpresa){open(hd('🛡 Nombre protegido')+`<div class="cb"><p style="margin-top:0">«<b>${esc(r.p)}</b>» es ${NIVTXT[r.niv]}. Para evitar suplantaciones, en ${esc(S.name)} solo lo puede usar su titular.</p>${r.niv==='propio'?'<p>Este nombre está reservado y no se puede solicitar.</p>':`<p>${r.niv==='famoso'?'Si usted es esta persona, solicite la verificación con su documento de identidad y una red social oficial.':r.niv==='gobierno'?'Si es funcionario autorizado, solicite la cuenta con el NIT de la entidad y el acto de nombramiento.':'Si usted representa esta marca o empresa, solicite la verificación con el NIT, el certificado de Cámara de Comercio y el registro de la marca.'}</p><button class="btn" data-solver="${esc(r.p)}">Solicitar verificación</button>`}<button class="btn gh" data-close>Usar otro nombre</button></div>`)}
 
 /* ---------- Vokkia Business ---------- */
-const PLANES=[{id:'bas',n:'Básico',p:49900,d:'1 asesor · respuestas automáticas · citas y recordatorios',as:1},{id:'pro',n:'Profesional',p:99900,d:'5 asesores · canal oficial con sello · estadísticas',as:5},{id:'emp',n:'Empresa',p:199900,d:'Asesores ilimitados · varias sedes · envíos masivos de avisos',as:999}];
+const PLANES=[{id:'mensual',n:'Vokkia Empresarial',p:49900,d:'Empleados ilimitados · recordatorios y cobros programados · perfil de empresa, respuestas automáticas y canal oficial',as:999}];
 const CATS=['Salud','Educación','Comercio','Restaurante','Servicios profesionales','Belleza','Transporte','Gobierno','Iglesia o fundación','Otro'];
 const pesos=n=>'$'+n.toLocaleString('es-CO');
-let bizTab='perfil',bizPlan='pro';
+let bizTab='perfil',bizPlan='mensual';
 function bizForm(){open(hd('Cambiar a cuenta de empresa')+`<div class="cb"><p style="margin-top:0;color:var(--soft)">Vokkia Business: atienda a sus clientes con perfil de empresa, respuestas automáticas, citas y canal oficial. <b>Mensajes ilimitados</b>, sin cobro por mensaje.</p>
  <label for="bn">Nombre comercial</label><input class="fld" id="bn" maxlength="60" placeholder="Ej.: Panadería La Esquina">
  <label for="bu">Usuario de la empresa (@)</label><input class="fld" id="bu" maxlength="30" placeholder="@panaderialaesquina">
@@ -2257,7 +2283,7 @@ function bizForm(){open(hd('Cambiar a cuenta de empresa')+`<div class="cb"><p st
  <label>Plan mensual</label>${PLANES.map(pl=>`<button class="plan ${bizPlan===pl.id?'on':''}" data-bplan="${pl.id}"><b>${pl.n} · ${pesos(pl.p)}/mes</b><small>${pl.d}</small></button>`).join('')}
  <p id="bmsg" style="font-size:13px;color:var(--soft)">Revisamos el nombre contra ${PIX?PIX.total.toLocaleString('es-CO')+' nombres protegidos y '+PIX.fam.toLocaleString('es-CO')+' figuras públicas':'la lista de nombres protegidos'}.</p>
  <button class="btn" data-bcrear>Crear cuenta de empresa</button></div>`)}
-function bizPanel(){const B=S.biz;const pl=PLANES.find(x=>x.id===B.plan);const T=[['perfil','Perfil'],['auto','Respuestas automáticas'],['catalogo','Catálogo'],['stats','Estadísticas'],['plan','Plan y pago']];
+function bizPanel(){const B=S.biz;const pl=PLANES.find(x=>x.id===B.plan)||PLANES[0];const T=[['perfil','Perfil'],['auto','Respuestas automáticas'],['catalogo','Catálogo'],['stats','Estadísticas'],['plan','Plan y pago']];
  const chatsBiz=S.chats.filter(c=>c.type!=='self').length,msgs=S.chats.reduce((a,c)=>a+c.msgs.length,0);
  let body='';
  if(bizTab==='perfil')body=`<div class="srow"><div><b style="font-size:18px">${esc(B.n)}</b>${B.ok?VB:'<span class="tagbiz">Verificación en revisión</span>'}<small>@${esc(B.u)} · ${esc(B.cat)} · ${esc(B.ci)} · NIT ${esc(B.nit)}</small></div></div>
@@ -2272,7 +2298,7 @@ function bizPanel(){const B=S.biz;const pl=PLANES.find(x=>x.id===B.plan);const T
  if(bizTab==='catalogo')body=`${(B.cat2||[]).map((it,i)=>`<div class="srow"><div><b>${esc(it.n)}</b><small>${pesos(it.p)}</small></div><button class="ib" data-bdel="${i}" aria-label="Quitar" style="color:#EA0038">${ic('trash')}</button></div>`).join('')||'<p style="color:var(--soft);margin-top:0">Aún no hay productos o servicios.</p>'}
   <label for="bin">Producto o servicio</label><input class="fld" id="bin" maxlength="50" placeholder="Ej.: Consulta de medicina general"><label for="bip">Precio (pesos)</label><input class="fld" id="bip" inputmode="numeric" placeholder="50000"><button class="btn" data-badd>Agregar al catálogo</button>`;
  if(bizTab==='stats')body=`<div class="stat"><div><b>${chatsBiz}</b>Conversaciones</div><div><b>${msgs}</b>Mensajes</div><div><b>${Math.max(1,Math.round(msgs/6))} min</b>Tiempo de respuesta</div><div><b>${pl.as>100?'∞':pl.as}</b>Asesores del plan</div></div><p style="font-size:13px;color:var(--soft)">Datos de prueba: en la versión publicada se calculan con sus conversaciones reales.</p>`;
- if(bizTab==='plan')body=PLANES.map(x=>`<button class="plan ${B.plan===x.id?'on':''}" data-bchplan="${x.id}"><b>${x.n} · ${pesos(x.p)}/mes</b><small>${x.d}</small></button>`).join('')+`<p style="font-size:13px;color:var(--soft)">${ENPLAY?'Suscripción mensual en Google Play. Se cancela cuando quiera desde Google Play.':'Pago mensual con Bold. Del día 1 al 5 se avisa; si no se paga, la cuenta vuelve a ser personal hasta ponerse al día.'}</p><button class="btn" data-bpay>${ENPLAY?'Suscribirme por '+pesos(pl.p)+'/mes':'Pagar '+pesos(pl.p)+' con Bold'}</button><button class="btn gh" data-bquit>Volver a cuenta personal</button>`;
+ if(bizTab==='plan')body=(B.paid?`<div class="srow" style="background:var(--soft-bg,#E8F1FA);border-radius:10px"><div><b>✓ Vokkia Empresarial activa</b><small>${B.hasta?'Pagada hasta el '+new Date(B.hasta).toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'}):'Suscripción al día'}</small></div></div>`:'')+PLANES.map(x=>`<button class="plan ${B.plan===x.id?'on':''}" data-bchplan="${x.id}"><b>${x.n} · ${pesos(x.p)}/mes</b><small>${x.d}</small></button>`).join('')+`<p style="font-size:13px;color:var(--soft)">${ENPLAY?'Suscripción mensual en Google Play. Se cancela cuando quiera desde Google Play.':'Pago mensual con Bold (tarjeta, PSE o Bre-B). La cuenta se activa sola al confirmar el pago. Del día 1 al 5 se avisa; si no se paga, vuelve a ser personal hasta ponerse al día.'}</p><button class="btn" data-bpay>${ENPLAY?'Suscribirme por '+pesos(pl.p)+'/mes':(B.paid?'Renovar un mes ('+pesos(pl.p)+') con Bold':'Pagar '+pesos(pl.p)+' con Bold')}</button><button class="btn gh" data-bquit>Volver a cuenta personal</button>${(S.rt&&typeof CREA_UID!=='undefined'&&S.rt.uid===CREA_UID)?`<button class="btn gh" data-bprueba style="margin-top:8px">Pago de prueba ($1.000)</button>`:''}`;
  open(hd('Panel de empresa')+`<div class="cb"><div class="bizt">${T.map(([k,l])=>`<button class="${bizTab===k?'on':''}" data-btab="${k}">${l}</button>`).join('')}</div>${body}</div>`)}
 
 /* ---------- eventos ---------- */
@@ -2399,7 +2425,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if('badd' in d){const n=$('#bin').value.trim(),pr=+$('#bip').value.replace(/\D/g,'');if(!n||!pr){toast('Escriba el nombre y el precio');return}(S.biz.cat2=S.biz.cat2||[]).push({n,p:pr});save();bizPanel()}
  else if(d.bdel!==undefined){S.biz.cat2.splice(+d.bdel,1);save();bizPanel()}
  else if(d.bchplan){S.biz.plan=d.bchplan;save();bizPanel();toast('Plan cambiado')}
- else if('bpay' in d){if(ENPLAY)pagarPlanPlay();else toast('El pago con Bold se activa muy pronto. Por ahora la cuenta queda en prueba')}
+ else if('bpay' in d){if(ENPLAY)pagarPlanPlay();else vkPagarBold(false)}
+ else if('bprueba' in d){vkPagarBold(true)}
  else if('bquit' in d){S.biz=null;save();close();renderAll();toast('Volvió a cuenta personal')}
  else if('tusearch' in d){const s=$('#tusq');if(s){s.style.display='';$('#sq2').focus()}}
  else if('tuplus' in d){$('#ov').classList.remove('on');tab='skynet';renderAll()}
@@ -2646,7 +2673,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-09-v139';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-10-v140';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
