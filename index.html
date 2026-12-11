@@ -2271,13 +2271,13 @@ function avisoProt(r,paraEmpresa){open(hd('🛡 Nombre protegido')+`<div class="
 
 /* ---------- Vokkia Business ---------- */
 const PLANES=[{id:'mensual',n:'Vokkia Empresarial',p:49900,d:'Empleados ilimitados · recordatorios y cobros programados · perfil de empresa, respuestas automáticas y canal oficial',as:999}];
-const CATS=['Salud','Educación','Comercio','Restaurante','Servicios profesionales','Belleza','Transporte','Gobierno','Iglesia o fundación','Otro'];
+const CATS=['Salud','Educación','Tecnología y software','Comercio y tiendas','Restaurante y comida','Servicios profesionales','Belleza y estética','Finanzas y seguros','Construcción','Inmobiliaria','Industria y manufactura','Agropecuario','Transporte y logística','Turismo y hotelería','Entretenimiento y eventos','Deportes y gimnasios','Moda y ropa','Arte y cultura','Medios y comunicación','Mascotas y veterinaria','Automotriz','Gobierno','Iglesia o fundación','Otro'];
 const pesos=n=>'$'+n.toLocaleString('es-CO');
 let bizTab='perfil',bizPlan='mensual';
 function bizForm(){open(hd('Cambiar a cuenta de empresa')+`<div class="cb"><p style="margin-top:0;color:var(--soft)">Vokkia Business: atienda a sus clientes con perfil de empresa, respuestas automáticas, citas y canal oficial. <b>Mensajes ilimitados</b>, sin cobro por mensaje.</p>
  <label for="bn">Nombre comercial</label><input class="fld" id="bn" maxlength="60" placeholder="Ej.: Panadería La Esquina">
  <label for="bu">Usuario de la empresa (@)</label><input class="fld" id="bu" maxlength="30" placeholder="@panaderialaesquina">
- <label for="bnit">NIT</label><input class="fld" id="bnit" maxlength="15" inputmode="numeric" placeholder="900123456-7">
+ <label for="bnit">NIT</label><input class="fld" id="bnit" maxlength="15" inputmode="text" autocomplete="off" placeholder="900123456-7"><small style="display:block;color:var(--soft);margin-top:4px">Con el dígito de verificación, p. ej. 900123456-7</small>
  <label for="bc">Categoría</label><select class="fld" id="bc">${CATS.map(c=>`<option>${c}</option>`).join('')}</select>
  <label for="bci">Ciudad</label><input class="fld" id="bci" maxlength="40" placeholder="Santa Marta">
  <label>Plan mensual</label>${PLANES.map(pl=>`<button class="plan ${bizPlan===pl.id?'on':''}" data-bplan="${pl.id}"><b>${pl.n} · ${pesos(pl.p)}/mes</b><small>${pl.d}</small></button>`).join('')}
@@ -2673,7 +2673,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-10-v140';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-11-v141';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
