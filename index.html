@@ -696,7 +696,7 @@ async function e2eCifrarArchivo(f){const raw=crypto.getRandomValues(new Uint8Arr
  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,await f.arrayBuffer());return {file:new File([ct],'vk'+Date.now()+'.bin',{type:'application/octet-stream'}),ek:{k:b64e(raw),iv:b64e(iv)}}}
 function e2eArchURL(ref){const u=rtURL(ref);const mm=u.match(/\/v0\/file\/s\/([^?]+)\?(.*)$/);return mm?ARCH+'/f/'+mm[1]+'?'+mm[2]:u}
 async function e2eBajar(ref){const inf=E2E.medInfo[ref];if(!inf)throw new Error('sin datos');const st=E2E.med[ref]=E2E.med[ref]||{};if(st.url)return st.url;if(st.p)return st.p;
- st.p=(async()=>{const r=await fetch(e2eArchURL(ref));if(r.status===404)throw new Error('vencido');if(!r.ok)throw new Error('red');const ct=await r.arrayBuffer();
+ st.err=null;st.p=(async()=>{const ctrl=new AbortController();const tmo=setTimeout(()=>ctrl.abort(),45000);let r;try{r=await fetch(e2eArchURL(ref),{signal:ctrl.signal})}finally{clearTimeout(tmo)}if(r.status===404)throw new Error('vencido');if(!r.ok)throw new Error('red');const ct=await r.arrayBuffer();
   const k=await crypto.subtle.importKey('raw',b64d(inf.ek.k),'AES-GCM',false,['decrypt']);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(inf.ek.iv)},k,ct);
   st.url=URL.createObjectURL(new Blob([pt],{type:inf.mime||'application/octet-stream'}));return st.url})();
  try{return await st.p}catch(e){st.p=null;st.err=e.message;throw e}}
@@ -1164,7 +1164,7 @@ function bubble(ch,m,cont){
  if(m.fwd)body+=`<div class="fw">${ic('fwd')} Reenviado</div>`;
  if(m.rep){const r=ch.msgs.find(x=>x.id===m.rep);if(r)body+=`<div class="q"><b>${r.f==='me'?'Tú':esc(CT[r.f]?.n||'')}</b><span>${esc(prev(r))}</span></div>`}
  if(m.t==='img')body+=(!me&&!m.f.length?'':'')+(S.priv.unknownMedia||CT[m.f]?.k!==0||me?`<img src="${esc(m.src)}" alt="Foto">`:`<div class="sys" style="margin:0">${ic('shield')} Foto de un número desconocido bloqueada</div>`)+(m.text?`<div style="margin-top:4px">${fmt(m.text)}</div>`:'');
- if(m.t==='video'&&m.enc&&!m.src)body+=`<button data-encget="${esc(m.enc)}" style="width:240px;max-width:100%;height:150px;border-radius:8px;background:#111b21;color:#fff;display:grid;place-items:center;text-align:center;font-size:14px">${ic('lock')}<span>🎥 Video cifrado<br><small>${E2E.med[m.enc]&&E2E.med[m.enc].p?'Descifrando…':'Toque para ver · '+pesoTxt(m.size||0)}</small></span></button>`;
+ if(m.t==='video'&&m.enc&&!m.src)body+=`<button data-encget="${esc(m.enc)}" style="width:240px;max-width:100%;height:150px;border-radius:8px;background:#111b21;color:#fff;display:grid;place-items:center;text-align:center;font-size:14px">${ic('lock')}<span>🎥 Video cifrado<br><small>${(()=>{const s=E2E.med[m.enc]||{};return s.p?'Descifrando…':(s.err&&s.err!=='vencido'?'No se pudo abrir · toque para reintentar':(s.err==='vencido'?'Ya no disponible (30 días)':'Toque para ver · '+pesoTxt(m.size||0)))})()}</small></span></button>`;
  else if(m.t==='video')body+=m.pend!=null?`<div style="position:relative"><video muted playsinline preload="metadata" src="${esc(m.src)}" style="max-width:100%;max-height:60vh;border-radius:8px;display:block;background:#000;filter:brightness(.55)"></video><div style="position:absolute;inset:0;display:grid;place-items:center"><div style="width:58px;height:58px;border-radius:50%;background:conic-gradient(#fff ${m.pend*3.6}deg,rgba(255,255,255,.25) 0);display:grid;place-items:center"><div style="width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700">${m.pend}%</div></div></div></div>`:`<video controls preload="${S.priv.autoVid===0?'none':'metadata'}" playsinline src="${esc(m.src)}" style="max-width:100%;max-height:60vh;border-radius:8px;display:block;background:#000"></video>`;
  if(m.t==='doc'&&m.enc)body+=`<button data-encdoc="${esc(m.enc)}" style="display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;background:rgba(0,0,0,.06);color:inherit;text-align:left;width:100%"><span style="font-size:26px">📄</span><span><b>${esc(m.name)}</b><br><small>${pesoTxt(m.size||0)} · 🔒 Toque para abrir</small></span></button>`;
  else if(m.t==='doc')body+=`<a data-docabrir href="${esc(m.src)}" target="_blank" rel="noopener" download="${esc(m.name)}" style="display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;background:rgba(0,0,0,.06);color:inherit;text-decoration:none"><span style="font-size:26px">📄</span><span><b>${esc(m.name)}</b><br><small>${pesoTxt(m.size||0)} · ${m.pend!=null?'Enviando '+m.pend+'%':'Toque para abrir'}</small></span></a>`;
@@ -1976,13 +1976,19 @@ async function audio16k(url){const ab=await(await fetch(url)).arrayBuffer();cons
  const off=new OfflineAudioContext(1,Math.max(1,Math.ceil(buf.duration*16000)),16000);const sn=off.createBufferSource();sn.buffer=buf;sn.connect(off.destination);sn.start();const rb=await off.startRendering();return rb.getChannelData(0)}
 async function vozTexto(id){const ch=getCh(cur);if(!ch)return;const m=ch.msgs.find(x=>x.id===id);if(!m||!m.src){toast('No hay audio para pasar a texto');return}
  if(m._vt){return}m._vt=1;m.tr='Pasando a texto… (la 1.ª vez descarga el motor, puede tardar)';keepScroll(renderMain);
+ let w=null,tmo=null;
  try{const pcm=await audio16k(m.src);
-  window.__asr=window.__asr||(async()=>{const t=await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');t.env.allowLocalModels=false;t.env.useBrowserCache=true;return t.pipeline('automatic-speech-recognition','Xenova/whisper-tiny')})();
-  const asr=await window.__asr;
-  const out=await asr(pcm,{language:'spanish',task:'transcribe',chunk_length_s:30});
-  const txt=((out&&out.text)||'').trim();
+  const txt=await new Promise((res,rej)=>{
+   const src="let asr=null;self.onmessage=async(e)=>{try{if(!asr){const t=await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');t.env.allowLocalModels=false;t.env.useBrowserCache=true;asr=await t.pipeline('automatic-speech-recognition','Xenova/whisper-tiny',{progress_callback:p=>{if(p&&p.status==='progress'&&p.progress!=null)self.postMessage({prog:Math.round(p.progress)})}});}self.postMessage({working:1});const out=await asr(e.data.pcm,{language:'spanish',task:'transcribe',chunk_length_s:30});self.postMessage({text:((out&&out.text)||'').trim()})}catch(err){self.postMessage({error:String((err&&err.message)||err)})}};";
+   try{w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})),{type:'module'})}catch(err){rej(new Error('nowork'));return}
+   tmo=setTimeout(()=>rej(new Error('timeout')),180000);
+   w.onmessage=(ev)=>{const d=ev.data||{};if(d.prog!=null){m.tr='Descargando el motor… '+d.prog+'%';keepScroll(renderMain);return}if(d.working){m.tr='Pasando a texto… (puede tardar)';keepScroll(renderMain);return}if(d.text!=null){res(d.text);return}if(d.error){rej(new Error(d.error))}};
+   w.onerror=(ev)=>rej(new Error((ev&&ev.message)||'worker'));
+   w.postMessage({pcm},[pcm.buffer]);
+  });
   m.tr=txt||'No se entendió el audio';}
- catch(e){m.tr='No se pudo pasar a texto (revise la conexión)';}
+ catch(e){const msg=(e&&e.message)||'';m.tr=msg==='timeout'?'El motor tardó demasiado en este teléfono. Intente con una nota de voz más corta o con mejor conexión.':'No se pudo pasar a texto (revise la conexión).';}
+ finally{if(tmo)clearTimeout(tmo);if(w)try{w.terminate()}catch(_){}}
  m._vt=0;save();keepScroll(renderMain)}
 /* ---------- Traducir mensajes (API MyMemory, misma del traductor de la Oficina) ---------- */
 function detLang(t){t=(' '+String(t||'').toLowerCase()+' ');const H={es:['ñ','¿','¡',' que ',' de ',' la ',' el ',' los ',' para ',' con ',' está ',' hola ',' gracias ',' por ',' qué ',' muy ',' pero '],en:[' the ',' and ',' you ',' for ',' hello ',' hi ',' thanks ',' thank ',' is ',' are ',' to ',' what ',' please ',' with '],pt:['ã','õ',' você ',' obrigado ',' não ',' está ',' com ',' olá ',' por favor ',' muito '],it:[' perché ',' sono ',' grazie ',' ciao ',' gli ',' sei ',' molto ',' per favore '],fr:['ç',' être ',' bonjour ',' merci ',' est ',' vous ',' je ',' pour ',' avec ',' très ',' s\'il '],de:['ß',' danke ',' und ',' ist ',' nicht ',' hallo ',' bitte ',' sehr ',' mit ',' ich ']};let best='en',bs=0;for(const k in H){let s=0;H[k].forEach(w=>{if(t.indexOf(w)>=0)s++});if(s>bs){bs=s;best=k}}return best}
@@ -2673,7 +2679,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-11-v141';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-12-v142';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
