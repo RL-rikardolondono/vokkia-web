@@ -1695,7 +1695,8 @@ async function ocrRun(file){const box=$('#ocrr');if(box)box.innerHTML='<p style=
 
 /* 9. Traductor */
 function tradOpts(sel){return [['es','Español'],['en','Inglés'],['pt','Portugués'],['it','Italiano'],['fr','Francés'],['de','Alemán']].map(([v,l])=>`<option value="${v}" ${v===sel?'selected':''}>${l}</option>`).join('')}
-function ofiTrad(){ofiOpen('Traductor',`<div style="display:flex;gap:8px"><select id="tfrom" class="fld" style="margin:0">${tradOpts('es')}</select><select id="tto" class="fld" style="margin:0">${tradOpts('en')}</select></div><textarea id="ttx" class="fld" rows="4" placeholder="Escriba el texto" style="margin:8px 0 0"></textarea><button class="btn" data-ofipact="trgo">Traducir</button><div id="trr" style="margin-top:12px;font-size:16px"></div>`+ofiPromo('play'))}
+function ofiTrad(){ofiOpen('Traductor',`<div style="display:flex;gap:8px"><select id="tfrom" class="fld" style="margin:0">${tradOpts('es')}</select><select id="tto" class="fld" style="margin:0">${tradOpts('en')}</select></div><textarea id="ttx" class="fld" rows="4" placeholder="Escriba el texto o dicte con el micrófono" style="margin:8px 0 0"></textarea>${srSupported()?`<button class="btn gh" id="tdict" data-ofipact="trdict" style="margin-top:8px">🎙️ Dictar</button>`:''}<button class="btn" data-ofipact="trgo" style="margin-top:8px">Traducir</button><div id="trr" style="margin-top:12px;font-size:16px"></div>`+ofiPromo('play'))}
+function tradDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('Este teléfono no permite dictar aquí');return}const b=()=>$('#tdict');if(OFI.trOn){srStop();OFI.trOn=false;const x=b();if(x){x.textContent='🎙️ Dictar';x.style.background=''}return}const locs={es:'es-CO',en:'en-US',pt:'pt-BR',it:'it-IT',fr:'fr-FR',de:'de-DE'};const r=new SR();OFI.sr=r;r.lang=locs[(($('#tfrom')||{}).value)]||'es-CO';r.continuous=true;r.interimResults=false;r.onresult=e=>{let add='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)add+=(add?' ':'')+e.results[i][0].transcript}const t=$('#ttx');if(t&&add)t.value=(t.value?t.value.trim()+' ':'')+add};r.onend=()=>{OFI.trOn=false;const x=b();if(x){x.textContent='🎙️ Dictar';x.style.background=''}};r.onerror=()=>{OFI.trOn=false;const x=b();if(x){x.textContent='🎙️ Dictar';x.style.background=''}};try{r.start();OFI.trOn=true;const x=b();if(x){x.textContent='■ Detener';x.style.background='#EA0038'}}catch(e){toast('No se pudo iniciar el micrófono')}}
 async function tradGo(){const t=(($('#ttx')||{}).value||'').trim();if(!t){toast('Escriba el texto');return}const from=($('#tfrom')||{}).value,to=($('#tto')||{}).value;const r=$('#trr');if(r)r.innerHTML='<span style="color:var(--soft)">Traduciendo…</span>';try{const res=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(t)+'&langpair='+from+'|'+to);const j=await res.json();const out=j&&j.responseData&&j.responseData.translatedText;OFI.trLast=out||'';if(r)r.innerHTML=out?`<div style="background:var(--chat);border-radius:12px;padding:14px">${esc(out)}</div><button class="btn gh" data-ofipact="trcopy" style="margin-top:8px">Copiar</button>`:'No se pudo traducir'}catch(e){if(r)r.innerHTML='<span style="color:var(--soft)">Sin conexión para traducir</span>'}}
 
 /* 10. Voz a texto */
@@ -1706,7 +1707,7 @@ function vozTog(){const SR=window.SpeechRecognition||window.webkitSpeechRecognit
 
 /* dispatcher premium */
 function ofiProDispatch(d){
- if(('ofipact' in d)&&!/^voz/.test(d.ofipact)){srStop()}
+ if(('ofipact' in d)&&!/^(voz|trdict)/.test(d.ofipact)){srStop()}
  if('ofipro' in d){if(!isPlus()){ofiPlusLock(d.ofipro);return}({iva:ofiIVA,tarjeta:ofiVcard,recibo:ofiRecibo,cuotas:ofiCuotas,pdflec:ofiPdfLec,marca:ofiMarca,comp:ofiComp,ocr:ofiOCR,trad:ofiTrad,voz:ofiVoz}[d.ofipro]||oficina)();return}
  if('ofipact' in d){const i=d.ofipact.indexOf(':');const a=i<0?d.ofipact:d.ofipact.slice(0,i);const arg=i<0?'':d.ofipact.slice(i+1);
   switch(a){
@@ -1728,6 +1729,7 @@ function ofiProDispatch(d){
    case 'plfoto':{const f=$('#plimg');if(f){f.value='';f.click()}break}
    case 'ocrcopy':{const t=$('#ocrt');if(t&&navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>toast('Copiado'),()=>toast('No se pudo'));break}
    case 'trgo':tradGo();break;
+   case 'trdict':tradDict();break;
    case 'trcopy':if(OFI.trLast&&navigator.clipboard)navigator.clipboard.writeText(OFI.trLast).then(()=>toast('Copiado'),()=>toast('No se pudo'));break;
    case 'voztog':vozTog();break;
    case 'vozcopy':{const t=$('#vozt');if(t&&navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>toast('Copiado'),()=>toast('No se pudo'));break}
@@ -2706,7 +2708,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-13-v147';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-13-v148';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
