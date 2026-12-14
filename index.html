@@ -212,7 +212,11 @@ select.fld{padding:10px 12px}
 .item .ico{font-size:26px}.item b{font-size:14.5px}.item small{color:var(--soft);font-size:12.5px;flex:1}
 .item button{border-radius:18px;padding:7px 10px;font-weight:800;font-size:13px;background:var(--brand);color:#fff;display:flex;gap:5px;align-items:center;justify-content:center}
 .item button.own{background:var(--panel2);color:var(--brandD)}
-.sug{margin:8px 22px;padding:13px 15px;border-radius:18px;background:linear-gradient(135deg,#13599C,#1866B0);color:#fff}
+.sug{display:flex;align-items:center;gap:10px;margin:8px 16px;padding:8px 10px 8px 14px;border-radius:14px;background:rgba(74,155,232,.12);color:var(--ink);font-size:13.5px}
+.sug .sugt{flex:1;line-height:1.25}
+.sug .sugt b{color:var(--brand2)}
+.sug .sugb{flex:none;padding:7px 15px;border-radius:20px;font-weight:700;font-size:13px;background:var(--brand);color:#fff}
+.sug .sugx{flex:none;width:28px;height:28px;border-radius:50%;background:none;color:var(--soft);display:flex;align-items:center;justify-content:center}
 .sug h3{margin:0 0 4px;font-size:19px;line-height:1.2}.sug p{margin:0 0 12px;opacity:.92;font-size:14px}
 .sug .bar{height:8px;border-radius:8px;background:rgba(255,255,255,.25);overflow:hidden}.sug .bar i{display:block;height:100%;background:#FFE08A;border-radius:8px}
 .sug small{display:block;margin-top:6px;font-size:13px;opacity:.95}
@@ -1118,7 +1122,7 @@ function chatRow(c){const m=last(c),ty=typing[c.id];const fr=c.type==='g'&&m.f!=
  const _sc=selMode==='chats';const _son=selSet.has(c.id);return `<button class="row ${cur===c.id?'on':''} ${_sc&&_son?'selon':''}" data-chat="${c.id}">${_sc?`<span class="selck" style="width:22px;height:22px;border-radius:50%;border:2px solid ${_son?'var(--brand)':'var(--soft)'};background:${_son?'var(--brand)':'transparent'};color:#fff;display:flex;align-items:center;justify-content:center;flex:none;font-size:13px">${_son?'✓':''}</span>`:''}${chAv(c)}<div class="rb"><div class="r1"><b>${nm(c)}</b><small class="${c.unread&&!c.muted?'u':''}">${m.ts?when(m.ts):''}</small></div><div class="r2"><span>${pv}</span><span style="display:flex;gap:4px;align-items:center;overflow:visible;flex:none">${icons}${c.unread?`<i class="badge" style="${c.muted?'background:var(--soft)':''}">${c.unread}</i>`:''}</span></div></div></button>`}
 function invLink(){return `https://vokkia.com/?ref=${String(S.me.ph||'').replace(/\D/g,'').slice(-10)}`}
 function sugCard(){if(S.sugHide&&Date.now()-S.sugHide<3*D)return '';const n=Object.keys(S.refOk||{}).length,pc=Math.min(100,Math.round((S.coins||0)/2000));
- return `<div class="sug"><h3>Invite a su gente a Vokkia</h3><p>Por cada contacto que se registre con su enlace recibe 5.000 SkyCoins. Júntelas para Vokkia Plus.</p><div class="bar"><i style="width:${pc}%"></i></div><small>${fmtC(S.coins||0)} de 200.000 para Vokkia Plus · ${n} invitado${n===1?'':'s'}</small><div class="b2"><button class="bp" data-sugct>Mis contactos</button><button class="bs" data-copyinv="${esc(invLink())}">Compartir enlace</button></div><button class="nx" data-sughide>No me interesa por ahora</button></div>`}
+ return `<div class="sug"><div class="sugt">Invite y gane <b>5.000 SkyCoins</b> por contacto</div><button class="sugb" data-copyinv="${esc(invLink())}">Compartir</button><button class="sugx" data-sughide aria-label="Cerrar">${ic('x')}</button></div>`}
 async function sugContactos(){if(!(navigator.contacts&&navigator.contacts.select)){toast('Este teléfono no deja abrir los contactos. Use «Compartir enlace»');return}
  let sel;try{sel=await navigator.contacts.select(['name','tel'],{multiple:true})}catch(e){return}if(!sel||!sel.length)return;
  const L=[];sel.forEach(c=>{const t=(c.tel||[]).map(x=>String(x).replace(/\D/g,'').slice(-10)).find(x=>/^3\d{9}$/.test(x));if(t&&!L.some(y=>y.t===t))L.push({n:(c.name&&c.name[0])||fmtPh(t),t})});
@@ -2716,7 +2720,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-14-v150';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-14-v151';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
