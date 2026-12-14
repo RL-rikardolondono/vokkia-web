@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vokkia · mensajería</title>
+<title>Vokkia · Central de Comunicaciones</title>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2750%27 fill=%27%2313599C%27/%3E%3Cpath d=%27M57 25c-14.5 0-26 10-26 23.5 0 6.5 3 12.3 7.8 16.4L36.5 77l11.7-6c2.8.8 5.8 1.2 8.8 1.2 14.5 0 26-10.3 26-23.7S71.5 25 57 25z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
 <meta name="theme-color" content="#13599C">
-<meta name="description" content="Vokkia: mensajes, notas de voz, llamadas y videollamadas. Lo mejor de las apps de mensajería en una sola. By SkyNet Genesis.">
+<meta name="description" content="Vokkia · Central de Comunicaciones: mensajes, notas de voz, llamadas y videollamadas, perfil de empresa y herramientas de oficina, todo en una sola app. By SkyNet Genesis.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Poppins:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&family=Baloo+2:wght@400;500;600;700;800&display=swap">
 <style>
@@ -1094,7 +1094,7 @@ const TIMERS={0:'Desactivados',24:'24 horas',168:'7 días',2160:'90 días'};
 
 /* ---------- marca y tema ---------- */
 function applyBrand(){document.documentElement.style.setProperty('--font',"Roboto,'Segoe UI',system-ui");
- $('#brand').innerHTML=logo()+`<b>${esc(S.name)}</b>${S.biz?'<span class="tagbiz">Business</span>':''}`;document.title=S.name+' · mensajería';
+ $('#brand').innerHTML=logo()+`<b>${esc(S.name)}</b>${S.biz?'<span class="tagbiz">Business</span>':''}`;document.title=S.name+' · Central de Comunicaciones';
  S.accent=0;const ac=ACC[0];const rs=document.documentElement.style;if(S.accent){rs.setProperty('--brand',ac.c);rs.setProperty('--brand2',ac.c2);rs.setProperty('--brandD',ac.c)}else{rs.removeProperty('--brand');rs.removeProperty('--brand2');rs.removeProperty('--brandD')}
  const t=S.priv.theme;if(t==='auto')document.documentElement.removeAttribute('data-vt');else document.documentElement.setAttribute('data-vt',t)}
 
@@ -2708,7 +2708,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-13-v148';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-14-v149';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */

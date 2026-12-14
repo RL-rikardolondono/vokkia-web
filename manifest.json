@@ -2,7 +2,7 @@
  "id": "/",
  "name": "Vokkia",
  "short_name": "Vokkia",
- "description": "Mensajes, notas de voz, llamadas y videollamadas. By SkyNet Genesis.",
+ "description": "Central de Comunicaciones: mensajes, notas de voz, llamadas, videollamadas y herramientas de oficina. By SkyNet Genesis.",
  "start_url": "/",
  "scope": "/",
  "display": "standalone",
