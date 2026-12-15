@@ -612,15 +612,15 @@ async function vkCtoCargar(){try{if(!S.rt||!tn||!tn.isConnected())return;const t
  if(ch){save();if(typeof renderAll==='function')renderAll()}
  vkCtoSync();}catch(e){}}
 async function rtEntrar(ph,pw,nombre){const c=await rtConectar(true);
- if(nombre!==undefined){await c.createAccountBasic('v'+ph,pw,{public:{fn:nombre,ph},tags:['vk'+ph],login:true});setTimeout(async()=>{try{const rf=localStorage.getItem('vkRef');if(!rf||rf===ph)return;localStorage.removeItem('vkRef');try{earn(3000,'Bienvenida por invitación');save();toast('+3.000 SkyCoins de bienvenida')}catch(e){}const u=await rtBuscarUno(rf);if(u){await rtAbrir(u);await rtPub(u,{vk:'ref'})}}catch(e){}},4000)}
- else await c.loginBasic('v'+ph,pw);
+ if(nombre!==undefined){await c.createAccountBasic('v'+ph,await vkSecreto('v'+ph,pw),{public:{fn:nombre,ph},tags:['vk'+ph],login:true});setTimeout(async()=>{try{const rf=localStorage.getItem('vkRef');if(!rf||rf===ph)return;localStorage.removeItem('vkRef');try{earn(3000,'Bienvenida por invitación');save();toast('+3.000 SkyCoins de bienvenida')}catch(e){}const u=await rtBuscarUno(rf);if(u){await rtAbrir(u);await rtPub(u,{vk:'ref'})}}catch(e){}},4000)}
+ else await vkLoginBasic(c,'v'+ph,pw);
  S.rt={uid:c.getCurrentUserID(),tok:c.getAuthToken()};save();await rtIniciar();setTimeout(()=>e2eIniciar(pw),1500)}
 async function rtReanudar(){if(!S.rt||!S.rt.tok||!rtHay())return;try{const c=await rtConectar(true);if(!c.isAuthenticated()){c.setAuthToken(S.rt.tok);await c.loginToken(S.rt.tok.token);S.rt.tok=c.getAuthToken();save()}window.__rtFall=0;await rtIniciar()}catch(e){rtEst('');if(e&&(e.code===401||/401/.test(e.message||''))){S.rt=null;S.logged=false;save();login();toast('Su sesión venció. Entre de nuevo con su clave')}else{window.__rtFall=(window.__rtFall||0)+1;const n=window.__rtFall;rtEst(n>=3?'Sin conexión. Reintentando…':'Conectando…');if(n===4)toast('No hay conexión con el servidor. Revise sus datos o el wifi; Vokkia sigue intentando.');setTimeout(rtReanudar,Math.min(15000,1500*Math.pow(2,n-1)))}}}
 async function rtIniciar(){const me=tn.getMeTopic();setTimeout(()=>{try{const pu=me.public||{};if(!S.me.img){const f=rtFoto(pu);if(f){S.me.img=f;save();renderAll()}}if(pu.note&&!S.me.info){S.me.info=pu.note;save()}if(pu.fn&&(!S.me.n||S.me.n==='Yo')){S.me.n=pu.fn;save();renderAll()}const ph=String(S.me.ph||'').replace(/\D/g,'').slice(-10);if(ph&&pu.ph!==ph)me.setMeta({desc:{public:{...pu,ph}}}).catch(()=>{})}catch(e){}},2500);me.onSubsUpdated=()=>rtSync();me.onContactUpdate=()=>rtSync();
  if(!me.isSubscribed())await me.subscribe(me.startMetaQuery().withLaterSub().withDesc().build());rtSync();setTimeout(rtPush,1500);setTimeout(vkCtoCargar,2500);if(!CONTESTAR&&ABRIRCH){const u=ABRIRCH;ABRIRCH=null;setTimeout(()=>{try{let ch=getCh(u);if(!ch&&/^usr/.test(u)){ch={id:u,rt:1,type:'c',who:u,unread:0,msgs:[]};S.chats.push(ch);rtGuardaCT()}if(ch)rtAbrir(u)}catch(e){}},800)}if(CONTESTAR){const u=CONTESTAR.t;setTimeout(()=>{try{let ch=getCh(u);if(!ch){ch={id:u,rt:1,type:'c',who:u,unread:0,msgs:[]};S.chats.push(ch);rtGuardaCT()}rtAbrir(u)}catch(e){}},800)}setTimeout(rtUnirsePend,2500);setTimeout(async()=>{if(!E2E.ok&&!(await e2eCargarLocal()))setTimeout(e2ePedir,4000)},500)}
 /* ---------- Cifrado de punta a punta (chats 1 a 1) ----------
  Cada cuenta tiene un par de llaves ECDH P-256. La llave privada se guarda en el servidor CIFRADA con una llave
- derivada de la clave de la cuenta (PBKDF2), en un campo privado que solo ve el dueño; así cualquier dispositivo
+ derivada de la clave de la cuenta (PBKDF2, v2: 600.000 rondas), en un campo privado que solo ve el dueño; así cualquier dispositivo
  donde la persona entre con su clave puede leer sus chats. El servidor nunca ve la llave ni los mensajes. */
 const E2E={ok:false,priv:null,pub:null,claves:{},dec:{},pend:{},rearmar:{}};
 let __decT;
@@ -630,7 +630,24 @@ function e2eDecSet(iv,val){E2E.dec[iv]=val;clearTimeout(__decT);__decT=setTimeou
 const b64e=b=>{let s='';const u=new Uint8Array(b);for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
 const b64d=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
 const tE=new TextEncoder(),tD=new TextDecoder();
-async function e2eKdf(pw,ph){const base=await crypto.subtle.importKey('raw',tE.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:tE.encode('vokkia-e2e-v1-'+ph),iterations:200000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+/* v156: la llave de los chats y la clave de ingreso salen de la clave del usuario por caminos separados.
+ Al servidor solo llega el «secreto de ingreso» (vk2.…), del que no se puede sacar la llave de los chats.
+ Las cuentas viejas se pasan solas la próxima vez que la persona entra con su clave: no pierden chats. */
+async function e2eKdf(pw,ph,v){const base=await crypto.subtle.importKey('raw',tE.encode(pw),'PBKDF2',false,['deriveKey']);const v2=v===2;return crypto.subtle.deriveKey({name:'PBKDF2',salt:tE.encode((v2?'vokkia-e2e-v2-':'vokkia-e2e-v1-')+ph),iterations:v2?600000:200000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function vkSecreto(lg,pw){const base=await crypto.subtle.importKey('raw',tE.encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:tE.encode('vokkia-login-v2-'+lg),iterations:300000,hash:'SHA-256'},base,256);return 'vk2.'+b64e(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+const vkEs401=e=>!!(e&&(e.code===401||e.code===403||/401|403|auth|fail/i.test(String(e.message||''))));
+/* Entra con el secreto nuevo; si la cuenta aún tiene la clave vieja, entra con ella y la cambia por el secreto */
+async function vkLoginBasic(c,lg,pw){const s2=await vkSecreto(lg,pw);
+ try{await c.loginBasic(lg,s2);return 2}catch(e){if(!vkEs401(e))throw e}
+ await c.loginBasic(lg,pw);
+ try{await c.updateAccountBasic(null,lg,s2)}catch(e){console.warn('vk2 migrar ingreso',e)}
+ return 1}
+/* Abre la llave guardada con la clave (formato nuevo o viejo). Devuelve {jwk,vieja} o null */
+async function e2eAbrir(blob,pw,ph){if(!blob||!blob.ct)return null;const orden=blob.v===2?[2,1]:[1,2];
+ for(const v of orden){try{const jwk=JSON.parse(await aesDec(await e2eKdf(pw,ph,v),blob));if(jwk&&jwk.d)return {jwk,vieja:v!==2}}catch(e){}}return null}
+async function e2eGuardarV2(t,jwk,pw,ph){const pv=(t.private&&typeof t.private==='object')?t.private:{};const w=await e2eKdf(pw,ph,2);await t.setMeta({desc:{private:{...pv,e2e:{...(await aesEnc(w,JSON.stringify(jwk))),v:2}}}})}
+function vkClaveDebil(p,ph){p=String(p||'');const d=p.replace(/\D/g,'');if(p.length<8)return true;if(/^(.)\1+$/.test(p))return true;if('0123456789012345678909876543210'.includes(p)||'abcdefghijklmnopqrstuvwxyz'.includes(p.toLowerCase()))return true;if(ph&&d.length>=7&&String(ph).includes(d))return true;return /^(contrase(n|ñ)a|password|qwerty|vokkia|colombia|teamo|iloveyou)\d*$/i.test(p)}
+const VK_DEBIL='Use una clave de mínimo 8 caracteres que no sea fácil de adivinar (ni 12345678, ni su número, ni «contraseña»).';
 async function aesEnc(k,txt){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,tE.encode(txt));return {iv:b64e(iv),ct:b64e(ct)}}
 async function aesDec(k,o){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(o.iv)},k,b64d(o.ct));return tD.decode(pt)}
 async function e2eUsar(jwk){E2E.priv=await crypto.subtle.importKey('jwk',jwk,{name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);E2E.pub={kty:'EC',crv:'P-256',x:jwk.x,y:jwk.y};E2E.claves={};E2E.ok=true;e2eDecLoad();
@@ -639,22 +656,22 @@ async function e2eUsar(jwk){E2E.priv=await crypto.subtle.importKey('jwk',jwk,{na
 async function e2eCargarLocal(){try{const j=JSON.parse(localStorage.getItem('vkE2E')||'null');if(j&&j.d){let pk=null;try{const me=tn.getMeTopic();pk=me.public&&me.public.pk}catch(e){}if(pk&&pk.x&&pk.x!==j.x){localStorage.removeItem('vkE2E');return false}await e2eUsar(j);return true}}catch(e){}return false}
 async function e2eCaja(){const name=await stMiCanal();const t=tn.getTopic(name);try{await t.getMeta(t.startMetaQuery().withDesc().build())}catch(e){}return t}
 /* Se llama al entrar con la clave: recupera (o crea) la llave de la cuenta */
-async function e2eIniciar(pw){try{const ph=String(S.me.ph||'').replace(/\D/g,'').slice(-10);if(!pw||!ph)return;const w=await e2eKdf(pw,ph);const t=await e2eCaja();const pv=(t.private&&typeof t.private==='object')?t.private:{};let jwk=null;
-  if(pv.e2e){try{jwk=JSON.parse(await aesDec(w,pv.e2e))}catch(e){jwk=null}}
+async function e2eIniciar(pw){try{const ph=String(S.me.ph||'').replace(/\D/g,'').slice(-10);if(!pw||!ph)return;const t=await e2eCaja();const pv=(t.private&&typeof t.private==='object')?t.private:{};let jwk=null;
+  if(pv.e2e){const r=await e2eAbrir(pv.e2e,pw,ph);if(r){jwk=r.jwk;if(r.vieja){try{await e2eGuardarV2(t,jwk,pw,ph)}catch(e){console.warn('e2e pasar a v2',e)}}}}
   if(!jwk){if(pv.e2e){console.warn('e2e: la clave no abre la llave guardada');return}
    const par=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);jwk=await crypto.subtle.exportKey('jwk',par.privateKey);
-   await t.setMeta({desc:{private:{...pv,e2e:await aesEnc(w,JSON.stringify(jwk))}}})}
+   await e2eGuardarV2(t,jwk,pw,ph)}
   localStorage.setItem('vkE2E',JSON.stringify(jwk));await e2eUsar(jwk);renderAll()}catch(e){console.warn('e2e',e)}}
 
 /* ---------- Cambiar la clave con código SMS (también si la olvidó) ---------- */
 async function ccPh(){const lg=await e2eLogin();if(lg&&/^v\d{10}$/.test(lg))return {lg,ph:lg.slice(1)};const ph=String(S.me.ph||'').replace(/\D/g,'').slice(-10);return {lg:lg||('v'+ph),ph}}
 async function claveCambiar(){const {ph}=await ccPh();open(hd('Cambiar mi clave')+`<div class="cb"><p style="margin-top:0">Le enviaremos un código por SMS al <b>${esc(fmtPh(ph))}</b> para confirmar que es usted. Luego escribe su clave nueva.</p><button class="btn" data-ccenv="${esc(ph)}">Enviar código</button><p style="font-size:11px;color:var(--soft);margin:8px 0 0">Protegido por reCAPTCHA: aplican la <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Política de privacidad</a> y las <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Condiciones</a> de Google.</p></div>`)}
-function claveCambiar2(ph){open(hd('Cambiar mi clave')+`<div class="cb"><label for="cccode" style="margin-top:0">Código del SMS</label><input class="fld" id="cccode" inputmode="numeric" maxlength="6" placeholder="6 números" autocomplete="one-time-code"><label>Clave nueva</label><div style="position:relative;margin-top:8px"><input class="fld" id="ccpw1" type="password" placeholder="Clave nueva" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" style="padding-right:52px"><button type="button" data-ojo="ccpw1" aria-label="Ver la clave" title="Ver la clave" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:22px;background:none;border:0;padding:8px">👁</button></div><div style="position:relative;margin-top:8px"><input class="fld" id="ccpw2" type="password" placeholder="Repita la clave nueva" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" style="padding-right:52px"><button type="button" data-ojo="ccpw2" aria-label="Ver la clave" title="Ver la clave" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:22px;background:none;border:0;padding:8px">👁</button></div><p style="font-size:13px;color:var(--soft)">Mínimo 6 caracteres. Con esta clave entra a Vokkia y se abren sus chats cifrados en otros dispositivos.</p><button class="btn" data-ccok="${esc(ph)}">Guardar clave nueva</button><button class="btn gh" data-ccenv="${esc(ph)}">Enviar otro código</button></div>`)}
+function claveCambiar2(ph){open(hd('Cambiar mi clave')+`<div class="cb"><label for="cccode" style="margin-top:0">Código del SMS</label><input class="fld" id="cccode" inputmode="numeric" maxlength="6" placeholder="6 números" autocomplete="one-time-code"><label>Clave nueva</label><div style="position:relative;margin-top:8px"><input class="fld" id="ccpw1" type="password" placeholder="Clave nueva" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" style="padding-right:52px"><button type="button" data-ojo="ccpw1" aria-label="Ver la clave" title="Ver la clave" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:22px;background:none;border:0;padding:8px">👁</button></div><div style="position:relative;margin-top:8px"><input class="fld" id="ccpw2" type="password" placeholder="Repita la clave nueva" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" style="padding-right:52px"><button type="button" data-ojo="ccpw2" aria-label="Ver la clave" title="Ver la clave" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:22px;background:none;border:0;padding:8px">👁</button></div><p style="font-size:13px;color:var(--soft)">Mínimo 8 caracteres, difícil de adivinar. Con esta clave entra a Vokkia y se abren sus chats cifrados en otros dispositivos.</p><button class="btn" data-ccok="${esc(ph)}">Guardar clave nueva</button><button class="btn gh" data-ccenv="${esc(ph)}">Enviar otro código</button></div>`)}
 async function e2eReclave(pw,ph){const t=await e2eCaja();const pv=(t.private&&typeof t.private==='object')?t.private:{};let jwk=null;
  if(E2E.ok){try{jwk=JSON.parse(localStorage.getItem('vkE2E')||'null')}catch(e){}}
  if(!jwk||!jwk.d){const par=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);jwk=await crypto.subtle.exportKey('jwk',par.privateKey)}
- const w=await e2eKdf(pw,ph);await t.setMeta({desc:{private:{...pv,e2e:await aesEnc(w,JSON.stringify(jwk))}}});localStorage.setItem('vkE2E',JSON.stringify(jwk));await e2eUsar(jwk);renderAll()}
-async function claveGuardar(code,pw,ph){await smsVerificar(code);const {lg}=await ccPh();if(!tn.isConnected())await rtConectar();await tn.updateAccountBasic(null,lg,pw);
+ await e2eGuardarV2(t,jwk,pw,ph);localStorage.setItem('vkE2E',JSON.stringify(jwk));await e2eUsar(jwk);renderAll()}
+async function claveGuardar(code,pw,ph){await smsVerificar(code);const {lg}=await ccPh();if(!tn.isConnected())await rtConectar();await tn.updateAccountBasic(null,lg,await vkSecreto(lg,pw));
  if(ph!==String(S.me.ph||'').replace(/\D/g,'').slice(-10)){S.me.ph=ph;save()}
  try{await e2eReclave(pw,ph)}catch(e){console.warn('e2e reclave',e)}}
 
@@ -663,10 +680,10 @@ function e2ePedir(forzar){if(E2E.ok||!S.rt)return;if(!forzar&&(S.e2eNo>Date.now(
 async function e2eLogin(){try{const me=tn.getMeTopic();try{await me.getMeta(me.startMetaQuery().withTags().build())}catch(e){}const tg=(typeof me.tags==='function'?me.tags():me._tags)||[];const b=tg.find(x=>/^basic:/.test(x));if(b)return b.slice(6)}catch(e){}return null}
 async function e2eActivarCon(pw0){const ph0=String(S.me.ph||'').replace(/\D/g,'').slice(-10);const lg=await e2eLogin();const lph=lg&&/^v\d{10}$/.test(lg)?lg.slice(1):'';const ph=lph||ph0;const phs=[...new Set([ph,ph0])].filter(Boolean);const cand=[...new Set([pw0,pw0.trim()])].filter(Boolean);
  /* 1) Si la cuenta ya tiene llave guardada, la clave correcta la abre: no hace falta entrar otra vez */
- try{const t=await e2eCaja();const pv=(t.private&&typeof t.private==='object')?t.private:{};if(pv.e2e){for(const pw of cand)for(const p of phs){try{const w=await e2eKdf(pw,p);const jwk=JSON.parse(await aesDec(w,pv.e2e));localStorage.setItem('vkE2E',JSON.stringify(jwk));await e2eUsar(jwk);renderAll();return}catch(e){}}}}catch(e){}
+ try{const t=await e2eCaja();const pv=(t.private&&typeof t.private==='object')?t.private:{};if(pv.e2e){for(const pw of cand)for(const p of phs){const r=await e2eAbrir(pv.e2e,pw,p);if(r){const jwk=r.jwk;if(r.vieja){try{await e2eGuardarV2(t,jwk,pw,p)}catch(e){}}localStorage.setItem('vkE2E',JSON.stringify(jwk));await e2eUsar(jwk);renderAll();return}}}}catch(e){}
  /* 2) Sin llave guardada: se comprueba la clave con el servidor antes de crearla */
  let ok=null,red=false;for(const pw of cand){const c2=new tinode.Tinode({appName:'Vokkia',host:RTH,apiKey:RTK,transport:'ws',secure:true,persist:false},null,true);
-  try{await c2.connect();await c2.loginBasic(lg||('v'+ph),pw);ok=pw}catch(e){if(!(e&&(e.code===401||e.code===403||/401|403|auth|fail/i.test(String(e.message||'')))))red=true}try{c2.disconnect()}catch(x){}if(ok)break}
+  try{await c2.connect();await vkLoginBasic(c2,lg||('v'+ph),pw);ok=pw}catch(e){if(!vkEs401(e))red=true}try{c2.disconnect()}catch(x){}if(ok)break}
  if(!ok)throw new Error(red?'red':'clave');
  if(lph&&lph!==ph0){S.me.ph=lph;save()}
  await e2eIniciar(ok);if(!E2E.ok)throw new Error('llave')}
@@ -2556,7 +2573,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if('smsok' in d){const c=$('#code').value.replace(/\D/g,'');if(c.length!==6){toast('Escriba los 6 números del SMS');return}const ph=$('#card').dataset.ph;t.disabled=true;smsVerificar(c).then(()=>{smsMarca(ph);toast('Número verificado');login(2,ph)}).catch(e=>{t.disabled=false;toast(smsErr(e))})}
  else if('smsre' in d){const ph=$('#card').dataset.ph;toast('Enviando otro código…');smsEnviar(ph).then(()=>toast('Código enviado')).catch(e=>toast(smsErr(e)))}
  else if('rtin' in d||'rtnew' in d){const pw=$('#rtpw').value;if(pw.length<6){toast('La clave debe tener mínimo 6 caracteres');return}const ph=$('#card').dataset.ph;
-  if('rtnew' in d){rtPw=pw;login(3,ph);return}
+  if('rtnew' in d){if(vkClaveDebil(pw,ph)){toast(VK_DEBIL);return}rtPw=pw;login(3,ph);return}
   rtPedirAvisos();t.disabled=true;rtEntrar(ph,pw).then(()=>{const me=tn.getMeTopic();S.me.n=(me.public&&me.public.fn)||S.me.n;S.me.ph=ph;S.logged=true;save();try{sessionStorage.removeItem('vkAdding')}catch(e){}accReg(ph,S.me.n,S.me.img);accSnap();close();renderAll();toast('¡Bienvenido de nuevo!')}).catch(e=>{t.disabled=false;rtEst('');toast(/401/.test(e.message||'')||e.code===401?'Clave incorrecta, o ese número aún no tiene cuenta':'No se pudo conectar. Intente de nuevo')})}
  else if('rtfind' in d)rtBuscar();
  else if(d.rtto){close();rtNuevo(d.rtto)}
@@ -2569,7 +2586,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if(d.ojo){const i=document.getElementById(d.ojo);if(i){const v=i.type==='password';i.type=v?'text':'password';t.textContent=v?'🙈':'👁'}}
  else if('ccini' in d){close();claveCambiar().catch(()=>toast('No se pudo abrir. Revise su conexión'))}
  else if(d.ccenv){const ph=d.ccenv;t.disabled=true;toast('Enviando el código…');smsEnviar(ph).then(()=>{toast('Código enviado por SMS');claveCambiar2(ph)}).catch(e=>{t.disabled=false;toast(smsErr(e))})}
- else if(d.ccok){const ph=d.ccok,c=($('#cccode').value||'').replace(/\D/g,''),p1=$('#ccpw1').value,p2=$('#ccpw2').value;if(c.length!==6){toast('Escriba los 6 números del SMS');return}if(p1.length<6){toast('La clave nueva debe tener mínimo 6 caracteres');return}if(p1!==p2){toast('Las dos claves no son iguales');return}
+ else if(d.ccok){const ph=d.ccok,c=($('#cccode').value||'').replace(/\D/g,''),p1=$('#ccpw1').value,p2=$('#ccpw2').value;if(c.length!==6){toast('Escriba los 6 números del SMS');return}if(vkClaveDebil(p1,ph)){toast(VK_DEBIL);return}if(p1!==p2){toast('Las dos claves no son iguales');return}
   t.disabled=true;t.textContent='Guardando…';claveGuardar(c,p1,ph).then(()=>{close();toast(E2E.ok?'Clave cambiada. Cifrado activo en este dispositivo':'Clave cambiada');renderAll()}).catch(e=>{t.disabled=false;t.textContent='Guardar clave nueva';toast(e&&e.code&&/auth\//.test(e.code)?smsErr(e):'No se pudo cambiar la clave. Intente de nuevo')})}
  else if('logout' in d){volverA=null;open(hd('Cerrar sesión')+`<div class="cb"><p style="margin-top:0">¿Cerrar sesión de Vokkia en este dispositivo? Sus chats siguen guardados en su cuenta: vuelven al entrar otra vez con su número y su clave.</p><button class="btn" data-logoutok style="background:#EA0038">Cerrar sesión</button><button class="btn gh" data-close>Cancelar</button></div>`)}
  else if('logoutok' in d){t.disabled=true;try{tn&&tn.clearStorage&&tn.clearStorage()}catch(e){}try{tn&&tn.disconnect()}catch(e){}window.__noSave=1;try{const ph=localStorage.getItem('vkActivePh')||String((S&&S.me&&S.me.ph)||'').replace(/\D/g,'').slice(-10);if(ph){localStorage.removeItem('vkAcc:'+ph);localStorage.removeItem('vkDec:'+ph);localStorage.removeItem('vkDel:'+ph);localStorage.setItem('vkAccounts',JSON.stringify(accList().filter(x=>x.ph!==ph)))}localStorage.removeItem('vkActivePh')}catch(e){}['vokkia3','vkE2E','vkG','vkSV','vkRef'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});try{sessionStorage.clear()}catch(e){}setTimeout(()=>location.replace(location.pathname),300)}
@@ -2721,7 +2738,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-14-v155';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-15-v156';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
