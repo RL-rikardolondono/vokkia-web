@@ -557,7 +557,7 @@ if(!S||!S.chats||S.v!==4)S=seed();
 try{S.chats=S.chats.filter(c=>!['re','an','po','s'].includes(c.id))}catch(e){}
 if(S.logged&&!phOk(S.me.ph)&&!smsOk(S.me.ph)){S.logged=false;S.me.ph=''}
 try{const gg=new URLSearchParams(location.search).get('g');if(gg)localStorage.setItem('vkG',gg);const cc=new URLSearchParams(location.search).get('c');if(cc&&/^(chn|grp)\w+$/.test(cc))localStorage.setItem('vkC',cc)}catch(e){}try{const rf=new URLSearchParams(location.search).get('ref');if(rf&&/^\d{10}$/.test(rf))localStorage.setItem('vkRef',rf)}catch(e){}
-const save=()=>{if(window.__noSave)return;try{localStorage.setItem('vokkia3',JSON.stringify({...S,chats:S.chats.map(c=>c.rt?{...c,msgs:[]}:c)}))}catch(e){try{localStorage.removeItem('vkDec:'+(localStorage.getItem('vkActivePh')||''));localStorage.setItem('vokkia3',JSON.stringify({...S,chats:S.chats.map(c=>c.rt?{...c,msgs:[]}:c)}))}catch(e2){if(!window.__quotaW){window.__quotaW=1;try{toast('El almacenamiento del teléfono para Vokkia está lleno: borre stickers o fotos de Mis notas para no perder cambios.')}catch(e3){}}}}};
+const save=()=>{if(window.__noSave)return;try{localStorage.setItem('vokkia3',JSON.stringify({...S,chats:S.chats.map(c=>c.rt?{...c,msgs:[],lp:vkLp(c)}:c)}))}catch(e){try{localStorage.removeItem('vkDec:'+(localStorage.getItem('vkActivePh')||''));localStorage.setItem('vokkia3',JSON.stringify({...S,chats:S.chats.map(c=>c.rt?{...c,msgs:[],lp:vkLp(c)}:c)}))}catch(e2){if(!window.__quotaW){window.__quotaW=1;try{toast('El almacenamiento del teléfono para Vokkia está lleno: borre stickers o fotos de Mis notas para no perder cambios.')}catch(e3){}}}}};
 function accList(){try{return JSON.parse(localStorage.getItem('vkAccounts')||'[]')}catch(e){return[]}}
 function accReg(ph,name,img){try{ph=String(ph||'').replace(/\D/g,'').slice(-10);if(ph.length<10)return;const a=accList(),i=a.findIndex(x=>x.ph===ph),e={ph,name:name||((a[i]||{}).name)||'',img:img||((a[i]||{}).img)||''};if(i>=0)a[i]=e;else a.push(e);localStorage.setItem('vkAccounts',JSON.stringify(a));localStorage.setItem('vkActivePh',ph)}catch(e){}}
 function accSnap(){try{const ph=localStorage.getItem('vkActivePh');if(!ph)return;localStorage.setItem('vkAcc:'+ph,JSON.stringify({s:localStorage.getItem('vokkia3')||'',e:localStorage.getItem('vkE2E')||''}))}catch(e){}}
@@ -850,7 +850,7 @@ function rtArmar(name){const ch=getCh(name),t=tn.getTopic(name);if(!ch)return;co
  {/* La caché del servidor a veces suelta mensajes viejos: se conservan los que ya se veían, salvo los borrados */const ya=new Set(ms.map(x=>x.id)),dl=[];try{t._messages.forEach(x=>{if(x&&x._deleted)dl.push([x.low||x.seq,x.hi||((x.low||x.seq)+1)])})}catch(e){}
  const borrado=q=>dl.some(([a,b])=>q>=a&&q<b);Object.values(viejos).forEach(o=>{if(o&&o.seq&&!ya.has(o.id)&&!borrado(o.seq)&&o.t!=='sys')ms.push(o)});ms.sort((a,b)=>(a.seq||1e12)-(b.seq||1e12)||(a.ts||0)-(b.ts||0))}
  ch.msgs=(ch.dm&&ch.dm.length?ms.filter(x=>!x.seq||ch.dm.indexOf(x.seq)<0):ms).concat(rtPend[name]||[]);{let mi=0;raw.forEach(m=>{if(m.from&&m.from!==yo&&m.seq>mi)mi=m.seq});if(mi>(t._rcv||0)){t._rcv=mi;try{t.noteRecv(mi)}catch(e){}}}if(cur===name&&!document.hidden){if(mx&&S.priv.read&&!esSol(ch))t.noteRead(mx);ch.unread=0}
- if(cur===name)keepScroll(renderMain);renderList()}
+ if(cur===name)keepScroll(renderMain);renderList();clearTimeout(window.__lpT);window.__lpT=setTimeout(()=>{try{save()}catch(e){}},1500)}
 async function rtAbrir(name){const t=tn.getTopic(name);if(t._vk)return;t._vk=1;
  t._car=1;clearTimeout(t._ct);t._ct=setTimeout(()=>{t._car=0},6000);t.onData=()=>{if(t._car){clearTimeout(t._ad);t._ad=setTimeout(()=>rtArmar(name),700)}else rtArmar(name)};t.onAllMessagesReceived=()=>{t._car=0;clearTimeout(t._ad);rtArmar(name)};
  t.onInfo=i=>{const ch=getCh(name);if(!ch)return;if(i.what==='call'){rtEvento(name,i);return}if(i.what==='kp'&&i.from!==tn.getCurrentUserID()){typing[name]=i.from;renderAll();clearTimeout(t._kt);t._kt=setTimeout(()=>{delete typing[name];renderAll()},3000)}else rtArmar(name)};
@@ -1120,7 +1120,9 @@ const prev=m=>m.t==='video'?'🎥 Video':m.t==='doc'?'📄 '+(m.name||'Documento
 const fmt=t=>esc(t).replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/_([^_\n]+)_/g,'<i>$1</i>').replace(/~([^~\n]+)~/g,'<s>$1</s>').replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g,'<br>');
 const getCh=id=>S.chats.find(c=>c.id===id);
 const visible=(ch,m)=>!(ch.timer&&m.t!=='sys'&&!m.sched&&m.ts<Date.now()-ch.timer*H);
-const last=c=>{const ms=c.msgs.filter(m=>!(m.sched&&m.sched>Date.now())&&visible(c,m));return ms[ms.length-1]||{ts:0,text:'',f:'me',t:'text'}};
+const last=c=>{const ms=c.msgs.filter(m=>!(m.sched&&m.sched>Date.now())&&visible(c,m));return ms[ms.length-1]||c.lp||{ts:0,text:'',f:'me',t:'text'}};
+/* v159: se guarda el último mensaje de cada chat para que la lista abra fija, sin esperar al servidor */
+function vkLp(c){try{if(!c.msgs||!c.msgs.length)return c.lp;const m=last(c);if(!m||!m.ts)return c.lp;const o={f:m.f,t:m.t,ts:m.ts,s:m.s,text:String(m.text||'').slice(0,90)};if(m.dur)o.dur=m.dur;if(m.name)o.name=String(m.name).slice(0,60);if(m.ic)o.ic=m.ic;if(m.poll)o.poll={q:String(m.poll.q||'').slice(0,80),o:[]};return o}catch(e){return c.lp}}
 const TIMERS={0:'Desactivados',24:'24 horas',168:'7 días',2160:'90 días'};
 
 /* ---------- marca y tema ---------- */
@@ -2739,7 +2741,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-15-v158';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-15-v159';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
