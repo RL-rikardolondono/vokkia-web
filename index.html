@@ -1416,7 +1416,7 @@ function enviarUbic(){if(!navigator.geolocation){toast('Este teléfono no compar
 async function enviarContacto(){if(!(navigator.contacts&&navigator.contacts.select)){const n=prompt('Nombre del contacto');if(!n)return;const t=prompt('Celular de '+n);if(!t)return;enviarTexto(`👤 ${n}: ${t}`);return}
  try{const sel=await navigator.contacts.select(['name','tel'],{multiple:false});if(!sel||!sel[0])return;const c=sel[0];enviarTexto(`👤 ${(c.name&&c.name[0])||'Contacto'}: ${(c.tel&&c.tel[0])||''}`)}catch(e){}}
 function attachMenu(){const g=(k,icn,t,c)=>`<button data-mi="${k}" style="display:flex;flex-direction:column;align-items:center;gap:6px;background:none;font-size:13px;color:var(--ink)"><span style="width:54px;height:54px;border-radius:50%;background:${c};color:#fff;display:grid;place-items:center">${ic(icn)}</span>${t}</button>`;
- open(hd('Enviar')+`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px 6px;padding:16px 12px 8px">${g('doc','clip','Documento','#7F66FF')}${g('photo','cam','Galería','#C861F9')}${g('video','video','Video','#D3396D')}${g('ubic','pin','Ubicación','#1FA855')}${g('contacto','user','Contacto','#009DE2')}${g('poll','poll','Encuesta','#FFBC38')}${g('oncephoto','eye1','Ver una vez','#02A698')}${g('sched','clock','Programar','#546E7A')}${g('pay','store','Pagar / Cobrar','#0FB85B')}</div><div class="menu">${mi('fx','spark','Enviar con efecto'+(S.owned.fx?'':' (200 SkyCoins)'))}${mi('silent','mute','Enviar sin sonido')}<button data-vnote>${ic('video')}Grabar video en vivo</button><p style="padding:6px 20px 14px;color:var(--soft);font-size:13px;margin:0">Formato: *negrita*, _cursiva_, ~tachado~</p></div>`)}
+ open(hd('Enviar')+`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px 6px;padding:16px 12px 8px">${g('doc','clip','Documento','#7F66FF')}${g('photo','cam','Galería','#C861F9')}${g('video','video','Video','#D3396D')}${g('ubic','pin','Ubicación','#1FA855')}${g('contacto','user','Contacto','#009DE2')}${g('poll','poll','Encuesta','#FFBC38')}${g('oncephoto','eye1','Ver una vez','#02A698')}${g('sched','clock','Programar','#546E7A')}${payVisible()?g('pay','store','Pagar / Cobrar','#0FB85B'):''}</div><div class="menu">${mi('fx','spark','Enviar con efecto'+(S.owned.fx?'':' (200 SkyCoins)'))}${mi('silent','mute','Enviar sin sonido')}<button data-vnote>${ic('video')}Grabar video en vivo</button><p style="padding:6px 20px 14px;color:var(--soft);font-size:13px;margin:0">Formato: *negrita*, _cursiva_, ~tachado~</p></div>`)}
 let onceMode=false;
 function pollMenu(){open(hd('Nueva encuesta')+`<div class="cb"><label for="pq" style="margin-top:0">Pregunta</label><input class="fld" id="pq" maxlength="120" placeholder="Ej.: ¿Qué día nos vemos?">${[1,2,3,4].map(i=>`<label for="po${i}">Opción ${i}${i>2?' (opcional)':''}</label><input class="fld" id="po${i}" maxlength="60">`).join('')}<button class="btn" data-mkpoll>Enviar encuesta</button></div>`)}
 function schedMenu(){const t=$('#tx')?.value.trim();if(!t){toast('Primero escriba el mensaje');return}draft[cur]=t;
@@ -2190,10 +2190,12 @@ function skyTab(){const lw=Date.now()-(S.lastWeekly||0)>=7*D;const prof=!S.profB
  <div class="sec">Movimientos</div>${S.ledger.slice(0,12).map(l=>`<div class="earn"><div>${esc(l.t)}<small>${when(l.ts)}</small></div><b style="color:${l.a>0?'var(--brandD)':'#EA0038'}">${l.a>0?'+':''}${fmtC(l.a)}</b></div>`).join('')}`}
 function buy(id){const it=SHOP.find(x=>x.id===id);if(!it||S.owned[id])return;if(!spend(it.p,'Compró: '+it.n))return;S.owned[id]=1;save();toast('¡Listo! '+it.n+' ya es suyo');renderAll()}
 /* ---------- SkyNet Pay (en prueba) ---------- */
+/* v167: SkyNet Pay oculto a los usuarios hasta que funcione con dinero real; solo lo ve la cuenta del creador */
+function payVisible(){try{return typeof CREA_UID!=='undefined'&&!!S.rt&&S.rt.uid===CREA_UID}catch(e){return false}}
 const PAY_TOPE=50000;/* v166: la billetera de demostración nunca pasa de este tope */
 function pfmt(n){return '$'+Math.round(n||0).toLocaleString('es-CO')}
 function paySaldo(){if(!S.pay||typeof S.pay!=='object')S.pay={saldo:0,mov:[]};if(!Array.isArray(S.pay.mov))S.pay.mov=[];if(typeof S.pay.saldo!=='number')S.pay.saldo=0;if(S.pay.saldo>PAY_TOPE){S.pay.saldo=PAY_TOPE;try{save()}catch(e){}}return S.pay}
-function payWallet(){const p=paySaldo();
+function payWallet(){if(!payVisible()){if(S.pay&&(S.pay.saldo||(S.pay.mov&&S.pay.mov.length))){S.pay={saldo:0,mov:[]};try{save()}catch(e){}}return ''}const p=paySaldo();
  return `<div class="sec">SkyNet Pay</div>
  <div class="wallet" style="background:linear-gradient(135deg,#0A7E3D,#0FB85B)"><span style="display:inline-block;background:#fff;color:#B00020;font:800 12px/1 inherit;letter-spacing:1.2px;padding:6px 10px;border-radius:6px;margin-bottom:8px">DEMOSTRACIÓN · NO ES DINERO REAL</span><small>Billetera SkyNet Pay · En prueba</small><b>${pfmt(p.saldo)} <span style="font-size:13px;font-weight:700;opacity:.9">DEMO</span></b><small>Saldo de demostración. Todavía no es dinero real: estamos probando cómo va a funcionar para cobrar y pagar entre contactos.</small></div>
  <div style="display:flex;gap:8px;margin:10px 0 4px"><button class="btn pri" data-payrec style="flex:1">Recargar demostración</button><button class="btn gh" data-payreset style="flex:1">Reiniciar</button></div>
@@ -2206,7 +2208,7 @@ function payMenu(){const ch=getCh(cur);if(!ch){toast('Abra un chat primero');ret
  <label>Concepto (opcional)</label><input id="payc" class="fld" placeholder="Ej: almuerzo" style="margin:0" maxlength="60">
  <div style="display:flex;gap:8px;margin-top:14px"><button class="btn pri" data-pay="cobro" style="flex:1">🧾 Cobrar</button><button class="btn" data-pay="pago" style="flex:1;background:#0FB85B;color:#fff">💸 Pagar</button></div>
  <p style="text-align:center;color:var(--soft);font-size:12px;margin-top:12px">Saldo de prueba: ${pfmt(p.saldo)}</p></div>`)}
-function paySend(tipo){const ch=getCh(cur);if(!ch)return;const monto=Math.round(+(($('#paym')||{}).value||0));const con=(($('#payc')||{}).value||'').trim();
+function paySend(tipo){if(!payVisible()){close();return}const ch=getCh(cur);if(!ch)return;const monto=Math.round(+(($('#paym')||{}).value||0));const con=(($('#payc')||{}).value||'').trim();
  if(!monto||monto<=0){toast('Escriba un monto');return}
  if(monto>PAY_TOPE){toast('En demostración el máximo es '+pfmt(PAY_TOPE));return}
  const p=paySaldo();
@@ -2216,7 +2218,7 @@ function paySend(tipo){const ch=getCh(cur);if(!ch)return;const monto=Math.round(
  const txt='⚠️ *DEMOSTRACIÓN — NO ES DINERO REAL*\n'+(tipo==='pago'?'💸 Pago de prueba por SkyNet Pay':'🧾 Cobro de prueba por SkyNet Pay')+'\n'+pfmt(monto)+' (demo)'+(con?'\nConcepto: '+con:'')+'\n_Esto es una prueba de Vokkia: no se movió dinero._';
  sendMsg({t:'text',text:txt});
  toast(tipo==='pago'?'Pago de prueba registrado':'Cobro de prueba enviado al chat')}
-function payRecarga(){const p=paySaldo();if(p.saldo>=PAY_TOPE){toast('La billetera de demostración ya está en su tope de '+pfmt(PAY_TOPE));return}const d=PAY_TOPE-p.saldo;p.saldo=PAY_TOPE;p.mov.unshift({ts:Date.now(),tipo:'recarga',monto:d,con:'Recarga de demostración'});save();if(tab==='skynet')renderAll();toast('Saldo de demostración: '+pfmt(PAY_TOPE)+' (no es dinero real)')}
+function payRecarga(){if(!payVisible())return;const p=paySaldo();if(p.saldo>=PAY_TOPE){toast('La billetera de demostración ya está en su tope de '+pfmt(PAY_TOPE));return}const d=PAY_TOPE-p.saldo;p.saldo=PAY_TOPE;p.mov.unshift({ts:Date.now(),tipo:'recarga',monto:d,con:'Recarga de demostración'});save();if(tab==='skynet')renderAll();toast('Saldo de demostración: '+pfmt(PAY_TOPE)+' (no es dinero real)')}
 function payReset(){const p=paySaldo();p.saldo=0;p.mov=[];save();if(tab==='skynet')renderAll();toast('Billetera de prueba reiniciada')}
 const NEWSVER='2026-12-07';
 function novedades(force){try{if(!force&&localStorage.getItem('vkNews')===NEWSVER)return}catch(e){}try{localStorage.setItem('vkNews',NEWSVER)}catch(e){}
@@ -2484,7 +2486,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
   else if(k==='fx'){if(!S.owned.fx){if(!confirmBuy('fx'))return}fxMenu()}
   else if(k==='buzz'){if(!S.owned.buzz){if(!confirmBuy('buzz'))return}close();push(ch,{id:uid(),f:'me',t:'sys',ic:'buzz',text:'Enviaste un zumbido 📳',ts:Date.now()});renderMain();const mn=$('#main');mn.classList.add('shake');setTimeout(()=>mn.classList.remove('shake'),1000);try{navigator.vibrate&&navigator.vibrate(300)}catch(x){}}
   else if(k==='sched')schedMenu();
-  else if(k==='pay')payMenu();
+  else if(k==='pay'){if(payVisible())payMenu();else toast('SkyNet Pay estará disponible próximamente')}
   else if(k==='silent'){const v=(draft[cur]||'').trim();close();if(!v){toast('Primero escriba el mensaje');return}sendMsg({t:'text',text:v},{silent:1});toast('Enviado sin sonido')}}
  else if(d.settimer!==undefined){ch.timer=+d.settimer;push(ch,{id:uid(),f:'me',t:'sys',ic:'timer',text:ch.timer?'Activaste los mensajes temporales: '+TIMERS[ch.timer]:'Desactivaste los mensajes temporales',ts:Date.now()});close();renderAll()}
  else if(d.schedat){const now2=new Date();let ts;if(d.schedat==='m8'){const t2=new Date(now2);t2.setDate(t2.getDate()+1);t2.setHours(8,0,0,0);ts=+t2}else ts=Date.now()+(+d.schedat)*60e3;const v=draft[cur];close();sendMsg({t:'text',text:v},{sched:ts})}
@@ -2796,7 +2798,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-15-v166';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-15-v167';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
