@@ -2190,12 +2190,13 @@ function skyTab(){const lw=Date.now()-(S.lastWeekly||0)>=7*D;const prof=!S.profB
  <div class="sec">Movimientos</div>${S.ledger.slice(0,12).map(l=>`<div class="earn"><div>${esc(l.t)}<small>${when(l.ts)}</small></div><b style="color:${l.a>0?'var(--brandD)':'#EA0038'}">${l.a>0?'+':''}${fmtC(l.a)}</b></div>`).join('')}`}
 function buy(id){const it=SHOP.find(x=>x.id===id);if(!it||S.owned[id])return;if(!spend(it.p,'Compró: '+it.n))return;S.owned[id]=1;save();toast('¡Listo! '+it.n+' ya es suyo');renderAll()}
 /* ---------- SkyNet Pay (en prueba) ---------- */
+const PAY_TOPE=50000;/* v166: la billetera de demostración nunca pasa de este tope */
 function pfmt(n){return '$'+Math.round(n||0).toLocaleString('es-CO')}
-function paySaldo(){if(!S.pay||typeof S.pay!=='object')S.pay={saldo:0,mov:[]};if(!Array.isArray(S.pay.mov))S.pay.mov=[];if(typeof S.pay.saldo!=='number')S.pay.saldo=0;return S.pay}
+function paySaldo(){if(!S.pay||typeof S.pay!=='object')S.pay={saldo:0,mov:[]};if(!Array.isArray(S.pay.mov))S.pay.mov=[];if(typeof S.pay.saldo!=='number')S.pay.saldo=0;if(S.pay.saldo>PAY_TOPE){S.pay.saldo=PAY_TOPE;try{save()}catch(e){}}return S.pay}
 function payWallet(){const p=paySaldo();
  return `<div class="sec">SkyNet Pay</div>
- <div class="wallet" style="background:linear-gradient(135deg,#0A7E3D,#0FB85B)"><small>Billetera SkyNet Pay · En prueba</small><b>${pfmt(p.saldo)}</b><small>Saldo de demostración. Todavía no es dinero real: estamos probando cómo va a funcionar para cobrar y pagar entre contactos.</small></div>
- <div style="display:flex;gap:8px;margin:10px 0 4px"><button class="btn pri" data-payrec style="flex:1">Recargar (prueba)</button><button class="btn gh" data-payreset style="flex:1">Reiniciar</button></div>
+ <div class="wallet" style="background:linear-gradient(135deg,#0A7E3D,#0FB85B)"><span style="display:inline-block;background:#fff;color:#B00020;font:800 12px/1 inherit;letter-spacing:1.2px;padding:6px 10px;border-radius:6px;margin-bottom:8px">DEMOSTRACIÓN · NO ES DINERO REAL</span><small>Billetera SkyNet Pay · En prueba</small><b>${pfmt(p.saldo)} <span style="font-size:13px;font-weight:700;opacity:.9">DEMO</span></b><small>Saldo de demostración. Todavía no es dinero real: estamos probando cómo va a funcionar para cobrar y pagar entre contactos.</small></div>
+ <div style="display:flex;gap:8px;margin:10px 0 4px"><button class="btn pri" data-payrec style="flex:1">Recargar demostración</button><button class="btn gh" data-payreset style="flex:1">Reiniciar</button></div>
  <p style="color:var(--soft);font-size:12.5px;margin:4px 0 0">Para pagar o cobrarle a un contacto, abra su chat y toque 📎 → <b>Pagar / Cobrar</b>.</p>
  ${p.mov.length?`<div class="sec">Movimientos de SkyNet Pay</div>`+p.mov.slice(0,10).map(m=>`<div class="earn"><div>${m.tipo==='pago'?'➖ Pago enviado':m.tipo==='cobro'?'🧾 Cobro enviado':'➕ Recarga de prueba'}${m.con?' · '+esc(m.con):''}<small>${when(m.ts)}</small></div><b style="color:${m.tipo==='pago'?'#EA0038':'var(--brandD)'}">${m.tipo==='pago'?'-':m.tipo==='recarga'?'+':''}${pfmt(m.monto)}</b></div>`).join(''):''}`}
 function payMenu(){const ch=getCh(cur);if(!ch){toast('Abra un chat primero');return}const p=paySaldo();
@@ -2207,14 +2208,15 @@ function payMenu(){const ch=getCh(cur);if(!ch){toast('Abra un chat primero');ret
  <p style="text-align:center;color:var(--soft);font-size:12px;margin-top:12px">Saldo de prueba: ${pfmt(p.saldo)}</p></div>`)}
 function paySend(tipo){const ch=getCh(cur);if(!ch)return;const monto=Math.round(+(($('#paym')||{}).value||0));const con=(($('#payc')||{}).value||'').trim();
  if(!monto||monto<=0){toast('Escriba un monto');return}
+ if(monto>PAY_TOPE){toast('En demostración el máximo es '+pfmt(PAY_TOPE));return}
  const p=paySaldo();
- if(tipo==='pago'){if(p.saldo<monto){toast('Saldo de prueba insuficiente. Toque Recargar (prueba) en su billetera');return}p.saldo-=monto;p.mov.unshift({ts:Date.now(),tipo:'pago',monto,con})}
+ if(tipo==='pago'){if(p.saldo<monto){toast('Saldo de prueba insuficiente. Toque Recargar demostración en su billetera');return}p.saldo-=monto;p.mov.unshift({ts:Date.now(),tipo:'pago',monto,con})}
  else p.mov.unshift({ts:Date.now(),tipo:'cobro',monto,con});
  save();close();
- const txt=(tipo==='pago'?'💸 *Pago por SkyNet Pay*':'🧾 *Cobro por SkyNet Pay*')+'\n'+pfmt(monto)+(con?'\nConcepto: '+con:'')+'\n_En prueba — todavía no mueve dinero real_';
+ const txt='⚠️ *DEMOSTRACIÓN — NO ES DINERO REAL*\n'+(tipo==='pago'?'💸 Pago de prueba por SkyNet Pay':'🧾 Cobro de prueba por SkyNet Pay')+'\n'+pfmt(monto)+' (demo)'+(con?'\nConcepto: '+con:'')+'\n_Esto es una prueba de Vokkia: no se movió dinero._';
  sendMsg({t:'text',text:txt});
  toast(tipo==='pago'?'Pago de prueba registrado':'Cobro de prueba enviado al chat')}
-function payRecarga(){const p=paySaldo();p.saldo+=50000;p.mov.unshift({ts:Date.now(),tipo:'recarga',monto:50000,con:'Recarga de prueba'});save();if(tab==='skynet')renderAll();toast('+'+pfmt(50000)+' de saldo de prueba')}
+function payRecarga(){const p=paySaldo();if(p.saldo>=PAY_TOPE){toast('La billetera de demostración ya está en su tope de '+pfmt(PAY_TOPE));return}const d=PAY_TOPE-p.saldo;p.saldo=PAY_TOPE;p.mov.unshift({ts:Date.now(),tipo:'recarga',monto:d,con:'Recarga de demostración'});save();if(tab==='skynet')renderAll();toast('Saldo de demostración: '+pfmt(PAY_TOPE)+' (no es dinero real)')}
 function payReset(){const p=paySaldo();p.saldo=0;p.mov=[];save();if(tab==='skynet')renderAll();toast('Billetera de prueba reiniciada')}
 const NEWSVER='2026-12-07';
 function novedades(force){try{if(!force&&localStorage.getItem('vkNews')===NEWSVER)return}catch(e){}try{localStorage.setItem('vkNews',NEWSVER)}catch(e){}
@@ -2794,7 +2796,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-15-v165';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-15-v166';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
