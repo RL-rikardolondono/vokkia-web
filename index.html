@@ -1993,7 +1993,7 @@ function settingsRoot(){setSec='';const it=(attr,icn,t,d)=>`<button ${attr} clas
  ${it('data-tup="pc"','family','Controles parentales','Ajustes para su familia, con código')}
  ${it('data-tup="acc"','access','Accesibilidad','Aumentar contraste, letra, animaciones')}
  ${it('data-tup="lang"','lang','Idioma de la aplicación','Español')}
- ${it('data-sec="Cuenta de empresa"','store','Vokkia Business','Perfil de empresa, catálogo y respuestas')}
+ ${it('data-sec="Cuenta de empresa"','store','Vokkia Empresarial','Perfil de empresa, catálogo y respuestas')}
  ${it('data-sec="Ayuda"','help','Ayuda y comentarios','Soporte, privacidad, eliminar cuenta')}
  ${it(`data-copyinv="${esc(invLink())}"`,'invite','Invitar amigos','Gane 5.000 SkyCoins por cada persona')}
  ${it('data-tuupd','upd','Actualizaciones de la aplicación','Versión '+VK_VER.replace(/^.*-v/,'')+' · buscar la más reciente')}
@@ -2014,7 +2014,7 @@ function settings(sec){if(sec==='')return settingsRoot();if(sec===undefined)sec=
  <div class="srow" data-s="enlaces links" style="flex-direction:column;align-items:stretch;gap:4px"><div>Enlaces<small>Su página, Instagram u otro enlace (uno por línea). Aparecen en su perfil.</small></div><textarea class="fld" id="myl" rows="2" maxlength="300" placeholder="https://skynetgenesis.com">${esc((S.me.links||[]).join('\n'))}</textarea></div>
  ${BT('savecta','Guardar cuenta','Nombre, info, usuario y enlaces','Guardar')}
  <div class="shead" data-h>Cuenta de empresa</div>
- ${S.biz?BT('bizpanel','Panel de empresa',esc(S.biz.n)+' · plan '+((PLANES.find(x=>x.id===S.biz.plan)||PLANES[0]).n),'Abrir'):BT('bizform','Vokkia Business','Perfil de empresa, respuestas automáticas, citas y canal oficial · desde $49.900/mes','Cambiar')}
+ ${S.biz?BT('bizpanel','Panel de empresa',esc(S.biz.n)+' · plan '+((PLANES.find(x=>x.id===S.biz.plan)||PLANES[0]).n),'Abrir'):BT('bizform','Vokkia Empresarial','Perfil de empresa, respuestas automáticas, citas y canal oficial · desde $49.900/mes','Cambiar')}
  <div class="shead" data-h>Privacidad</div>
  ${SEL('who','Quién puede escribirme','Con «Solo mis contactos», los demás llegan a Solicitudes',[['todos','Todos'],['contactos','Solo mis contactos']])}${SEL('last','Hora de últ. vez y en línea','Si elige Nadie, tampoco verá la de los demás',[['todos','Todos'],['nadie','Nadie']])}${SEL('photo','Foto de perfil','Quién ve su foto',[['todos','Todos'],['contactos','Mis contactos'],['nadie','Nadie']])}
  ${TG('read','Confirmaciones de lectura','Palomitas azules al leer (si lo apaga, tampoco ve las de otros)')}
@@ -2375,7 +2375,7 @@ function fxMenu(){const v=(draft[cur]||'').trim();if(!v){toast('Primero escriba 
 function playFx(k){const ch={confeti:['🎉','🎊','✨','🟡','🟢','🔵'],corazones:['❤️','💚','💖','💕'],fuegos:['🎆','🎇','✨','💥']}[k]||['✨'];const L=document.createElement('div');L.className='fxl';
  for(let i=0;i<36;i++){const e=document.createElement('i');e.textContent=ch[i%ch.length];e.style.left=Math.random()*100+'%';e.style.animationDelay=Math.random()*.8+'s';e.style.fontSize=(20+Math.random()*20)+'px';L.appendChild(e)}document.body.appendChild(L);setTimeout(()=>L.remove(),3600)}
 function confirmBuy(id){const it=SHOP.find(x=>x.id===id);open(hd(it.n)+`<div class="cb" style="text-align:center"><div style="font-size:48px">${it.ico}</div><p>${esc(it.d)}</p><p><b>${coinI} ${fmtC(it.p)} SkyCoins</b> · usted tiene ${fmtC(S.coins)}</p><button class="btn" data-buy="${id}">Desbloquear</button></div>`);return false}
-const QRR={'Confirmar cita':['✅ ¡Cita confirmada! Mañana 10:00 a. m., Calle 22 No. 18-18, Santa Marta. Llegue 15 minutos antes con su documento.',null],
+const QRR={'Confirmar cita':['✅ ¡Cita confirmada! Mañana 10:00 a. m. en nuestra sede. Llegue 15 minutos antes con su documento.',null],
  'Reprogramar':['Con gusto. Estos son los horarios disponibles:',['Lunes 9:00 a. m.','Martes 3:00 p. m.','Miércoles 11:00 a. m.']],
  'Hablar con un asesor':['Un asesor de la Clínica Reina Elizabeth le escribirá en breve. 💙',null]};
 
@@ -2436,7 +2436,7 @@ function bizIncluye(){return `<div style="background:var(--soft-bg,#E8F1FA);bord
 const CATS=['Salud','Educación','Tecnología y software','Comercio y tiendas','Restaurante y comida','Servicios profesionales','Belleza y estética','Finanzas y seguros','Construcción','Inmobiliaria','Industria y manufactura','Agropecuario','Transporte y logística','Turismo y hotelería','Entretenimiento y eventos','Deportes y gimnasios','Moda y ropa','Arte y cultura','Medios y comunicación','Mascotas y veterinaria','Automotriz','Gobierno','Iglesia o fundación','Otro'];
 const pesos=n=>'$'+n.toLocaleString('es-CO');
 let bizTab='perfil',bizPlan='mensual';
-function bizForm(){open(hd('Cambiar a cuenta de empresa')+`<div class="cb"><p style="margin-top:0;color:var(--soft)">Vokkia Business: atienda a sus clientes con perfil de empresa, respuestas automáticas, citas y canal oficial. <b>Mensajes ilimitados</b>, sin cobro por mensaje.</p>
+function bizForm(){open(hd('Cambiar a cuenta de empresa')+`<div class="cb"><p style="margin-top:0;color:var(--soft)">Vokkia Empresarial: atienda a sus clientes con perfil de empresa, respuestas automáticas, citas y canal oficial. <b>Mensajes ilimitados</b>, sin cobro por mensaje.</p>
  ${bizIncluye()}
  <label for="bn">Nombre comercial</label><input class="fld" id="bn" maxlength="60" placeholder="Ej.: Panadería La Esquina">
  <label for="bu">Usuario de la empresa (@)</label><input class="fld" id="bu" maxlength="30" placeholder="@panaderialaesquina">
@@ -2837,7 +2837,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-15-v171';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-15-v172';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
