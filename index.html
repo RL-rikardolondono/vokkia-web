@@ -1104,7 +1104,20 @@ function vkPagarBold(prueba){
  toast(prueba?'Abriendo el pago de prueba…':'Abriendo el pago seguro de Bold. Al terminar, vuelva a Vokkia.');
 }
 async function vkEstado(){const uid=vkUid();if(!uid)return null;try{const r=await fetch(VK_REC_API+'/api/vk/estado?uid='+encodeURIComponent(uid));if(!r.ok)return null;return await r.json()}catch(e){return null}}
-async function vkAplicarEstado(j){
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-verifpagar]');if(b){e.preventDefault();vkPagarVerif()}});
+function vkVerifPaga(){try{return !!S.vfHasta&&new Date(S.vfHasta).getTime()>Date.now()}catch(e){return false}}
+function vkAplicarVerif(j){try{if(!j)return false;const antes=vkVerifPaga();
+ if(j.verificado&&j.verif_hasta){S.vfHasta=j.verif_hasta;const nuevo=!antes;if(S.vfPagoPend||nuevo){S.vfPagoPend=0;save();if(nuevo){toast('¡Listo! Su perfil quedó verificado');try{renderAll()}catch(e){}}return nuevo}return false}
+ if(S.vfHasta&&!j.verificado&&('verificado' in j||'activo' in j)&&new Date(S.vfHasta).getTime()<Date.now()){S.vfHasta='';save()}}catch(e){}return false}
+function vkPagarVerif(){const uid=vkUid();if(!uid){toast('Entre a su cuenta de Vokkia para comprar la insignia');return}
+ const url='https://skynetgenesis.com/bold-firma.php?plan='+encodeURIComponent('vokkia-empresarial:verificado')+'&empresa='+encodeURIComponent(uid)+'&meses=1&volver='+encodeURIComponent('https://skynetgenesis.com/');
+ S.vfPagoPend=Date.now();save();vkPollEstado(18);
+ try{window.open(url,'_blank')||(location.href=url)}catch(e){location.href=url}
+ toast('Abriendo el pago seguro de Bold. Al terminar, vuelva a Vokkia.')}
+async function vkVerifCtos(){try{if(typeof CT==='undefined')return;const us=Object.keys(CT).filter(u=>/^usr[A-Za-z0-9_-]{4,30}$/.test(u)).slice(0,380);if(!us.length)return;const r=await fetch(VK_REC_API+'/api/vk/verif?uids='+us.join(','));if(!r.ok)return;const j=await r.json();if(!j||!Array.isArray(j.v))return;const si=new Set(j.v);let c=0;us.forEach(u=>{const k=CT[u];if(!k)return;if(si.has(u)){if(!k.vfp||!k.vf){k.vfp=1;k.vf=1;c=1}}else if(k.vfp){k.vfp=0;k.vf=0;c=1}});if(c&&typeof renderAll==='function')try{renderAll()}catch(e){}}catch(e){}}
+setTimeout(()=>{vkVerifCtos()},9000);setInterval(()=>{vkVerifCtos()},600000);
+async function vkAplicarEstado(j){const v=vkAplicarVerif(j);const b=await vkAplicarEstado0(j);return v||b}
+async function vkAplicarEstado0(j){
  if(!j||!j.activo)return false;
  S.biz=S.biz||{};const yaActivo=!!S.biz.paid;
  if(!S.biz.paid)S.biz.paid=Date.now();
@@ -1116,7 +1129,7 @@ async function vkAplicarEstado(j){
 }
 let _vkPoll=0;
 function vkPollEstado(veces){clearInterval(_vkPoll);let n=0;_vkPoll=setInterval(async()=>{n++;const j=await vkEstado();if((await vkAplicarEstado(j))||n>=(veces||18))clearInterval(_vkPoll)},5000)}
-document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&S&&S.bizPagoPend){vkEstado().then(vkAplicarEstado);vkPollEstado(8)}}catch(e){}});
+document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&S&&(S.bizPagoPend||S.vfPagoPend)){vkEstado().then(vkAplicarEstado);vkPollEstado(8)}}catch(e){}});
 function vkInit(){try{vkSuscribir();vkEnviarRec();vkEstado().then(vkAplicarEstado)}catch(e){}}
 async function rtVoz(){const ss=await navigator.mediaDevices.getUserMedia({audio:true});const op=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?{mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:12000}:{audioBitsPerSecond:12000};const mr=new MediaRecorder(ss,op);const ch=[];mr.ondataavailable=e=>e.data.size&&ch.push(e.data);mr.start();return {mr,ss,ch}}
 const rtFin=r=>new Promise(ok=>{if(!r||!r.mr||r.mr.state==='inactive')return ok(null);r.mr.onstop=()=>{r.ss.getTracks().forEach(t=>t.stop());const b=new Blob(r.ch,{type:r.mr.mimeType||'audio/webm'});const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)};r.mr.stop()});
@@ -1967,7 +1980,7 @@ function settingsRoot(){setSec='';const it=(attr,icn,t,d)=>`<button ${attr} clas
  ${it('data-tuplus','diamond','Suscripciones y SkyCoins','Vokkia Plus, beneficios premium')}
  ${it('data-sbtn="vincular"','devices','Dispositivos vinculados','Usar Vokkia en otros dispositivos')}
  ${it('data-sec="Cuenta"','keyg','Cuenta','Nombre, info, @usuario y foto')}
- ${it('data-verif','check','Perfil verificado',isVerif()?'Su cuenta está verificada ✓':'Insignia azul para cuentas auténticas')}
+ ${it('data-verif','check','Perfil verificado',isVerif()?'Su cuenta está verificada ✓':'Insignia de verificado · $15.000 al mes')}
  ${it('data-sec="Privacidad"','lock','Privacidad','Bloqueados, mensajes temporales, confirmaciones')}
  ${it('data-sec="Seguridad"','sec','Seguridad','Bloqueo de la app, cifrado, clave')}
  ${it('data-sbtn="folders"','lists','Listas','Administrar personas y grupos en carpetas')}
@@ -2135,15 +2148,14 @@ async function tradMsg(id,to){const ch=getCh(cur);if(!ch)return;const m=ch.msgs.
  catch(e){m.trad=(e&&e.name==='AbortError')?'El traductor tardó demasiado, intente de nuevo':'Sin conexión para traducir';}
  save();keepScroll(renderMain)}
 /* ---------- Perfil verificado ---------- */
-function isVerif(){try{const t=String(S.me&&S.me.ph||'').replace(/\D/g,'').slice(-10);return (typeof OWN_TELS!=='undefined'&&OWN_TELS.indexOf(t)>=0)||(typeof CREA_UID!=='undefined'&&!!S.rt&&S.rt.uid===CREA_UID)||!!S.biz}catch(e){return false}}
+function isVerif(){try{const t=String(S.me&&S.me.ph||'').replace(/\D/g,'').slice(-10);return (typeof OWN_TELS!=='undefined'&&OWN_TELS.indexOf(t)>=0)||(typeof CREA_UID!=='undefined'&&!!S.rt&&S.rt.uid===CREA_UID)||!!S.biz||(typeof vkVerifPaga==='function'&&vkVerifPaga())}catch(e){return false}}
 function verifPage(){S.verifReq=S.verifReq||{estado:'none'};const v=S.verifReq;
- if(isVerif()){open(hd('Perfil verificado')+`<div class="cb" style="text-align:center"><div style="display:flex;gap:6px;justify-content:center;align-items:center;margin:4px 0 12px;font-size:17px">${typeof vkMiInsig==='function'?vkMiInsig():VB}<b>Su perfil está verificado</b></div><p style="color:var(--soft)">La insignia aparece junto a su nombre. Les dice a los demás que SkyNet Genesis confirmó que esta cuenta es auténtica.</p></div>`);return}
+ if(isVerif()){open(hd('Perfil verificado')+`<div class="cb" style="text-align:center"><div style="display:flex;gap:6px;justify-content:center;align-items:center;margin:4px 0 12px;font-size:17px">${typeof vkMiInsig==='function'?vkMiInsig():VB}<b>Su perfil está verificado</b></div><p style="color:var(--soft)">La insignia aparece junto a su nombre. Les dice a los demás que SkyNet Genesis confirmó que esta cuenta es auténtica.</p>${vkVerifPaga()?`<p style="color:var(--soft)">Vigente hasta el <b>${new Date(S.vfHasta).toLocaleDateString('es-CO')}</b>.</p><button class="btn gh" data-verifpagar>Pagar otro mes ($15.000)</button>`:''}</div>`);return}
  if(v.estado==='pendiente'){open(hd('Perfil verificado')+`<div class="cb"><p style="margin-top:0"><b>Solicitud en revisión</b></p><p style="color:var(--soft)">Recibimos su solicitud${v.tipo?' ('+esc(v.tipo)+(v.nombre?' · '+esc(v.nombre):'')+')':''}. El equipo de SkyNet Genesis la revisa y confirma su identidad con Carné-IA. Le avisaremos aquí mismo.</p><a class="btn gh" href="https://wa.me/573013444422" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Escribir a SkyNet Genesis</a><button class="btn gh" data-verifcancel style="margin-top:8px">Cancelar solicitud</button></div>`);return}
- open(hd('Perfil verificado')+`<div class="cb"><p style="margin-top:0">La insignia azul ${VB} junto a su nombre les muestra a los demás que su cuenta es auténtica. Es para empresas, entidades, figuras públicas y creadores.</p>
- <label style="margin:0">Tipo de cuenta</label><select id="vtipo" class="fld" style="margin:0"><option>Empresa</option><option>Entidad</option><option>Figura pública</option><option>Creador de contenido</option></select>
- <label>Nombre oficial</label><input id="vnom" class="fld" style="margin:0" placeholder="El nombre que debe verse" value="${esc(S.me.n||'')}">
- <button class="btn pri" data-verifenviar style="width:100%;margin-top:14px">Enviar solicitud</button>
- <p style="color:var(--soft);font-size:12px;text-align:center;margin-top:10px">SkyNet Genesis revisa cada solicitud y confirma la identidad con Carné-IA. No es automático: así la insignia sigue dando confianza.</p></div>`)}
+ open(hd('Perfil verificado')+`<div class="cb"><p style="margin-top:0">La insignia ${VB} junto a su nombre les muestra a los demás que su cuenta es auténtica.</p>
+ <div style="background:var(--chat);border-radius:14px;padding:16px;text-align:center;margin:14px 0"><div style="font-size:26px;font-weight:600">$15.000 <small style="font-size:14px;font-weight:400;color:var(--soft)">al mes</small></div><div style="color:var(--soft);font-size:13px;margin-top:4px">Se activa sola al confirmarse el pago. Sin permanencia: dura mientras la pague.</div></div>
+ <button class="btn pri" data-verifpagar style="width:100%">Pagar con Bold</button>
+ <p style="color:var(--soft);font-size:12px;text-align:center;margin-top:10px">Pago seguro con Bold (PSE, tarjeta, Nequi). Al terminar, vuelva a Vokkia.</p></div>`)}
 function verifEnviar(){const tipo=(($('#vtipo')||{}).value)||'Empresa';const nombre=(($('#vnom')||{}).value||'').trim();const ph=String(S.me&&S.me.ph||'').replace(/\D/g,'').slice(-10);S.verifReq={estado:'pendiente',tipo,nombre,ts:Date.now()};save();
  const txt='Hola, quiero verificar mi perfil en Vokkia.%0ATipo: '+encodeURIComponent(tipo)+'%0ANombre oficial: '+encodeURIComponent(nombre||'(sin nombre)')+'%0AMi número: '+ph;
  try{window.open('https://wa.me/573013444422?text='+txt,'_blank','noopener')}catch(e){}
@@ -2825,7 +2837,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-15-v170';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-15-v171';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
