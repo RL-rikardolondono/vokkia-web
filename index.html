@@ -738,7 +738,8 @@ function e2eMedio(d,tipo){const ref=d.ref;E2E.medInfo[ref]={ek:d.ek,mime:d.mime,
  return st.url||''}
 /* ---------- Estados reales: cada cuenta tiene un canal de estados (grupo de solo lectura, sin avisos) ---------- */
 let stTop='';const ST={};const stLog=[];window.vkDiag=()=>({raw:(()=>{try{const r=[];tn.getTopic(stTop).messages(m=>r.push([m.seq,String(m.ts),m.content&&m.content.vk]));return r}catch(e){return String(e)}})(),mine:stMios.map(x=>x.seq),stTop,ST:Object.fromEntries(Object.entries(ST).map(([k,v])=>[k,v.length])),log:stLog.slice(-15)});let stMios=[];const DIA=86400000;
-async function stMiCanal(){if(stTop)return stTop;await rtConectar();const me=tn.getMeTopic();const pu=me.public||{};
+function stMiCanal(){if(stTop)return Promise.resolve(stTop);if(!window.__stMC)window.__stMC=stMiCanal0().finally(()=>{window.__stMC=null});return window.__stMC}
+async function stMiCanal0(){if(stTop)return stTop;await rtConectar();const me=tn.getMeTopic();const pu=me.public||{};
  if(pu.st){stTop=pu.st}else{const t=tn.getTopic(tn.newGroupTopicName());await t.subscribe(null,{desc:{public:{fn:'Estados',vkst:1},defacs:{auth:'JR',anon:'N'}}});stTop=t.name;await me.setMeta({desc:{public:{...(me.public||{}),st:stTop}}})}
  const t=tn.getTopic(stTop);if(!t._vkst){t._vkst=1;t.onData=()=>stArmarMio();t.onMetaSub=()=>stArmarMio();try{await t.subscribe(t.startMetaQuery().withLaterData(60).withLaterSub().build())}catch(e){t._vkst=0}}stArmarMio();return stTop}
 const stCache={};function stLista(t,w){const C=stCache[t.name]=stCache[t.name]||{};t.messages(m=>{const c=m.content;if(c&&c.vk==='st'&&m.seq&&m.seq<0xFFFFFFF){const ts=+new Date(m.ts||Date.now());C[m.seq]={id:t.name+':'+m.seq,top:t.name,seq:m.seq,w,t:c.t||'',bg:c.bg||'#13599C',img:c.img?rtURL(c.img):'',vid:c.vid?rtURL(c.vid):'',ts}}});Object.keys(C).forEach(k=>{if(Date.now()-C[k].ts>=DIA)delete C[k]});return Object.values(C).sort((a,b)=>a.seq-b.seq)}
@@ -798,13 +799,15 @@ function delSave(){try{localStorage.setItem(delKey(),JSON.stringify(Object.fromE
 function delAdd(id){let q=null;try{const t=tn&&tn.getTopic(id);if(t&&t.seq)q=t.seq}catch(e){}DEL.set(id,q);delSave();}
 function delQuitar(id){DEL.delete(id);delSave();}
 async function rtQuitarTopic(id,type){if(!tn)return;try{await rtConectar();const t=tn.getTopic(id);if(!t)return;if(type==='g'){try{if(!t.isSubscribed())await t.subscribe()}catch(e){}try{await t.leave(true)}catch(e){}}else{try{await t.delTopic(true)}catch(e){}}}catch(e){}}
+/* v160: lo ya abierto en este teléfono no vuelve a contarse como no leído */
+function vkNoLe(ch,c){const u=c.unread||0,rs=ch.rs||0,sq=c.seq||0;if(!rs||!sq)return u;return Math.max(0,Math.min(u,sq-rs))}
 function rtSync(){const me=tn.getMeTopic();const vistos=[];
- me.contacts(c=>{const name=c.topic||c.name;if(!name||!/^(usr|grp|chn)/.test(name))return;if((c.public&&c.public.vkst)||name===stTop)return;if(DEL.has(name)){if(DEL.get(name)==null){DEL.set(name,c.seq||0);delSave()}if(!((c.seq||0)>DEL.get(name)))return;DEL.delete(name);delSave()}vistos.push(name);
-  if(name.startsWith('chn')||(c.public&&c.public.vkch)){let cc=getCh(name);const pu=c.public||{};if(!cc){cc={id:name,rt:1,type:'ch',unread:0,msgs:[],mem:[]};S.chats.push(cc)}cc.type='ch';cc.name=pu.fn||cc.name||'Canal';cc.note=pu.note||'';cc.c=cc.c||rtCol(name);cc.im=rtFoto(pu);cc.own=name.startsWith('grp');cc.subs=0;CT[name]={n:cc.name,c:cc.c,im:cc.im,u:'',k:0};if(cur!==name)cc.unread=c.unread||0;rtAbrir(name);return}
+ me.contacts(c=>{const name=c.topic||c.name;if(!name||!/^(usr|grp|chn)/.test(name))return;if((c.public&&c.public.vkst)||name===stTop||name===((me.public||{}).st)){const ix=S.chats.findIndex(x=>x.id===name);if(ix>=0){S.chats.splice(ix,1);if(cur===name)cur=null}return}if(name.startsWith('grp')&&!c.public&&!(getCh(name)&&getCh(name).name&&getCh(name).name!=='Grupo')){const ix=S.chats.findIndex(x=>x.id===name);if(ix>=0)S.chats.splice(ix,1);if(!window.__grpRe&&(window.__grpN=(window.__grpN||0)+1)<=4){window.__grpRe=setTimeout(()=>{window.__grpRe=0;try{me.getMeta(me.startMetaQuery().withSub().build()).then(()=>rtSync()).catch(()=>{})}catch(e){}},2500)}return}if(DEL.has(name)){if(DEL.get(name)==null){DEL.set(name,c.seq||0);delSave()}if(!((c.seq||0)>DEL.get(name)))return;DEL.delete(name);delSave()}vistos.push(name);
+  if(name.startsWith('chn')||(c.public&&c.public.vkch)){let cc=getCh(name);const pu=c.public||{};if(!cc){cc={id:name,rt:1,type:'ch',unread:0,msgs:[],mem:[]};S.chats.push(cc)}cc.type='ch';cc.name=pu.fn||cc.name||'Canal';cc.note=pu.note||'';cc.c=cc.c||rtCol(name);cc.im=rtFoto(pu);cc.own=name.startsWith('grp');cc.subs=0;CT[name]={n:cc.name,c:cc.c,im:cc.im,u:'',k:0};if(cur!==name)cc.unread=vkNoLe(cc,c);rtAbrir(name);return}
   const g=name.startsWith('grp');
   if(!g)CT[name]={...(CT[name]||{}),n:rtNom(name,c.public),pn:(c.public&&c.public.fn)||'',u:'',c:rtCol(name),st:(c.public&&c.public.st)||'',pk:(c.public&&c.public.pk)||null,dm:(c.public&&c.public.pv&&c.public.pv.dm)||'',im:rtFoto(c.public),note:(c.public&&c.public.note)||'',...(()=>{const oc=S.priv.last==='nadie'||(c.public&&c.public.pv&&c.public.pv.ls==='nadie');return oc?{on:0,ls:0}:{on:c.online?1:0,ls:c.seen&&c.seen.when?+new Date(c.seen.when):((CT[name]||{}).ls||0)}})(),i:'',k:1};
   let ch=getCh(name);if(!ch){ch={id:name,rt:1,type:g?'g':'c',who:g?undefined:name,name:g?((c.public&&c.public.fn)||'Grupo'):undefined,c:g?rtCol(name):undefined,mem:[],unread:0,msgs:[]};S.chats.push(ch)}
-  if(g)ch.name=(c.public&&c.public.fn)||ch.name;if(cur!==name)ch.unread=c.unread||0;rtAbrir(name)});
+  if(g)ch.name=(c.public&&c.public.fn)||ch.name;if(cur!==name)ch.unread=vkNoLe(ch,c);rtAbrir(name)});
  try{syncComs(me)}catch(e){console.warn('syncComs',e)}
  rtGuardaCT();renderAll();setTimeout(stCargar,800)}
 function syncComs(me){const coms={};
@@ -849,7 +852,7 @@ function rtArmar(name){const ch=getCh(name),t=tn.getTopic(name);if(!ch)return;co
  const mx=Math.max(0,...raw.map(m=>m.seq||0));if(nuevo)rtAviso(ch,nuevo);rtVisto[name]=Math.max(rtVisto[name]||0,mx);
  {/* La caché del servidor a veces suelta mensajes viejos: se conservan los que ya se veían, salvo los borrados */const ya=new Set(ms.map(x=>x.id)),dl=[];try{t._messages.forEach(x=>{if(x&&x._deleted)dl.push([x.low||x.seq,x.hi||((x.low||x.seq)+1)])})}catch(e){}
  const borrado=q=>dl.some(([a,b])=>q>=a&&q<b);Object.values(viejos).forEach(o=>{if(o&&o.seq&&!ya.has(o.id)&&!borrado(o.seq)&&o.t!=='sys')ms.push(o)});ms.sort((a,b)=>(a.seq||1e12)-(b.seq||1e12)||(a.ts||0)-(b.ts||0))}
- ch.msgs=(ch.dm&&ch.dm.length?ms.filter(x=>!x.seq||ch.dm.indexOf(x.seq)<0):ms).concat(rtPend[name]||[]);{let mi=0;raw.forEach(m=>{if(m.from&&m.from!==yo&&m.seq>mi)mi=m.seq});if(mi>(t._rcv||0)){t._rcv=mi;try{t.noteRecv(mi)}catch(e){}}}if(cur===name&&!document.hidden){if(mx&&S.priv.read&&!esSol(ch))t.noteRead(mx);ch.unread=0}
+ ch.msgs=(ch.dm&&ch.dm.length?ms.filter(x=>!x.seq||ch.dm.indexOf(x.seq)<0):ms).concat(rtPend[name]||[]);{let mi=0;raw.forEach(m=>{if(m.from&&m.from!==yo&&m.seq>mi)mi=m.seq});if(mi>(t._rcv||0)){t._rcv=mi;try{t.noteRecv(mi)}catch(e){}}}if(cur===name&&!document.hidden){ch.rs=Math.max(ch.rs||0,mx||0);if(mx&&S.priv.read&&!esSol(ch))t.noteRead(mx);ch.unread=0}
  if(cur===name)keepScroll(renderMain);renderList();clearTimeout(window.__lpT);window.__lpT=setTimeout(()=>{try{save()}catch(e){}},1500)}
 async function rtAbrir(name){const t=tn.getTopic(name);if(t._vk)return;t._vk=1;
  t._car=1;clearTimeout(t._ct);t._ct=setTimeout(()=>{t._car=0},6000);t.onData=()=>{if(t._car){clearTimeout(t._ad);t._ad=setTimeout(()=>rtArmar(name),700)}else rtArmar(name)};t.onAllMessagesReceived=()=>{t._car=0;clearTimeout(t._ad);rtArmar(name)};
@@ -2741,7 +2744,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-15-v159';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-15-v160';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
