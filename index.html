@@ -598,6 +598,8 @@ function vkRecorte(im,W,H,redonda,titulo){return new Promise(ok=>{
  m.addEventListener('wheel',e=>{e.preventDefault();const r=m.getBoundingClientRect();zoom(z*(e.deltaY<0?1.08:0.925),e.clientX-r.left,e.clientY-r.top)},{passive:false});
  zr.addEventListener('input',()=>zoom(+zr.value,fw/2,fh/2));
  o.querySelectorAll('button').forEach(b=>b.onclick=()=>{let u=null;if(b.dataset.x==='1'){try{const s=s0*z,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,W,H);x.drawImage(im,-ox/s,-oy/s,fw/s,fh/s,0,0,W,H);u=c.toDataURL('image/jpeg',.8)}catch(e){u=null}}o.remove();ok(u)})})}
+/* v164: en Android, SkyFanz abre la app instalada; si no está, lleva a Google Play (no a la página web) */
+document.addEventListener('click',e=>{try{const a=e.target.closest&&e.target.closest('a[href="https://skyfanz.com"]');if(!a||!/Android/i.test(navigator.userAgent))return;e.preventDefault();e.stopPropagation();location.href='intent://skyfanz.com/#Intent;scheme=https;package=com.skynetgenesis.red;S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id=com.skynetgenesis.red')+';end'}catch(x){}},true);
 function vkAltoReal(){try{const h=(window.visualViewport?window.visualViewport.height:window.innerHeight);document.documentElement.style.setProperty('--apph',h+'px');try{window.scrollTo(0,0)}catch(e){}const fijar=()=>{const m=document.getElementById('msgs');if(m&&window.__stick)m.scrollTop=m.scrollHeight};fijar();requestAnimationFrame(fijar);setTimeout(fijar,120)}catch(e){}}
 vkAltoReal();window.addEventListener('resize',vkAltoReal);window.addEventListener('orientationchange',vkAltoReal);if(window.visualViewport){window.visualViewport.addEventListener('resize',vkAltoReal);window.visualViewport.addEventListener('scroll',vkAltoReal)}
 const RTH='vokkia-servidor.onrender.com',RTK='AQAAAAABAABd6tDq-HyF_XzVFohFUADR';
@@ -2775,7 +2777,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-15-v163';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-15-v164';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
