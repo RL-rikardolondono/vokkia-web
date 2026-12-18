@@ -1422,8 +1422,10 @@ const close=()=>{try{const wv=document.getElementById('wvid');if(wv&&$('#ov').co
 document.addEventListener('click',e=>{if(e.target.closest('[data-volver]')){e.stopPropagation();close()}},true);
 document.addEventListener('click',e=>{const r=e.target.closest('[data-repmot]');if(r){e.stopPropagation();enviarReporte(r.dataset.repmot);return}if(e.target.closest('[data-delacc]')){e.stopPropagation();borrarCuentaYa()}},true);
 /* Atrás del teléfono: cierra ventana, sale del chat, vuelve a Chats; en Chats pide confirmación para salir */
-let vkSalir=0;try{history.replaceState({vk:0},'');history.pushState({vk:1},'')}catch(e){}
-const vkArmar=()=>{try{history.pushState({vk:1},'')}catch(e){}};
+/* 18 dic 2026: Chrome en Android salta las marcas puestas sin un toque de la persona: la protección del «atrás» se arma con su primer toque */
+let vkSalir=0,vkMarcaOk=false;try{history.replaceState({vk:0},'')}catch(e){}
+const vkArmar=()=>{try{history.pushState({vk:1},'');vkMarcaOk=!navigator.userActivation||navigator.userActivation.isActive}catch(e){}};
+['pointerdown','touchstart','keydown','click'].forEach(n=>addEventListener(n,()=>{const st=history.state;if(st&&st.vk===0){if(Date.now()-vkSalir>2500)vkArmar()}else if(st&&st.vk===1&&!vkMarcaOk)vkArmar()},true));
 addEventListener('popstate',()=>{const edv=document.getElementById('ed');if(edv&&edv.classList.contains('on')){edCerrar();vkArmar();return}const vis=document.getElementById('visor');
  if(vis&&vis.style.display!=='none'&&vis.style.display!==''){vis.style.display='none';vkArmar();return}
  if($('#call').classList.contains('on')){vkArmar();return}
@@ -1434,7 +1436,7 @@ addEventListener('popstate',()=>{const edv=document.getElementById('ed');if(edv&
  if(srchOn||q){srchOn=false;q='';renderList();vkArmar();return}
  if(tab!=='chats'){tab='chats';renderAll();vkArmar();return}
  if(Date.now()-vkSalir<2500)return;
- vkSalir=Date.now();toast('Presione atrás otra vez para salir de Vokkia');setTimeout(()=>{if(history.state&&history.state.vk===0)vkArmar()},2600)});
+ vkSalir=Date.now();toast('Presione atrás otra vez para salir de Vokkia')});
 const hd=t=>`<h2><button class="ib hb" data-close aria-label="Atrás">${ic('back')}</button><span class="ht">${t}</span><button class="ib hx" data-close aria-label="Cerrar">${ic('x')}</button></h2>`;
 const DLG=['Enviar','¿Enviar este video?','¿Enviar este documento?','Cerrar sesión','Activar los avisos','Agregar a carpeta','Mensajes temporales','Color de la app','Enviar con efecto','Programar mensaje','Cifrado de punta a punta','Unirse a un grupo','Nueva carpeta','Guardar contacto','Instalar Vokkia','Filtros','🛡 Nombre protegido','Eliminar mi cuenta','Cambiar mi clave','Nueva encuesta'];
 const pop=h=>{let w=$('#pop');if(!w){w=document.createElement('div');w.id='pop';document.body.appendChild(w);w.addEventListener('click',e=>{if(e.target===w)w.classList.remove('on');else if(e.target.closest('button'))setTimeout(()=>w.classList.remove('on'),0)})}w.innerHTML='<div class="pm">'+h+'</div>';w.classList.add('on')};
@@ -2850,7 +2852,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-18-v181';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-18-v182';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
