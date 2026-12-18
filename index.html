@@ -2416,7 +2416,13 @@ async function cargarVerif(){try{if(verifOk||typeof tn==='undefined'||!tn||!tn.i
  if(!VERIF.size&&!CREADOR)verifOk=0}catch(e){verifOk=0}}
 setInterval(()=>{cargarVerif();if(typeof CT==='undefined')return;let cambio=0;VERIF.forEach(u=>{if(CT[u]&&!CT[u].biz){CT[u].biz=1;cambio=1}});if(CREADOR&&CT[CREADOR]&&!CT[CREADOR].vf){CT[CREADOR].vf=1;cambio=1}if(cambio&&typeof renderAll==='function')try{renderAll()}catch(e){}},4000);
 function nombreProtegido(nombre,usuario){const r=nombreProtegido0(nombre,usuario);return r&&esDueno()?null:r}
-function nombreProtegido0(nombre,usuario){const I=PIX;if(!I)return null;
+/* 18 dic 2026 (igual que SkyFanz y Yeetzo): imitaciones con números, letras cambiadas, letras cirílicas/griegas, puntos o letras repetidas */
+const PHOMO={'а':'a','е':'e','о':'o','р':'p','с':'c','у':'y','х':'x','і':'i','ј':'j','ѕ':'s','к':'k','м':'m','т':'t','в':'b','н':'h','ԁ':'d','һ':'h','ο':'o','α':'a','ε':'e','ι':'i','κ':'k','ν':'v','ρ':'p','τ':'t','υ':'u','χ':'x','Α':'a','Β':'b','Ε':'e','Η':'h','Ι':'i','Κ':'k','Μ':'m','Ν':'n','Ο':'o','Ρ':'p','Τ':'t','Υ':'y','Χ':'x','Ζ':'z','А':'a','В':'b','Е':'e','К':'k','М':'m','Н':'h','О':'o','Р':'p','С':'c','Т':'t','Х':'x','Ѕ':'s'};
+const psust=(s,uno)=>String(s||'').replace(/[^\x00-\x7f]/g,c=>PHOMO[c]||c).toLowerCase().replace(/0/g,'o').replace(/[1!|]/g,uno).replace(/3/g,'e').replace(/[4@]/g,'a').replace(/[5$]/g,'s').replace(/7/g,'t').replace(/8/g,'b');
+function pVariantes(nombre,usuario){const v=[];for(const uno of['i','l']){const n=psust(nombre,uno),u=compP(psust(usuario,uno)),nc=compP(n);v.push([n,u,0],['',nc,0]);for(const x of[u,nc])if(x)v.push(['',x.replace(/(.)\1+/g,'$1'),0],['',x.replace(/(.)\1{2,}/g,'$1$1'),0])}
+ for(const x of[compP(nombre),compP(usuario)]){const s=x.replace(/[0-9]+/g,'');if(s.length>2&&s!==x)v.push(['',s,1])}return v}
+function nombreProtegido0(nombre,usuario){let r=nombreProtegidoB(nombre,usuario);if(r)return r;for(const[n,u,num]of pVariantes(nombre,usuario)){const x=nombreProtegidoB(n,u);if(x&&!(num&&(x.niv==='generico'||x.niv==='gobierno')))return x}return null}
+function nombreProtegidoB(nombre,usuario){const I=PIX;if(!I)return null;
  const n0=normP(nombre),u=compP(usuario||''),w=n0?n0.split(' '):[];
  if(n0){const f=I.FN.get(n0)||I.FN.get(n0.replace(/ (oficial|official|real|tv|music|musica)$/,''));if(f)return {p:f,niv:'famoso'}}
  const uf=u.replace(/(oficial|official|real|tv)$/,'');if(uf.length>2&&I.FU.get(uf))return {p:I.FU.get(uf),niv:'famoso'};
@@ -2844,7 +2850,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-18-v178';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-18-v179';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
