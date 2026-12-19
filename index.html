@@ -677,7 +677,7 @@ async function vkCtoCargar(){try{if(!S.rt||!tn||!tn.isConnected())return;const t
  if(ch){save();if(typeof renderAll==='function')renderAll()}
  vkCtoSync();}catch(e){}}
 async function rtEntrar(ph,pw,nombre){const c=await rtConectar(true);
- if(nombre!==undefined){await c.createAccountBasic('v'+ph,await vkSecreto('v'+ph,pw),{public:{fn:nombre,ph},tags:['vk'+ph],login:true});setTimeout(async()=>{try{const rf=localStorage.getItem('vkRef');if(!rf||rf===ph)return;localStorage.removeItem('vkRef');try{earn(3000,'Bienvenida por invitación');save();toast('+3.000 SkyCoins de bienvenida')}catch(e){}const u=await rtBuscarUno(rf);if(u){await rtAbrir(u);await rtPub(u,{vk:'ref'})}}catch(e){}},4000)}
+ if(nombre!==undefined){await c.createAccountBasic('v'+ph,await vkSecreto('v'+ph,pw),{public:{fn:nombre,ph},tags:['vk'+ph],login:true});setTimeout(async()=>{try{const rf=localStorage.getItem('vkRef');if(!rf||rf===ph)return;localStorage.removeItem('vkRef');try{earn(3000,'Bienvenida por invitación');save();toast('+3.000 SkyCoins de bienvenida')}catch(e){}const u=await rtBuscarUno(rf);if(u){try{await fetch(VK_REC_API+'/api/vk/ref',{method:'POST',headers:vkCab({'Content-Type':'application/json'}),body:JSON.stringify({inv:u})})}catch(e){}await rtAbrir(u);await rtPub(u,{vk:'ref'})}}catch(e){}},4000)}
  else await vkLoginBasic(c,'v'+ph,pw);
  S.rt={uid:c.getCurrentUserID(),tok:c.getAuthToken()};save();await rtIniciar();setTimeout(()=>e2eIniciar(pw),1500)}
 async function rtReanudar(){if(!S.rt||!S.rt.tok||!rtHay())return;try{const c=await rtConectar(true);if(!c.isAuthenticated()){c.setAuthToken(S.rt.tok);await c.loginToken(S.rt.tok.token);S.rt.tok=c.getAuthToken();save()}window.__rtFall=0;await rtIniciar()}catch(e){rtEst('');if(e&&(e.code===401||/401/.test(e.message||''))){S.rt=null;S.logged=false;save();login();toast('Su sesión venció. Entre de nuevo con su clave')}else{window.__rtFall=(window.__rtFall||0)+1;const n=window.__rtFall;rtEst(n>=3?'Sin conexión. Reintentando…':'Conectando…');if(n===4)toast('No hay conexión con el servidor. Revise sus datos o el wifi; Vokkia sigue intentando.');setTimeout(rtReanudar,Math.min(15000,1500*Math.pow(2,n-1)))}}}
@@ -913,7 +913,7 @@ function rtArmar(name){const ch=getCh(name),t=tn.getTopic(name);if(!ch)return;co
    const L=vid?'Videollamada':'Llamada';const txt={started:mine?'Llamando…':L+' entrante',accepted:L+' en curso',finished:L+(d?' · '+dur(Math.round(d/1000)):''),missed:mine?L+' sin respuesta':L+' perdida',declined:L+' rechazada',disconnected:L+' cortada'}[st]||L;
    ms.push({id,seq:m.seq,f:'me',t:'sys',ic:vid?'video':'phone',text:txt,ts:+new Date(m.ts||Date.now())});
    if(st==='started'&&!mine)rtEntrante(name,m);return}
-  const r=rep[m.seq];const base=rtCont(r?r.content:m.content);if(base.ref&&!mine&&m.from){S.refOk=S.refOk||{};if(!S.refOk[m.from]){S.refOk[m.from]=1;earn(5000,'Invitó a un contacto nuevo');toast('+5.000 SkyCoins: un contacto se registró con su invitación')}}const editado=r||(h.replace&&!h.webrtc);
+  const r=rep[m.seq];const base=rtCont(r?r.content:m.content);if(base.ref&&!mine&&m.from){clearTimeout(window.__refT);window.__refT=setTimeout(()=>{try{vkRefsCobrar()}catch(e){}},2500)}const editado=r||(h.replace&&!h.webrtc);
   let s=1;if(mine&&m.seq){s=t.msgReadCount(m.seq)>0?3:t.msgRecvCount(m.seq)>0?2:1;if(s===3&&!S.priv.read)s=2}else if(mine)s=0;
   const x={...o,id,seq:m.seq,f:mine?'me':(m.from||name),...base,ts:+new Date(m.ts||Date.now()),s:mine?s:0};if(editado)x.edited=1;
   if(h.reply){x.rep=name+':'+String(h.reply).replace(':','')}
@@ -1109,6 +1109,8 @@ function vkPagarBold(prueba){
 }
 /* v178: el servidor ya no confía en el uid: se manda el token de la sesión de Tinode */
 function vkCab(h){try{const t=tn&&tn.getAuthToken&&tn.getAuthToken();if(t&&t.token)h.Authorization='Bearer '+t.token}catch(e){}return h}
+async function vkRefsCobrar(){try{if(!vkUid())return;const r=await fetch(VK_REC_API+'/api/vk/refs',{headers:vkCab({})});if(!r.ok)return;const j=await r.json();const n=Math.max(0,Math.min(100000,+(j&&j.n)||0));const ya=+S.refSrv||0;if(n>ya){const k=n-ya;S.refSrv=n;earn(5000*k,k===1?'Invitó a un contacto nuevo':'Invitó a '+k+' contactos nuevos');save();toast('+'+(5000*k).toLocaleString('es-CO')+' SkyCoins: '+(k===1?'un contacto se registró':k+' contactos se registraron')+' con su invitación');try{renderAll()}catch(e){}}}catch(e){}}
+setTimeout(()=>{vkRefsCobrar()},15000);setInterval(()=>{vkRefsCobrar()},1800000);
 async function vkEstado(){const uid=vkUid();if(!uid)return null;try{const r=await fetch(VK_REC_API+'/api/vk/estado?uid='+encodeURIComponent(uid));if(!r.ok)return null;return await r.json()}catch(e){return null}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-verifpagar]');if(b){e.preventDefault();vkPagarVerif()}});
 function vkVerifPaga(){try{return !!S.vfHasta&&new Date(S.vfHasta).getTime()>Date.now()}catch(e){return false}}
@@ -1123,7 +1125,9 @@ function vkPagarVerif(){const uid=vkUid();if(!uid){toast('Entre a su cuenta de V
 async function vkVerifCtos(){try{if(typeof CT==='undefined')return;const us=Object.keys(CT).filter(u=>/^usr[A-Za-z0-9_-]{4,30}$/.test(u)).slice(0,380);if(!us.length)return;const r=await fetch(VK_REC_API+'/api/vk/verif?uids='+us.join(','));if(!r.ok)return;const j=await r.json();if(!j||!Array.isArray(j.v))return;const si=new Set(j.v),di=new Set(Array.isArray(j.d)?j.d:[]);let c=0;us.forEach(u=>{const k=CT[u];if(!k)return;if(di.has(u)!==!!k.dm){k.dm=di.has(u)?1:0;c=1}if(si.has(u)){if(!k.vfp||!k.vf){k.vfp=1;k.vf=1;c=1}}else if(k.vfp){k.vfp=0;k.vf=0;c=1}});if(c&&typeof renderAll==='function')try{renderAll()}catch(e){}}catch(e){}}
 setTimeout(()=>{vkVerifCtos()},9000);setInterval(()=>{vkVerifCtos()},600000);
 async function vkAplicarEstado(j){const v=vkAplicarVerif(j);const b=await vkAplicarEstado0(j);return v||b}
+async function vkQuitarPago(){try{if(!S.biz||!S.biz.paid||S.biz.paidSrc==='play')return;if(typeof CREA_UID!=='undefined'&&S.rt&&S.rt.uid===CREA_UID)return;if(typeof ENPLAY!=='undefined'&&ENPLAY){try{await revisarSuscripcion()}catch(e){}if(S.biz.paidSrc==='play')return}delete S.biz.paid;S.biz.hasta='';save();try{renderAll()}catch(e){}}catch(e){}}
 async function vkAplicarEstado0(j){
+ if(j&&j.activo===false&&!S.bizPagoPend){await vkQuitarPago();return false}
  if(!j||!j.activo)return false;
  S.biz=S.biz||{};const yaActivo=!!S.biz.paid;
  if(!S.biz.paid)S.biz.paid=Date.now();
@@ -2192,7 +2196,7 @@ async function playComprar(sku){const sv=await playSvc();if(!sv){toast('Las comp
   const r=await req.show();const tok=r.details.purchaseToken;await r.complete('success');return {sv,tok}}catch(e){if(e&&e.name!=='AbortError')toast('No se completó la compra');return null}}
 async function comprarPack(c){const k=await playComprar('coins_'+c);if(!k)return;try{await k.sv.consume(k.tok)}catch(e){}earn(+c,'Compra en Google Play');toast('+'+fmtC(+c)+' SkyCoins. ¡Gracias!');renderAll()}
 async function pagarPlanPlay(){const B=S.biz;if(!B)return;const k=await playComprar('biz_'+B.plan);if(!k)return;B.paid=Date.now();B.play=1;save();toast('Plan activo. Se renueva cada mes en Google Play');bizPanel()}
-async function revisarSuscripcion(){if(!ENPLAY||!S.biz)return;const sv=await playSvc();if(!sv)return;try{const L=await sv.listPurchases();const v=L.some(x=>x.itemId==='biz_'+S.biz.plan);if(v&&!S.biz.paid){S.biz.paid=Date.now();save()}}catch(e){}}
+async function revisarSuscripcion(){if(!ENPLAY||!S.biz)return;const sv=await playSvc();if(!sv)return;try{const L=await sv.listPurchases();const v=L.some(x=>x.itemId==='biz_'+S.biz.plan);if(v){const c=S.biz.paidSrc!=='play'||!S.biz.paid;S.biz.paidSrc='play';if(!S.biz.paid)S.biz.paid=Date.now();if(c)save()}}catch(e){}}
 
 const STK='🐱 🐶 🎉 ❤️ 😂 👍 🔥 🌞 🍕 ☕ ⚽ 🇨🇴'.split(' ');
 const WPS=[{n:'Puntos (gratis)',css:''},{n:'Liso (gratis)',css:'background-image:none'},
@@ -2852,7 +2856,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-18-v182';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-18-v183';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
