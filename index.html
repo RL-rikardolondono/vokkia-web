@@ -984,7 +984,7 @@ document.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-chat
 document.addEventListener('click',e=>{if(lpDone&&e.target.closest('[data-chat],[data-m],[data-callrow]')){e.stopPropagation();e.preventDefault();lpDone=false}},true);
 document.addEventListener('contextmenu',e=>{const r=e.target.closest('[data-chat],[data-m],[data-callrow]');if(!r)return;e.preventDefault();clearTimeout(lpT);if(e.pointerType==='touch'||lpDone)return;/* v191: clic derecho en el computador abre el menú del chat (Eliminar, Archivar, Fijar...) */if(r.dataset.chat){const ch=getCh(r.dataset.chat);if(ch&&ch.type!=='self'){lpDone=false;chatRowMenu(r.dataset.chat)}}else if(r.dataset.callrow){callRowMenu(r.dataset.callrow)}},true);
 function rtNuevo(u){let ch=getCh(u);if(!ch){ch={id:u,rt:1,type:'c',who:u,unread:0,msgs:[]};S.chats.push(ch);rtGuardaCT()}cur=u;tab='chats';close();renderAll();rtAbrir(u)}
-function topMenu(){if(tab==='llamadas'){pop(`<div class="menu"><button data-tcallclr class="dng">Borrar registro de llamadas</button><button data-tsched>Llamadas programadas</button><button data-tevt>Eventos</button><button data-tswitch>Cambiar de cuenta</button></div>`);return}pop(`<div class="menu"><button data-tnewg>Nuevo grupo</button><button data-tjoin>Unirse a un grupo</button><button data-tcanal>Canales</button><button data-tset>Ajustes</button></div>`)}
+function topMenu(){if(tab==='llamadas'){pop(`<div class="menu"><button data-tcallclr class="dng">Borrar registro de llamadas</button><button data-tsched>Llamadas programadas</button><button data-tswitch>Cambiar de cuenta</button></div>`);return}pop(`<div class="menu"><button data-tnewg>Nuevo grupo</button><button data-tjoin>Unirse a un grupo</button><button data-tcanal>Canales</button><button data-tset>Ajustes</button></div>`)}
 const GM={miem:'JRWPS',admin:'JRWPAS',lect:'JRP'};
 async function fndTag(tag){await rtConectar();const f=tn.getFndTopic();if(!f.isSubscribed())await f.subscribe();await f.setMeta({desc:{public:tag}});await f.getMeta(f.startMetaQuery().withSub().build());const r=[];f.contacts(c=>r.push(c.user||c.topic));return r.filter(Boolean)}
 function unirseVentana(){open(hd('Unirse a un grupo')+`<div class="cb"><label for="gjn" style="margin-top:0">Enlace de invitación o @nombre del grupo</label><input class="fld" id="gjn" placeholder="vokkia.com/?g=… o @nombre" autocapitalize="off"><button class="btn" data-gjoin>Unirse</button></div>`);setTimeout(()=>$('#gjn')?.focus(),50)}
@@ -2016,8 +2016,6 @@ function settingsRoot(){setSec='';const it=(attr,icn,t,d)=>`<button ${attr} clas
  ${it('data-sec="Privacidad"','lock','Privacidad','Bloqueados, mensajes temporales, confirmaciones')}
  ${it('data-sec="Seguridad"','sec','Seguridad','Bloqueo de la app, cifrado, clave')}
  ${it('data-tup="apar"','pal','Apariencia','Tema claro u oscuro, fondo y tamaño de letra')}
- ${it('data-tup="bcast"','bcast','Difusiones','Administrar listas y enviar difusiones')}
- ${it('data-tup="evt"','cal','Eventos','Crear, compartir y recordar eventos')}
  ${it('data-sec="Notificaciones"','bell','Notificaciones','Tonos y avisos de mensajes y llamadas')}
  ${it('data-tup="datos"','storage','Almacenamiento y datos','Espacio usado, descarga automática')}
  ${it('data-tup="pc"','family','Controles parentales','Ajustes para su familia, con código')}
@@ -2875,7 +2873,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-21-v202';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-21-v203';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
