@@ -560,7 +560,7 @@ const CT={a:{n:'Andrea Torres',u:'andreat',c:'#E27396',on:1,i:'Disponible',k:0},
  x:{n:'+57 311 555 0199',u:'',c:'#9AA5AD',on:0,i:'',k:0}};
 const M=(f,text,ago,extra={})=>({id:uid(),f,t:'text',text,ts:now-ago,s:3,...extra});
 const seed=()=>({biz:null,me:{n:'Yo',info:'Disponible',u:'',ph:''},name:'Vokkia',logged:false,v:4,coins:1000,ledger:[{t:'Bienvenida a Vokkia',a:1000,ts:now}],owned:{},wp:0,accent:0,lastWeekly:0,profBonus:0,stEarn:{d:'',n:0},pay:{saldo:0,mov:[]},
- priv:{last:'todos',online:'igual',photo:'todos',about:'contactos',status:'contactos',groups:'contactos',number:'contactos',read:1,fwdAnon:0,strict:0,unknownCalls:0,linkPrev:1,unknownMedia:1,secNotif:1,notif:1,sound:1,autoDl:1,defTimer:0,theme:'dark',temaMig:1,twoStep:'',appPin:'',chatPin:''},
+ priv:{last:'todos',online:'igual',photo:'todos',about:'contactos',status:'contactos',groups:'contactos',number:'contactos',read:1,fwdAnon:0,strict:0,unknownCalls:0,linkPrev:1,unknownMedia:1,secNotif:1,notif:1,sound:1,autoDl:1,defTimer:0,theme:'light',temaMig:1,temaMig2:1,twoStep:'',appPin:'',chatPin:''},
  folders:[{id:'todos',n:'Todos'},{id:'noleidos',n:'No leídos'},{id:'grupos',n:'Grupos'},{id:'personales',n:'Personales'},{id:'empresas',n:'Empresas'}],
  chats:[
   {id:'yo',type:'self',pin:1,unread:0,msgs:[M('me','Aquí guarda notas, enlaces y archivos para usted. Solo usted los ve. 📌',30*60e3,{s:3})]}],
@@ -1240,7 +1240,7 @@ const TIMERS={0:'Desactivados',24:'24 horas',168:'7 días',2160:'90 días'};
 function applyBrand(){document.documentElement.style.setProperty('--font',"Roboto,'Segoe UI',system-ui");
  $('#brand').innerHTML=logo()+`<b>${esc(S.name)}</b>`;document.title=S.name+' · Central de Comunicaciones';
  S.accent=0;const ac=ACC[0];const rs=document.documentElement.style;if(S.accent){rs.setProperty('--brand',ac.c);rs.setProperty('--brand2',ac.c2);rs.setProperty('--brandD',ac.c)}else{rs.removeProperty('--brand');rs.removeProperty('--brand2');rs.removeProperty('--brandD')}
- if(!S.priv.temaMig){S.priv.temaMig=1;if(S.priv.theme==='auto')S.priv.theme='dark'}const t=S.priv.theme;if(t==='auto')document.documentElement.removeAttribute('data-vt');else document.documentElement.setAttribute('data-vt',t);/* v186: el usuario escoge fondo claro u oscuro; el oscuro tipo vidrio solo se quita si escoge claro */try{const to=document.getElementById('tema-oscuro');if(to)to.disabled=(t==='light')||(t==='auto'&&!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))}catch(e){}}
+ if(!S.priv.temaMig){S.priv.temaMig=1;if(S.priv.theme==='auto')S.priv.theme='dark'}/* v208 (21 dic 2026): fondo claro de fábrica; quien tenía el oscuro puesto pasa una vez al claro y puede volver a escoger el oscuro */if(!S.priv.temaMig2){S.priv.temaMig2=1;if(S.priv.theme==='dark')S.priv.theme='light'}const t=S.priv.theme;if(t==='auto')document.documentElement.removeAttribute('data-vt');else document.documentElement.setAttribute('data-vt',t);/* v186: el usuario escoge fondo claro u oscuro; el oscuro tipo vidrio solo se quita si escoge claro */try{const to=document.getElementById('tema-oscuro');if(to)to.disabled=(t==='light')||(t==='auto'&&!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))}catch(e){}}
 
 /* ---------- lista ---------- */
 function inFolder(c,f){if(f==='todos')return true;if(f==='noleidos')return !!c.unread;if(f==='grupos')return c.type==='g';if(f==='personales')return c.type==='c'&&!CT[c.who].biz;if(f==='empresas')return (c.type==='c'||c.type==='ch')&&!!CT[c.who].biz;
@@ -2876,7 +2876,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-21-v207';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-21-v208';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
