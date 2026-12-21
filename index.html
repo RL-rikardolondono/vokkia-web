@@ -2876,7 +2876,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-21-v208';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-21-v209';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
@@ -2973,5 +2973,6 @@ html{background-color:#040D1A}body{background-repeat:no-repeat!important;backgro
 }
 /* ===== FIN TEMA OSCURO ===== */
 </style>
+<script>/* v209 (21 dic 2026): la hoja oscura va despues del script principal, asi que se ajusta aqui al cargar: solo queda activa si la persona escogio el oscuro */try{(function(){var t=(typeof S!=='undefined'&&S&&S.priv&&S.priv.theme)||'light';var to=document.getElementById('tema-oscuro');if(to)to.disabled=(t==='light')||(t==='auto'&&!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))})()}catch(e){}</script>
 </body>
 </html>
