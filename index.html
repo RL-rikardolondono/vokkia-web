@@ -1278,7 +1278,7 @@ function renderList(){if(tab==='comunidades')tab='grupos';vkApar();renderTabs();
   const na=S.chats.filter(c=>c.archived).length;
   const ns=S.chats.filter(esSol).length;
   L.vkH=(ns&&!q&&flt==='todos'?`<button class="row" data-versol="1"><div class="av sm" style="background:var(--panel2);color:var(--brandD)">${ic('user')}</div><div class="rb"><div class="r1"><b>Solicitudes de mensajes</b><small>${ns}</small></div></div></button>`:'')+(na&&!q&&flt==='todos'?`<button class="row" data-arch><div class="av sm" style="background:var(--panel2);color:var(--brandD)">${ic('arch')}</div><div class="rb"><div class="r1"><b>Archivados</b><small>${na}</small></div></div></button>`:'')+
-   (!q&&flt==='todos'?sugCard():'')+(cs.length?cs.map(c=>chatRow(c)).join(''):`<p style="padding:30px;text-align:center;color:var(--soft)">No hay chats en esta carpeta.</p>`);
+   (!q&&flt==='todos'?sugCard():'')+(cs.length?cs.map(c=>chatRow(c)).join(''):`<p style="padding:30px;text-align:center;color:var(--soft)">${flt==='noleidos'?'No tiene mensajes sin leer.':'No hay chats aquí.'}</p>`);
   if(selMode==='chats')F.vkH=selBar();
  }else if(tab==='grupos'){/* v192: pestaña Grupos (solo grupos; los chats de personas van en Chats) */
   F.vkH=selMode==='chats'?selBar():'';
@@ -2874,7 +2874,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-21-v204';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-21-v205';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
