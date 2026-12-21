@@ -1100,15 +1100,18 @@ async function vkEnviarRec(){try{
 }catch(e){console.warn('vkRec',e&&e.message)}}
 /* ---- Suscripción Vokkia Empresarial (pago con Bold, activación automática) ---- */
 function vkUid(){try{return (tn&&tn.getCurrentUserID&&tn.getCurrentUserID())||(S.rt&&S.rt.uid)||''}catch(e){return ''}}
-function vkPagarBold(prueba){
- const uid=vkUid();
- if(!prueba&&!uid){toast('Entre a su cuenta de Vokkia para suscribirse');return}
- const plan=prueba?'vokkia-empresarial:prueba':'vokkia-empresarial:mensual';
- const emp=prueba?'plataforma':uid;
- const url='https://skynetgenesis.com/bold-firma.php?plan='+encodeURIComponent(plan)+'&empresa='+encodeURIComponent(emp)+'&meses=1&volver='+encodeURIComponent('https://skynetgenesis.com/');
- if(!prueba){S.bizPagoPend=Date.now();save();vkPollEstado(18)}
- try{window.open(url,'_blank')||(location.href=url)}catch(e){location.href=url}
- toast(prueba?'Abriendo el pago de prueba…':'Abriendo el pago seguro de Bold. Al terminar, vuelva a Vokkia.');
+function vkPagarBold(prueba){vkBold(prueba?'vokkia-empresarial:prueba':'vokkia-empresarial:mensual',prueba?'Pago de prueba':'Vokkia Empresarial')}
+/* v188: la firma del pago la pide el servidor de Vokkia y aquí se monta el botón de Bold (antes se abría el firmador y salía texto técnico) */
+async function vkBold(plan,tit){
+ if(!vkUid()){toast('Entre a su cuenta de Vokkia para pagar');return}
+ open(hd(tit)+`<div class="cb" style="text-align:center"><p id="vkbmsg" style="color:var(--soft)">Preparando el pago seguro…</p><div id="vkbzona" style="min-height:64px;margin:16px 0;display:flex;justify-content:center"></div><p style="color:var(--soft);font-size:13px">Pago seguro con Bold a nombre de SkyNet Genesis: tarjeta, PSE, Nequi y otros medios. Al terminar, vuelva a abrir Vokkia: se activa solo.</p></div>`);
+ try{const r=await fetch(VK_REC_API+'/api/vk/bold/firma?plan='+encodeURIComponent(plan),{headers:vkCab({})});const f=await r.json();if(!r.ok||!f||!f.signature)throw new Error('firma');
+  const z=document.getElementById('vkbzona'),m=document.getElementById('vkbmsg');if(!z)return;
+  const sc=document.createElement('script');sc.src='https://checkout.bold.co/library/boldPaymentButton.js';
+  Object.entries({'data-bold-button':'dark-L','data-order-id':f.orderId,'data-currency':f.currency||'COP','data-amount':String(f.amount),'data-api-key':f.apiKey,'data-integrity-signature':f.signature,'data-redirection-url':f.redirectionUrl,'data-description':f.description||tit}).forEach(([k,x])=>{if(x!=null)sc.setAttribute(k,x)});
+  z.appendChild(sc);if(m)m.innerHTML='Valor: <b>$'+Number(f.amount).toLocaleString('es-CO')+'</b>. Pulse el botón de Bold para pagar.';
+  if(plan!=='vokkia-empresarial:prueba'){if(plan.indexOf('verificado')>0)S.vfPagoPend=Date.now();else S.bizPagoPend=Date.now();save();vkPollEstado(18)}
+ }catch(e){const m=document.getElementById('vkbmsg');if(m)m.textContent='No se pudo preparar el pago. Revise su conexión e intente de nuevo en un momento.'}
 }
 /* v178: el servidor ya no confía en el uid: se manda el token de la sesión de Tinode */
 function vkCab(h){try{const t=tn&&tn.getAuthToken&&tn.getAuthToken();if(t&&t.token)h.Authorization='Bearer '+t.token}catch(e){}return h}
@@ -1118,16 +1121,12 @@ setTimeout(()=>{vkTelRegistrar()},20000);setInterval(()=>{try{if(window.__fbTok)
 async function vkRefsCobrar(){try{if(!vkUid())return;const r=await fetch(VK_REC_API+'/api/vk/refs',{headers:vkCab({})});if(!r.ok)return;const j=await r.json();const n=Math.max(0,Math.min(100000,+(j&&j.n)||0));const ya=+S.refSrv||0;if(n>ya){const k=n-ya;S.refSrv=n;earn(5000*k,k===1?'Invitó a un contacto nuevo':'Invitó a '+k+' contactos nuevos');save();toast('+'+(5000*k).toLocaleString('es-CO')+' SkyCoins: '+(k===1?'un contacto se registró':k+' contactos se registraron')+' con su invitación');try{renderAll()}catch(e){}}}catch(e){}}
 setTimeout(()=>{vkRefsCobrar()},15000);setInterval(()=>{vkRefsCobrar()},1800000);
 async function vkEstado(){const uid=vkUid();if(!uid)return null;try{const r=await fetch(VK_REC_API+'/api/vk/estado?uid='+encodeURIComponent(uid));if(!r.ok)return null;return await r.json()}catch(e){return null}}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-verifpagar]');if(b){e.preventDefault();vkPagarVerif()}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-verifpagar],[data-verifprueba]');if(b){e.preventDefault();vkPagarVerif(b.hasAttribute('data-verifprueba'))}});
 function vkVerifPaga(){try{return !!S.vfHasta&&new Date(S.vfHasta).getTime()>Date.now()}catch(e){return false}}
-function vkAplicarVerif(j){try{if(!j)return false;const antes=vkVerifPaga();if(('verificado' in j||'activo' in j)&&!!j.diamante!==!!S.vfDiam){S.vfDiam=j.diamante?1:0;save();try{renderAll()}catch(e){}}
+function vkAplicarVerif(j){try{if(!j)return false;if(('activo' in j)&&!!j.prueba_insignia!==!!S.vfPrueba){S.vfPrueba=j.prueba_insignia?1:0;save()}const antes=vkVerifPaga();if(('verificado' in j||'activo' in j)&&!!j.diamante!==!!S.vfDiam){S.vfDiam=j.diamante?1:0;save();try{renderAll()}catch(e){}}
  if(j.verificado&&j.verif_hasta){S.vfHasta=j.verif_hasta;const nuevo=!antes;if(S.vfPagoPend||nuevo){S.vfPagoPend=0;save();if(nuevo){toast('¡Listo! Su perfil quedó verificado');try{renderAll()}catch(e){}}return nuevo}return false}
  if(S.vfHasta&&!j.verificado&&('verificado' in j||'activo' in j)&&new Date(S.vfHasta).getTime()<Date.now()){S.vfHasta='';save()}}catch(e){}return false}
-function vkPagarVerif(){const uid=vkUid();if(!uid){toast('Entre a su cuenta de Vokkia para comprar la insignia');return}
- const url='https://skynetgenesis.com/bold-firma.php?plan='+encodeURIComponent('vokkia-empresarial:verificado')+'&empresa='+encodeURIComponent(uid)+'&meses=1&volver='+encodeURIComponent('https://skynetgenesis.com/');
- S.vfPagoPend=Date.now();save();vkPollEstado(18);
- try{window.open(url,'_blank')||(location.href=url)}catch(e){location.href=url}
- toast('Abriendo el pago seguro de Bold. Al terminar, vuelva a Vokkia.')}
+function vkPagarVerif(prueba){vkBold(prueba?'vokkia-empresarial:verificado-prueba':'vokkia-empresarial:verificado',prueba?'Pago de prueba de la insignia':'Insignia de verificado')}
 async function vkVerifCtos(){try{if(typeof CT==='undefined')return;const us=Object.keys(CT).filter(u=>/^usr[A-Za-z0-9_-]{4,30}$/.test(u)).slice(0,380);if(!us.length)return;const r=await fetch(VK_REC_API+'/api/vk/verif?uids='+us.join(','));if(!r.ok)return;const j=await r.json();if(!j||!Array.isArray(j.v))return;const si=new Set(j.v),di=new Set(Array.isArray(j.d)?j.d:[]);let c=0;us.forEach(u=>{const k=CT[u];if(!k)return;if(di.has(u)!==!!k.dm){k.dm=di.has(u)?1:0;c=1}if(si.has(u)){if(!k.vfp||!k.vf){k.vfp=1;k.vf=1;c=1}}else if(k.vfp){k.vfp=0;k.vf=0;c=1}});if(c&&typeof renderAll==='function')try{renderAll()}catch(e){}}catch(e){}}
 setTimeout(()=>{vkVerifCtos()},9000);setInterval(()=>{vkVerifCtos()},600000);
 async function vkAplicarEstado(j){const v=vkAplicarVerif(j);const b=await vkAplicarEstado0(j);return v||b}
@@ -2175,7 +2174,7 @@ function verifPage(){S.verifReq=S.verifReq||{estado:'none'};const v=S.verifReq;
  if(v.estado==='pendiente'){open(hd('Perfil verificado')+`<div class="cb"><p style="margin-top:0"><b>Solicitud en revisión</b></p><p style="color:var(--soft)">Recibimos su solicitud${v.tipo?' ('+esc(v.tipo)+(v.nombre?' · '+esc(v.nombre):'')+')':''}. El equipo de SkyNet Genesis la revisa y confirma su identidad con Carné-IA. Le avisaremos aquí mismo.</p><a class="btn gh" href="https://wa.me/573013444422" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Escribir a SkyNet Genesis</a><button class="btn gh" data-verifcancel style="margin-top:8px">Cancelar solicitud</button></div>`);return}
  open(hd('Perfil verificado')+`<div class="cb"><p style="margin-top:0">La insignia ${VB} junto a su nombre les muestra a los demás que su cuenta es auténtica.</p>
  <div style="background:var(--chat);border-radius:14px;padding:16px;text-align:center;margin:14px 0"><div style="font-size:26px;font-weight:600">$15.000 <small style="font-size:14px;font-weight:400;color:var(--soft)">al mes</small></div><div style="color:var(--soft);font-size:13px;margin-top:4px">Se activa sola al confirmarse el pago. Sin permanencia: dura mientras la pague.</div></div>
- <button class="btn pri" data-verifpagar style="width:100%">Pagar con Bold</button>
+ <button class="btn pri" data-verifpagar style="width:100%">Pagar con Bold</button>${S.vfPrueba?`<button class="btn gh" data-verifprueba style="width:100%;margin-top:8px">Pago de prueba ($1.000, insignia por 1 día)</button>`:''}
  <p style="color:var(--soft);font-size:12px;text-align:center;margin-top:10px">Pago seguro con Bold (PSE, tarjeta, Nequi). Al terminar, vuelva a Vokkia.</p></div>`)}
 function verifEnviar(){const tipo=(($('#vtipo')||{}).value)||'Empresa';const nombre=(($('#vnom')||{}).value||'').trim();const ph=String(S.me&&S.me.ph||'').replace(/\D/g,'').slice(-10);S.verifReq={estado:'pendiente',tipo,nombre,ts:Date.now()};save();
  const txt='Hola, quiero verificar mi perfil en Vokkia.%0ATipo: '+encodeURIComponent(tipo)+'%0ANombre oficial: '+encodeURIComponent(nombre||'(sin nombre)')+'%0AMi número: '+ph;
@@ -2865,7 +2864,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-20-v187';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-20-v188';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
