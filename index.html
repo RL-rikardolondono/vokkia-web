@@ -271,6 +271,7 @@ select.fld{padding:10px 12px}
 .plan{border:2px solid var(--line);border-radius:14px;padding:12px;margin-top:8px;display:block;width:100%;text-align:left}
 .plan.on{border-color:var(--brand);background:light-dark(#EAF2FF,#10264A)}.plan b{font-size:16px}.plan small{display:block;color:var(--soft)}
 .stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat div{background:var(--panel2);border-radius:12px;padding:12px}.stat b{font-size:24px;display:block;color:var(--brandD)}
+#bCoins{display:none!important}
 .tagbiz{font-size:11px;font-weight:800;background:var(--panel2);color:var(--soft);padding:1px 6px;border-radius:6px;margin-left:4px;vertical-align:2px}
 .grecaptcha-badge{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 
@@ -1250,7 +1251,7 @@ function chatRow(c){const m=last(c),ty=typing[c.id];const fr=c.type==='g'&&m.f!=
  const icons=(c.timer?`<span class="mini">${ic('timer')}</span>`:'')+(c.muted?`<span class="mini">${ic('mute')}</span>`:'')+(c.pin&&!c.archived?`<span class="mini">${ic('pin')}</span>`:'');
  const _sc=selMode==='chats';const _son=selSet.has(c.id);return `<button class="row ${cur===c.id?'on':''} ${_sc&&_son?'selon':''}" data-chat="${c.id}">${_sc?`<span class="selck" style="width:22px;height:22px;border-radius:50%;border:2px solid ${_son?'var(--brand)':'var(--soft)'};background:${_son?'var(--brand)':'transparent'};color:#fff;display:flex;align-items:center;justify-content:center;flex:none;font-size:13px">${_son?'✓':''}</span>`:''}${chAv(c)}<div class="rb"><div class="r1"><b>${nm(c)}</b><small class="${c.unread&&!c.muted?'u':''}">${m.ts?when(m.ts):''}</small></div><div class="r2"><span>${pv}</span><span style="display:flex;gap:4px;align-items:center;overflow:visible;flex:none">${icons}${c.unread?`<i class="badge" style="${c.muted?'background:var(--soft)':''}">${c.unread}</i>`:''}</span></div></div></button>`}
 function invLink(){return `https://vokkia.com/?ref=${String(S.me.ph||'').replace(/\D/g,'').slice(-10)}`}
-function sugCard(){if(S.sugHide&&Date.now()-S.sugHide<3*D)return '';const n=Object.keys(S.refOk||{}).length,pc=Math.min(100,Math.round((S.coins||0)/2000));
+function sugCard(){return '';if(S.sugHide&&Date.now()-S.sugHide<3*D)return '';const n=Object.keys(S.refOk||{}).length,pc=Math.min(100,Math.round((S.coins||0)/2000));
  return `<div class="sug"><div class="sugt">Invite y gane <b>5.000 SkyCoins</b> por contacto</div><button class="sugb" data-copyinv="${esc(invLink())}">Compartir</button><button class="sugx" data-sughide aria-label="Cerrar">${ic('x')}</button></div>`}
 async function sugContactos(){if(!(navigator.contacts&&navigator.contacts.select)){toast('Este teléfono no deja abrir los contactos. Use «Compartir enlace»');return}
  let sel;try{sel=await navigator.contacts.select(['name','tel'],{multiple:true})}catch(e){return}if(!sel||!sel.length)return;
@@ -1265,7 +1266,7 @@ async function sugContactos(){if(!(navigator.contacts&&navigator.contacts.select
 function esSol(c){if(!c||!c.rt||c.type!=='c'||S.priv.who!=='contactos')return false;const u=c.who;if((S.alias||{})[u]||(S.solOk||{})[u])return false;if(CT[u]&&(CT[u].biz||CT[u].vf))return false;return !c.msgs.some(m=>m.f==='me')}
 function renderList(){if(tab==='comunidades')tab='grupos';vkApar();renderTabs();const L=$('#list'),F=$('#filters');
  if(tab==='chats'){
-  F.vkH=`<div class="search">${ic('search')}<input id="q" placeholder="Preguntar a SkyNet o buscar" value="${esc(q)}" autocomplete="off"></div><div class="chips">${(!['todos','noleidos','canales'].includes(flt)&&(flt='todos'),S.folders.filter(f=>['todos','noleidos'].includes(f.id))).map(f=>{const n=f.id==='todos'?0:S.chats.filter(c=>!c.archived&&!c.hidden&&c.unread&&inFolder(c,f.id)).length;return `<button class="chip ${flt===f.id?'on':''}" data-f="${f.id}">${esc(f.n)}${n?` <small>${n}</small>`:''}</button>`}).join('')}<button class="chip ${flt==='canales'?'on':''}" data-f="canales">Canales</button></div>`;
+  F.vkH=`<div class="search">${ic('search')}<input id="q" placeholder="Buscar" value="${esc(q)}" autocomplete="off"></div><div class="chips">${(!['todos','noleidos','canales'].includes(flt)&&(flt='todos'),S.folders.filter(f=>['todos','noleidos'].includes(f.id))).map(f=>{const n=f.id==='todos'?0:S.chats.filter(c=>!c.archived&&!c.hidden&&c.unread&&inFolder(c,f.id)).length;return `<button class="chip ${flt===f.id?'on':''}" data-f="${f.id}">${esc(f.n)}${n?` <small>${n}</small>`:''}</button>`}).join('')}<button class="chip ${flt==='canales'?'on':''}" data-f="canales">Canales</button></div>`;
   if(showArch){const ar=S.chats.filter(c=>c.archived);L.vkH=`<button class="row" data-arch>${ic('back')}<b>Archivados</b></button>`+(ar.map(chatRow).join('')||'<p style="padding:24px;text-align:center;color:var(--soft)">No hay chats archivados.</p>');return}
   if(verSol){const so=S.chats.filter(esSol);L.vkH=`<button class="row" data-versol="0">${ic('back')}<b>Solicitudes de mensajes</b></button><p style="padding:4px 16px 10px;color:var(--soft);font-size:13px">Personas que no tiene guardadas. Ellas no saben si usted vio su mensaje hasta que lo acepte.</p>`+(so.map(chatRow).join('')||'<p style="padding:24px;text-align:center;color:var(--soft)">No hay solicitudes.</p>');return}
   if(S.priv.chatPin&&q===S.priv.chatPin)verOcultos=true;
@@ -1465,11 +1466,11 @@ const mi=(k,icn,t,red)=>`<button data-mi="${k}" class="${red?'red':''}">${ic(icn
 function chatMenu(){const ch=getCh(cur);const self=ch.type==='self';
  if(ch.type==='ch'){pop(`<div class="menu">${ch.note?`<p style="padding:10px 16px;margin:0;color:var(--soft);font-size:13.5px;max-width:260px">${esc(ch.note)}</p>`:''}${ch.own?`<button data-candel="${ch.id}">Eliminar canal</button>`:`<button data-chunf="${ch.id}">Dejar de seguir</button>`}<button data-mi="mute">${ch.muted?'Activar sonido':'Silenciar'}</button></div>`);return}
  pop(`<div class="menu">${ch.rt&&ch.type==='c'?mi('savect','user',(S.alias||{})[ch.who]?'Cambiar nombre del contacto':'Guardar contacto'):''}${self?'':mi('info','user',ch.type==='g'?'Información del grupo':'Ver contacto')}
- ${self?'':mi('watch','tv','Ver SkyNet Play')}${ch.type==='c'&&!CT[ch.who].biz?mi('buzz','buzz','Enviar zumbido'+(S.owned.buzz?'':' (100 SkyCoins)')):''}
+ 
  ${mi('starred','star','Mensajes destacados')}${self?'':mi('timer','timer','Mensajes temporales: '+TIMERS[ch.timer||0])}
  ${mi('pinchat','pin',ch.pin?'Desfijar chat':'Fijar chat')}${self?'':mi('mute','mute',ch.muted?'Activar sonido':'Silenciar notificaciones')}
- ${mi('archive','arch',ch.archived?'Desarchivar chat':'Archivar chat')}${mi('lockchat','lock',ch.locked?'Quitar bloqueo del chat':'Bloquear este chat con código')}${self?'':mi('hidechat','lock',ch.hidden?'Mostrar este chat (quitar de ocultos)':'Ocultar este chat con código')}
- ${self?'':mi('noshare','shield',(ch.noshare?'Desactivar':'Activar')+' privacidad avanzada (no copiar, reenviar ni guardar)')}
+ ${mi('archive','arch',ch.archived?'Desarchivar chat':'Archivar chat')}${mi('lockchat','lock',ch.locked?'Quitar bloqueo del chat':'Bloquear este chat con código')}
+ 
  ${mi('clear','trash','Vaciar chat',1)}
  ${ch.type==='c'?mi('block','ban',ch.blocked?'Desbloquear contacto':'Bloquear contacto',1)+mi('report','shield','Reportar',1):''}</div>`)}
 function timerMenu(){const ch=getCh(cur);open(hd('Mensajes temporales')+`<div class="cb"><p style="margin:0 0 6px;color:var(--soft)">Los mensajes nuevos desaparecerán de este chat después del tiempo que elija.</p><div class="menu">${Object.entries(TIMERS).map(([k,t])=>`<button data-settimer="${k}">${ic(+k===(ch.timer||0)?'check':'timer')}${t}</button>`).join('')}</div></div>`)}
@@ -1478,7 +1479,7 @@ function enviarUbic(){if(!navigator.geolocation){toast('Este teléfono no compar
 async function enviarContacto(){if(!(navigator.contacts&&navigator.contacts.select)){const n=prompt('Nombre del contacto');if(!n)return;const t=prompt('Celular de '+n);if(!t)return;enviarTexto(`👤 ${n}: ${t}`);return}
  try{const sel=await navigator.contacts.select(['name','tel'],{multiple:false});if(!sel||!sel[0])return;const c=sel[0];enviarTexto(`👤 ${(c.name&&c.name[0])||'Contacto'}: ${(c.tel&&c.tel[0])||''}`)}catch(e){}}
 function attachMenu(){const g=(k,icn,t,c)=>`<button data-mi="${k}" style="display:flex;flex-direction:column;align-items:center;gap:6px;background:none;font-size:13px;color:var(--ink)"><span style="width:54px;height:54px;border-radius:50%;background:${c};color:#fff;display:grid;place-items:center">${ic(icn)}</span>${t}</button>`;
- open(hd('Enviar')+`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px 6px;padding:16px 12px 8px">${g('doc','clip','Documento','#7F66FF')}${g('photo','cam','Galería','#C861F9')}${g('video','video','Video','#D3396D')}${g('ubic','pin','Ubicación','#1FA855')}${g('contacto','user','Contacto','#009DE2')}${g('poll','poll','Encuesta','#FFBC38')}${g('oncephoto','eye1','Ver una vez','#02A698')}${g('sched','clock','Programar','#546E7A')}${payVisible()?g('pay','store','Pagar / Cobrar','#0FB85B'):''}</div><div class="menu">${mi('fx','spark','Enviar con efecto'+(S.owned.fx?'':' (200 SkyCoins)'))}${mi('silent','mute','Enviar sin sonido')}<button data-vnote>${ic('video')}Grabar video en vivo</button><p style="padding:6px 20px 14px;color:var(--soft);font-size:13px;margin:0">Formato: *negrita*, _cursiva_, ~tachado~</p></div>`)}
+ open(hd('Enviar')+`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px 6px;padding:16px 12px 8px">${g('doc','clip','Documento','#7F66FF')}${g('photo','cam','Galería','#C861F9')}${g('video','video','Video','#D3396D')}${g('ubic','pin','Ubicación','#1FA855')}${g('contacto','user','Contacto','#009DE2')}${g('poll','poll','Encuesta','#FFBC38')}${g('oncephoto','eye1','Ver una vez','#02A698')}${payVisible()?g('pay','store','Pagar / Cobrar','#0FB85B'):''}</div><div class="menu"><button data-vnote>${ic('video')}Grabar video en vivo</button><p style="padding:6px 20px 14px;color:var(--soft);font-size:13px;margin:0">Formato: *negrita*, _cursiva_, ~tachado~</p></div>`)}
 let onceMode=false;
 function pollMenu(){open(hd('Nueva encuesta')+`<div class="cb"><label for="pq" style="margin-top:0">Pregunta</label><input class="fld" id="pq" maxlength="120" placeholder="Ej.: ¿Qué día nos vemos?">${[1,2,3,4].map(i=>`<label for="po${i}">Opción ${i}${i>2?' (opcional)':''}</label><input class="fld" id="po${i}" maxlength="60">`).join('')}<button class="btn" data-mkpoll>Enviar encuesta</button></div>`)}
 function schedMenu(){const t=$('#tx')?.value.trim();if(!t){toast('Primero escriba el mensaje');return}draft[cur]=t;
@@ -2873,7 +2874,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-21-v203';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-21-v204';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
