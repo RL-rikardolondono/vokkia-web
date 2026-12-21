@@ -881,10 +881,14 @@ function rtSync(){const me=tn.getMeTopic();const vistos=[];
   let ch=getCh(name);if(!ch){ch={id:name,rt:1,type:g?'g':'c',who:g?undefined:name,name:g?((c.public&&c.public.fn)||'Grupo'):undefined,c:g?rtCol(name):undefined,mem:[],unread:0,msgs:[]};S.chats.push(ch)}
   if(g){ch.name=(c.public&&c.public.fn)||ch.name;ch.im=rtFoto(c.public)||'';}if(cur!==name)ch.unread=vkNoLe(ch,c);rtAbrir(name)});
  try{syncComs(me)}catch(e){console.warn('syncComs',e)}
+ /* v190: un grupo borrado en el servidor (o del que ya no es miembro) no se queda en la lista */
+ try{if(vistos.length){S.chats.filter(x=>x.rt&&x.type==='g'&&/^grp/.test(x.id)&&!vistos.includes(x.id)&&!DEL.has(x.id)).forEach(x=>vkGrpRevisar(x.id))}}catch(e){}
  rtGuardaCT();renderAll();setTimeout(stCargar,800)}
+const vkGrpVisto=new Set();
+async function vkGrpRevisar(id){if(vkGrpVisto.has(id))return;vkGrpVisto.add(id);try{const t=tn.getTopic(id);if(t.isSubscribed())return;await t.subscribe();try{await t.leave(false)}catch(e){}}catch(e){const k=+(e&&e.code)||0;if(k===404||k===403){S.chats=S.chats.filter(x=>x.id!==id);if(cur===id)cur=null;S.communities=(S.communities||[]).filter(c=>c.id!==id);save();renderAll()}}}
 function syncComs(me){const coms={};
  me.contacts(c=>{const name=c.topic||c.name,pu=c.public||{};if(!name)return;if(pu.vkcom){const ex=(S.communities||[]).find(x=>x.id===name);coms[name]={id:name,rt:1,name:pu.vkcomn||(ex&&ex.name)||'Comunidad',note:pu.note||'',avisos:name,groups:[name],vkcomg:Array.isArray(pu.vkcomg)?pu.vkcomg:[]}}});
- me.contacts(c=>{const name=c.topic||c.name,pu=c.public||{};if(!name)return;if(pu.vkcomid){const cid=pu.vkcomid;if(!coms[cid])coms[cid]={id:cid,rt:1,name:'Comunidad',note:'',avisos:cid,groups:[cid],vkcomg:[]};if(!coms[cid].groups.includes(name))coms[cid].groups.push(name)}});
+ me.contacts(c=>{const name=c.topic||c.name,pu=c.public||{};if(!name)return;if(pu.vkcomid&&pu.vkcomid!=='\u2421'){const cid=pu.vkcomid;if(!coms[cid])coms[cid]={id:cid,rt:1,name:'Comunidad',note:'',avisos:cid,groups:[cid],vkcomg:[]};if(!coms[cid].groups.includes(name))coms[cid].groups.push(name)}});
  const locals=(S.communities||[]).filter(cm=>!cm.rt&&!coms[cm.id]);
  S.communities=[...locals,...Object.values(coms)]}
 function comGroups(c){if(c&&c.rt){const seen={},list=[{n:c.avisos,fn:'Avisos',avisos:1}];(c.vkcomg||[]).forEach(e=>{if(e&&e.n)list.push({n:e.n,fn:e.fn||'Grupo'})});(c.groups||[]).forEach(n=>{if(n&&n!==c.avisos&&!(c.vkcomg||[]).find(e=>e&&e.n===n))list.push({n,fn:(getCh(n)||{}).name||'Grupo'})});return list.filter(e=>{if(seen[e.n])return false;seen[e.n]=1;return true}).map(e=>{const ch=getCh(e.n);return {n:e.n,fn:(ch&&ch.name)||e.fn,avisos:e.avisos,joined:!!ch,ch}})}
@@ -2683,7 +2687,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-m],
  else if(d.comshare){const u=d.comshare;if(navigator.share)navigator.share({title:'Comunidad en Vokkia',text:'Únase a mi comunidad en Vokkia',url:u}).catch(()=>{});else{try{navigator.clipboard.writeText(u);toast('Enlace copiado')}catch(x){toast(u)}}}
  else if(d.cominv){const cid=d.cominv;const lnk='https://vokkia.com/?g='+cid;close();open(hd('Invitar a la comunidad')+`<div class="cb"><p style="margin-top:0">Comparta este enlace. Quien lo abra entra a la comunidad y ve sus grupos para unirse.</p><div class="fld" style="word-break:break-all;background:var(--panel2,#F0F2F5)">${esc(lnk)}</div><button class="btn pri" data-comcopy="${esc(lnk)}" style="width:100%;margin-top:8px">${ic('copy')} Copiar enlace</button><button class="btn gh" data-comshare="${esc(lnk)}" style="width:100%">Compartir</button></div>`)}
  else if(d.comdel){const c=(S.communities||[]).find(x=>x.id===d.comdel);if(!c)return;const soyDueno=!c.rt||!!getCh(c.avisos||c.id);if(!confirm(soyDueno?'¿Eliminar esta comunidad? Los grupos no se borran, solo se separan; el grupo «Avisos» sí se elimina.':'¿Salir de esta comunidad?'))return;
-  if(c.rt&&tn){(async()=>{try{const t=tn.getTopic(c.avisos||c.id);if(soyDueno){try{await t.delTopic(true)}catch(e){}for(const gn of (c.groups||[])){if(gn===c.avisos)continue;try{const gt=tn.getTopic(gn);await gt.setMeta({desc:{public:{...(gt.public||{}),vkcomid:''}}})}catch(e){}}}else{try{await t.leave(true)}catch(e){}}S.communities=S.communities.filter(x=>x.id!==d.comdel);save();rtSync();close();tab='comunidades';renderAll();toast(soyDueno?'Comunidad eliminada':'Salió de la comunidad')}catch(e){console.warn(e);toast('No se pudo completar')}})();return}
+  if(c.rt&&tn){(async()=>{try{const t=tn.getTopic(c.avisos||c.id);if(soyDueno){try{await t.delTopic(true)}catch(e){}for(const gn of (c.groups||[])){if(gn===c.avisos)continue;try{const gt=tn.getTopic(gn);if(!gt.isSubscribed())await gt.subscribe();await gt.setMeta({desc:{public:{vkcomid:(tinode.Tinode.DEL_CHAR||'\u2421')}}})}catch(e){console.warn('comdel vkcomid',gn,e)}}}else{try{await t.leave(true)}catch(e){}}S.communities=S.communities.filter(x=>x.id!==d.comdel);if(soyDueno){const av=c.avisos||c.id;S.chats=S.chats.filter(x=>x.id!==av);if(cur===av)cur=null}save();rtSync();close();tab='comunidades';renderAll();toast(soyDueno?'Comunidad eliminada':'Salió de la comunidad')}catch(e){console.warn(e);toast('No se pudo completar')}})();return}
   c.groups.forEach(gid=>{const g=getCh(gid);if(g){if(g.avisos)S.chats=S.chats.filter(x=>x.id!==gid);else delete g.com}});S.communities=S.communities.filter(x=>x.id!==d.comdel);save();close();tab='comunidades';renderAll();toast('Comunidad eliminada')}
  else if(d.canopen){close();cur=d.canopen;renderAll()}
  else if(d.chunf)canDejar(d.chunf);
@@ -2864,7 +2868,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-20-v189';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-21-v190';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
