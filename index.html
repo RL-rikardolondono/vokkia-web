@@ -1265,7 +1265,7 @@ async function sugContactos(){if(!(navigator.contacts&&navigator.contacts.select
 function esSol(c){if(!c||!c.rt||c.type!=='c'||S.priv.who!=='contactos')return false;const u=c.who;if((S.alias||{})[u]||(S.solOk||{})[u])return false;if(CT[u]&&(CT[u].biz||CT[u].vf))return false;return !c.msgs.some(m=>m.f==='me')}
 function renderList(){vkApar();renderTabs();const L=$('#list'),F=$('#filters');
  if(tab==='chats'){
-  F.vkH=`<div class="search">${ic('search')}<input id="q" placeholder="Preguntar a SkyNet o buscar" value="${esc(q)}" autocomplete="off"></div><div class="chips">${((flt==='grupos'||flt==='empresas')&&(flt='todos'),S.folders.filter(f=>f.id!=='grupos'&&f.id!=='empresas')).map(f=>{const n=f.id==='todos'?0:S.chats.filter(c=>!c.archived&&!c.hidden&&c.unread&&inFolder(c,f.id)).length;return `<button class="chip ${flt===f.id?'on':''}" data-f="${f.id}">${esc(f.n)}${n?` <small>${n}</small>`:''}</button>`}).join('')}<button class="chip" data-newfolder aria-label="Nueva carpeta">+ Carpeta</button></div>`;
+  F.vkH=`<div class="search">${ic('search')}<input id="q" placeholder="Preguntar a SkyNet o buscar" value="${esc(q)}" autocomplete="off"></div><div class="chips">${(!['todos','noleidos','personales'].includes(flt)&&(flt='todos'),S.folders.filter(f=>['todos','noleidos','personales'].includes(f.id))).map(f=>{const n=f.id==='todos'?0:S.chats.filter(c=>!c.archived&&!c.hidden&&c.unread&&inFolder(c,f.id)).length;return `<button class="chip ${flt===f.id?'on':''}" data-f="${f.id}">${esc(f.n)}${n?` <small>${n}</small>`:''}</button>`}).join('')}</div>`;
   if(showArch){const ar=S.chats.filter(c=>c.archived);L.vkH=`<button class="row" data-arch>${ic('back')}<b>Archivados</b></button>`+(ar.map(chatRow).join('')||'<p style="padding:24px;text-align:center;color:var(--soft)">No hay chats archivados.</p>');return}
   if(verSol){const so=S.chats.filter(esSol);L.vkH=`<button class="row" data-versol="0">${ic('back')}<b>Solicitudes de mensajes</b></button><p style="padding:4px 16px 10px;color:var(--soft);font-size:13px">Personas que no tiene guardadas. Ellas no saben si usted vio su mensaje hasta que lo acepte.</p>`+(so.map(chatRow).join('')||'<p style="padding:24px;text-align:center;color:var(--soft)">No hay solicitudes.</p>');return}
   if(S.priv.chatPin&&q===S.priv.chatPin)verOcultos=true;
@@ -1469,7 +1469,7 @@ function chatMenu(){const ch=getCh(cur);const self=ch.type==='self';
  ${mi('pinchat','pin',ch.pin?'Desfijar chat':'Fijar chat')}${self?'':mi('mute','mute',ch.muted?'Activar sonido':'Silenciar notificaciones')}
  ${mi('archive','arch',ch.archived?'Desarchivar chat':'Archivar chat')}${mi('lockchat','lock',ch.locked?'Quitar bloqueo del chat':'Bloquear este chat con código')}${self?'':mi('hidechat','lock',ch.hidden?'Mostrar este chat (quitar de ocultos)':'Ocultar este chat con código')}
  ${self?'':mi('noshare','shield',(ch.noshare?'Desactivar':'Activar')+' privacidad avanzada (no copiar, reenviar ni guardar)')}
- ${mi('addfolder','folder','Agregar a una carpeta')}${mi('clear','trash','Vaciar chat',1)}
+ ${mi('clear','trash','Vaciar chat',1)}
  ${ch.type==='c'?mi('block','ban',ch.blocked?'Desbloquear contacto':'Bloquear contacto',1)+mi('report','shield','Reportar',1):''}</div>`)}
 function timerMenu(){const ch=getCh(cur);open(hd('Mensajes temporales')+`<div class="cb"><p style="margin:0 0 6px;color:var(--soft)">Los mensajes nuevos desaparecerán de este chat después del tiempo que elija.</p><div class="menu">${Object.entries(TIMERS).map(([k,t])=>`<button data-settimer="${k}">${ic(+k===(ch.timer||0)?'check':'timer')}${t}</button>`).join('')}</div></div>`)}
 async function enviarTexto(tx){const ch=getCh(cur);if(!ch)return;if(ch.rt){try{await rtPub(ch.id,tx);rtArmar(ch.id)}catch(e){toast('No se pudo enviar. Revise su conexión')}}else{ch.msgs.push({id:uid(),f:'me',t:'text',text:tx,ts:Date.now(),s:1});save();renderAll()}}
@@ -2056,7 +2056,7 @@ function settings(sec){if(sec==='')return settingsRoot();if(sec===undefined)sec=
  <div class="srow" data-s="clave contraseña cambiar olvidé"><div>Cambiar mi clave<small>Con un código por SMS, también si la olvidó</small></div><button class="chip on" data-ccini>Cambiar</button></div>  <div class="srow" data-s="sesiones dispositivos vincular"><div>Usar en otro dispositivo<small>Tableta o computador con su mismo número</small></div><button class="chip on" data-sbtn="vincular">Ver cómo</button></div>
  <div class="shead" data-h>Chats</div>
  ${SEL('theme','Tema','Fondo oscuro o fondo claro',[['dark','Oscuro'],['light','Claro'],['auto','Igual que el teléfono']])}
- ${BT('folders','Carpetas de chats','Organice sus chats por carpetas','Editar')}
+ 
  ${BT('wallp','Fondo de chat',(WPS[S.wp]||{n:'Mi foto'}).n,'Cambiar')}
  <div class="shead" data-h>Notificaciones</div>
  ${TG('notif','Notificaciones de mensajes','Avisos en el celular')}
@@ -2872,7 +2872,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-21-v194';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-21-v195';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
