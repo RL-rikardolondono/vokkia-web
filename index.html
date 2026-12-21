@@ -982,7 +982,7 @@ function borrarTodasLlamadas(){if(!(S.calls||[]).length){toast('No hay llamadas 
 document.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-chat],[data-m],[data-callrow]');if(!r)return;lpDone=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpDone=true;try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}if(r.dataset.chat){const id=r.dataset.chat,ch=getCh(id);if(ch&&ch.type==='self')return;if(selMode!=='chats'){selMode='chats';selSet=new Set()}selSet.add(id);renderList()}else if(r.dataset.callrow){if(selMode!=='calls'){selMode='calls';selSet=new Set()}selSet.add(String(r.dataset.callrow));renderList()}else{selMsg=r.dataset.m;keepScroll(renderMain)}},550)},true);
 ['pointerup','pointercancel','pointermove'].forEach(ev=>document.addEventListener(ev,e=>{if(ev==='pointermove'&&!(Math.abs(e.movementX)>6||Math.abs(e.movementY)>6))return;clearTimeout(lpT)},true));
 document.addEventListener('click',e=>{if(lpDone&&e.target.closest('[data-chat],[data-m],[data-callrow]')){e.stopPropagation();e.preventDefault();lpDone=false}},true);
-document.addEventListener('contextmenu',e=>{const r=e.target.closest('[data-chat],[data-m]');if(!r)return;e.preventDefault()},true);
+document.addEventListener('contextmenu',e=>{const r=e.target.closest('[data-chat],[data-m],[data-callrow]');if(!r)return;e.preventDefault();clearTimeout(lpT);if(e.pointerType==='touch'||lpDone)return;/* v191: clic derecho en el computador abre el menú del chat (Eliminar, Archivar, Fijar...) */if(r.dataset.chat){const ch=getCh(r.dataset.chat);if(ch&&ch.type!=='self'){lpDone=false;chatRowMenu(r.dataset.chat)}}else if(r.dataset.callrow){callRowMenu(r.dataset.callrow)}},true);
 function rtNuevo(u){let ch=getCh(u);if(!ch){ch={id:u,rt:1,type:'c',who:u,unread:0,msgs:[]};S.chats.push(ch);rtGuardaCT()}cur=u;tab='chats';close();renderAll();rtAbrir(u)}
 function topMenu(){if(tab==='llamadas'){pop(`<div class="menu"><button data-tcallclr class="dng">Borrar registro de llamadas</button><button data-tsched>Llamadas programadas</button><button data-tevt>Eventos</button><button data-tswitch>Cambiar de cuenta</button></div>`);return}pop(`<div class="menu"><button data-tnewg>Nuevo grupo</button><button data-tjoin>Unirse a un grupo</button><button data-tcanal>Canales</button><button data-tset>Ajustes</button></div>`)}
 const GM={miem:'JRWPS',admin:'JRWPAS',lect:'JRP'};
@@ -2868,7 +2868,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-21-v190';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-21-v191';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
