@@ -1,0 +1,18 @@
+/* Silueta de SkyNet Genesis para perfiles sin foto. Diseño propio (la mascota cóndor).
+   siluetaSVG(id, red) · siluetaURL(id, red)   red: skyfanz | vokkia | yeetzo | grupo | skynet
+   El color sale del id de la persona: siempre es el mismo para ella. */
+(function(g){
+const T=[['#BFE0FF','#7DBBF5','#1866B0','#0B508B'],['#CFEFF6','#86D3E6','#1C8CA8','#0F6E87'],['#D5DBFF','#9DAAF7','#4353C4','#2F3C9C'],['#E6D8FF','#BC9FF5','#7446C8','#5A33A3'],
+['#FFE7B8','#FFCB66','#C98A12','#A16C08'],['#FFDCCB','#FFB08C','#D46A3A','#AE5128'],['#D3F3E3','#8EDDB8','#23936A','#177352'],['#DDE6EF','#AFC1D2','#54708C','#3D566F']];
+const n=id=>{let h=7;for(const c of String(id||'x'))h=(h*31+c.charCodeAt(0))>>>0;return h%T.length};
+const cresta='M41 34C37 26 38 17.500 45 17C48 16.800 49.500 18 51 15.500C53 10.500 57 6.500 61 7C63.500 7.500 61.500 10.500 61 14C60.500 17.500 61.500 20.500 64 20C67 19.400 69 17.200 72 18C74 19 71 22 69 25C66.500 28.500 65 32 63 37Z';
+const nube='<circle cx="29.500" cy="72" r="8.500"/><circle cx="39" cy="75" r="9.300"/><circle cx="50" cy="76" r="9.800"/><circle cx="61" cy="75" r="9.300"/><circle cx="70.500" cy="72" r="8.500"/><ellipse cx="50" cy="70" rx="24" ry="8"/>';
+const pluma=(x,y,r,a,b)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" transform="rotate(${r} ${x} ${y})"/>`;
+function frente(c){return `<g fill="${c[3]}">${pluma(17,95,18,7.5,19)}${pluma(83,95,-18,7.5,19)}<ellipse cx="50" cy="100" rx="33" ry="31"/><path d="${cresta}"/></g><ellipse cx="50" cy="49" rx="26" ry="22.500" fill="${c[2]}"/><g fill="#fff" opacity=".93">${nube}</g><path d="M43.500 53.500C45 50.500 55 50.500 56.500 53.500C57.500 56 54 57.500 52.500 60.500C51.500 63 48.500 63 47.500 60.500C46 57.500 42.500 56 43.500 53.500Z" fill="${c[3]}"/>`}
+function perfil(c){return `<g fill="${c[3]}"><ellipse cx="55" cy="101" rx="29" ry="30"/>${pluma(76,94,-24,9,22)}<g transform="translate(5 0)"><path d="${cresta}"/></g><path d="M36 45C26 44 15 47 11.500 55C10.500 58.500 13 61 14.500 58.500C18 56.500 27 57 36 58Z"/><path d="M35 59.500C27 58.500 21 60 19.500 62.500C22 66.500 30 67 37 65Z"/></g><ellipse cx="55" cy="49" rx="26" ry="22.500" fill="${c[2]}"/><g fill="#fff" opacity=".93" transform="translate(4 0)">${nube}</g>`}
+function vuelo(c){return `<g fill="${c[1]}"><rect x="3" y="38" width="13" height="4" rx="2"/><rect x="-2" y="49" width="15" height="4" rx="2"/><rect x="5" y="60" width="10" height="4" rx="2"/></g><g transform="rotate(12 50 60)"><g fill="${c[3]}">${pluma(84,56,28,7,19)}${pluma(90,69,58,6.5,18)}<ellipse cx="50" cy="103" rx="33" ry="33"/>${pluma(76,80,40,12,17)}<path d="${cresta}"/></g><ellipse cx="50" cy="49" rx="26" ry="22.500" fill="${c[2]}"/><g fill="#fff" opacity=".93">${nube}</g><path d="M43.500 53.500C45 50.500 55 50.500 56.500 53.500C57.500 56 54 57.500 52.500 60.500C51.500 63 48.500 63 47.500 60.500C46 57.500 42.500 56 43.500 53.500Z" fill="${c[3]}"/></g>`}
+function grupo(c){return `<g opacity=".55"><g transform="translate(-9 24) scale(.62)">${frente(c)}</g><g transform="translate(47 24) scale(.62)">${frente(c)}</g></g><g transform="translate(11 17) scale(.78)"><g>${frente(c)}</g></g>`}
+const F={skyfanz:frente,skynet:frente,vokkia:perfil,yeetzo:vuelo,grupo};
+function svg(id,red){const c=T[n(id)];return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="f" x2="0" y2="1"><stop stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs><rect width="100" height="100" fill="url(#f)"/>${(F[red]||frente)(c)}</svg>`}
+g.siluetaSVG=svg;g.siluetaURL=(id,red)=>'data:image/svg+xml,'+encodeURIComponent(svg(id,red)).replace(/'/g,'%27').replace(/\(/g,'%28').replace(/\)/g,'%29');
+})(typeof window!=='undefined'?window:globalThis);
