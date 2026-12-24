@@ -512,6 +512,7 @@ img.stki{width:150px;height:150px;object-fit:contain;display:block;cursor:pointe
 <div class="toast" id="toast"></div>
 <input type="file" id="file" accept="image/*" hidden><input type="file" id="stkfile" accept="image/*" hidden><input type="file" id="stkimpf" accept="image/*,.webp" multiple hidden><input type="file" id="stfile" accept="image/*" hidden><input type="file" id="stvfile" accept="video/*" hidden><input type="file" id="myphf" accept="image/*" hidden><input type="file" id="mybanf" accept="image/*" hidden><input type="file" id="vfile" accept="video/*" hidden><input type="file" id="dfile" accept="application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,*/*" hidden>
 
+<script src="/vk-i18n.js?v=215"></script>
 <script src="/silueta.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/tinode-sdk@0.25.5/umd/tinode.prod.js" integrity="sha384-2ok/wbr3fNe75RoWFU3x52dI72eBJUbejv1Y7YpAmD0Kf8bQhRSBH1v3sTf8k2Rj" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
@@ -1260,7 +1261,7 @@ const dur=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2400)};
 const stRe=t=>{const r=/^↩ Su estado: «([^»]*)»\n([\s\S]*)$/.exec(t||'');return r?{q:r[1],t:r[2]}:null};
 const prev=m=>m.t==='video'?'🎥 Video':m.t==='doc'?'📄 '+(m.name||'Documento'):m.t==='stk'?m.text+' Sticker':m.t==='stki'?'🌟 Sticker':m.t==='img'?'📷 Foto':m.t==='once'?'① Foto de ver una vez':m.t==='voice'?'🎤 Nota de voz ('+dur(m.dur)+')':m.t==='poll'?'📊 '+m.poll.q:m.t==='del'?'🚫 Mensaje eliminado':(stRe(m.text)?'↩ '+stRe(m.text).t:m.text);
-const fmt=t=>esc(t).replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/_([^_\n]+)_/g,'<i>$1</i>').replace(/~([^~\n]+)~/g,'<s>$1</s>').replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g,'<br>');
+const fmt=t=>'<span data-notr>'+esc(t).replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/_([^_\n]+)_/g,'<i>$1</i>').replace(/~([^~\n]+)~/g,'<s>$1</s>').replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g,'<br>')+'</span>';
 const getCh=id=>S.chats.find(c=>c.id===id);
 const visible=(ch,m)=>!(ch.timer&&m.t!=='sys'&&!m.sched&&m.ts<Date.now()-ch.timer*H&&(!ch.timerFrom||!m.seq||m.seq>ch.timerFrom));
 const last=c=>{const ms=c.msgs.filter(m=>!(m.sched&&m.sched>Date.now())&&visible(c,m));return ms[ms.length-1]||c.lp||{ts:0,text:'',f:'me',t:'text'}};
@@ -1573,7 +1574,7 @@ let bsel=new Set(),bEdit=null;
 function tuPage(k,arg){const T=TUT[k];S.bcast=S.bcast||[];S.events=S.events||[];let b='';
  if(k==='apar')b=SEL('theme','Tema','Fondo oscuro o fondo claro',[['dark','Oscuro'],['light','Claro'],['auto','Igual que el teléfono']])+BT('wallp','Fondo de chat',(WPS[S.wp]||{n:'Mi foto'}).n,'Cambiar')+SEL('fs','Tamaño de la letra','Para leer más cómodo',[['90','Pequeña'],['100','Normal'],['112','Grande'],['125','Muy grande']]);
  else if(k==='acc')b=TG('hc','Aumentar contraste','Textos y líneas más oscuros')+TG('rm','Reducir animaciones','Menos movimiento en la pantalla')+SEL('fs','Tamaño de la letra','Afecta toda la aplicación',[['90','Pequeña'],['100','Normal'],['112','Grande'],['125','Muy grande']]);
- else if(k==='lang')b=`<div class="srow"><div>Español<small>Idioma del dispositivo</small></div><span style="color:var(--brand);font-weight:700">✔</span></div><p style="color:var(--soft);font-size:13px">Por ahora Vokkia está disponible en español.</p>`;
+ else if(k==='lang'){let lv='';try{lv=localStorage.getItem('vkLang')||''}catch(e){}b=`<div class="srow" data-s="idioma language lingua"><div>Idioma<small>Español, English o Português</small></div><select class="fld" data-vklang aria-label="Idioma">${[['','Igual que el teléfono'],['es','Español'],['en','English'],['pt','Português']].map(([v,l])=>`<option value="${v}" ${lv===v?'selected':''}>${l}</option>`).join('')}</select></div>`}
  else if(k==='datos'){let n=0;try{for(const x in localStorage)if(localStorage.hasOwnProperty(x))n+=(localStorage[x].length+x.length)*2}catch(e){}const msgs=S.chats.reduce((a,c)=>a+(c.msgs||[]).length,0);
   b=`<div class="srow"><div>Espacio usado en este teléfono<small>${(n/1048576).toFixed(2)} MB · ${S.chats.length} chats · ${msgs} mensajes guardados</small></div></div>`+TG('autoVid','Descargar videos automáticamente','Si lo apaga, el video se descarga al tocarlo y ahorra datos')+BT('limpiarcache','Liberar espacio','Borra archivos guardados temporalmente (no borra sus chats)','Liberar');}
  else if(k==='pc'){const pin=(S.pc||{}).pin;if(pin&&arg!=='ok')b=`<p style="color:var(--soft)">Escriba el código de los controles parentales.</p><input class="fld" id="pcpin" inputmode="numeric" maxlength="6" type="password" placeholder="Código"><button class="btn" data-pcok>Entrar</button>`;
@@ -2915,7 +2916,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-23-v214';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-24-v215';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
