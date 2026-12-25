@@ -521,7 +521,7 @@ img.stki{width:150px;height:150px;object-fit:contain;display:block;cursor:pointe
 <div class="toast" id="toast"></div>
 <input type="file" id="file" accept="image/*" hidden><input type="file" id="stkfile" accept="image/*" hidden><input type="file" id="stkimpf" accept="image/*,.webp" multiple hidden><input type="file" id="stfile" accept="image/*" hidden><input type="file" id="stvfile" accept="video/*" hidden><input type="file" id="myphf" accept="image/*" hidden><input type="file" id="mybanf" accept="image/*" hidden><input type="file" id="vfile" accept="video/*" hidden><input type="file" id="dfile" accept="application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,*/*" hidden>
 
-<script src="/vk-i18n.js?v=218"></script>
+<script src="/vk-i18n.js?v=219"></script>
 <script src="/silueta.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/tinode-sdk@0.25.5/umd/tinode.prod.js" integrity="sha384-2ok/wbr3fNe75RoWFU3x52dI72eBJUbejv1Y7YpAmD0Kf8bQhRSBH1v3sTf8k2Rj" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
@@ -2256,6 +2256,7 @@ function settingsRoot(){setSec='';const it=(attr,icn,t,d)=>`<button ${attr} clas
  ${it('data-tup="datos"','storage','Almacenamiento y datos','Espacio usado, descarga automática')}
  ${it('data-tup="pc"','family','Controles parentales','Ajustes para su familia, con código')}
  ${it('data-tup="acc"','access','Accesibilidad','Aumentar contraste, letra, animaciones')}
+ ${it('data-tup="lang"','chats','Idioma de la aplicación','Español, English o Português')}
  ${it('data-sec="Cuenta de empresa"','store','Vokkia Empresarial','Perfil de empresa, catálogo y respuestas')}
  ${it('data-sec="Ayuda"','help','Ayuda y comentarios','Soporte, privacidad, eliminar cuenta')}
  ${it(`data-copyinv="${esc(invLink())}"`,'invite','Invitar amigos','Gane 5.000 SkyCoins por cada persona')}
@@ -3124,7 +3125,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-25-v218';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-25-v219';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
