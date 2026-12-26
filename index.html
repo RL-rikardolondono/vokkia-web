@@ -521,7 +521,7 @@ img.stki{width:150px;height:150px;object-fit:contain;display:block;cursor:pointe
 <div class="toast" id="toast"></div>
 <input type="file" id="file" accept="image/*" hidden><input type="file" id="stkfile" accept="image/*" hidden><input type="file" id="stkimpf" accept="image/*,.webp" multiple hidden><input type="file" id="stfile" accept="image/*" hidden><input type="file" id="stvfile" accept="video/*" hidden><input type="file" id="myphf" accept="image/*" hidden><input type="file" id="mybanf" accept="image/*" hidden><input type="file" id="vfile" accept="video/*" hidden><input type="file" id="dfile" accept="application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,*/*" hidden>
 
-<script src="/vk-i18n.js?v=219"></script>
+<script src="/vk-i18n.js?v=220"></script>
 <script src="/silueta.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/tinode-sdk@0.25.5/umd/tinode.prod.js" integrity="sha384-2ok/wbr3fNe75RoWFU3x52dI72eBJUbejv1Y7YpAmD0Kf8bQhRSBH1v3sTf8k2Rj" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
@@ -872,6 +872,33 @@ async function e2eSelloRevisar(j){if(!j||!E2E.ok)return;const t=await e2eCaja();
 /* controles parentales: el código lo guarda y lo comprueba el servidor (de 4 a 6 números, como antes) */
 async function vkPcEntrar(t){const v=($('#pcpin').value||'').trim();t.disabled=true;const r=await vkSegVerif('pc',v);t.disabled=false;if(r.ok){SEG.pcAct=v;tuPage('pc','ok')}else toast(r.msg)}
 async function vkPcPoner(v){toast('Guardando…');const ya=segG('pc')&&!vkSegViejo('pc');const r=await vkSegPoner('pc',v,ya?SEG.pcAct:undefined);if(r.ok){SEG.pcAct=v;toast('Código guardado');tuPage('pc','ok')}else toast(r.msg)}
+
+/* v220 · recuperar la clave olvidada sin tener sesión: SMS al número de la cuenta + clave nueva (con dos pasos, además ese código) */
+function vkRcPantalla(ph,st){const box=$('#card');st=st||{};box.dataset.ph=ph;box.dataset.rc=JSON.stringify({sms:!!st.sms,dp:!!st.dp});
+ box.innerHTML=`<div class="hd"><div class="t">Recuperar mi clave</div></div><div class="cb"><p style="margin-top:0">${st.sms?'Escriba el código del SMS que enviamos al':'Cree su clave nueva para el'} <b data-notr>${esc(fmtPh(ph))}</b>.</p>${st.sms?'<input class="fld" id="rccode" inputmode="numeric" maxlength="6" placeholder="Código del SMS" autocomplete="one-time-code">':''}<input class="fld" id="rcpw1" type="password" placeholder="Clave nueva (mínimo 8 caracteres)" autocomplete="new-password"><input class="fld" id="rcpw2" type="password" placeholder="Repita la clave nueva" autocomplete="new-password">${st.dp?'<input class="fld" id="rcdp" type="password" inputmode="numeric" maxlength="6" placeholder="Código de verificación en dos pasos" autocomplete="off">':''}<p id="rcmsg" role="alert" style="color:#c0392b;min-height:20px;font-size:14px;margin:6px 0">${esc(st.msg||'')}</p><button class="btn" data-rcok>Guardar clave y entrar</button>${st.dp?'<button class="btn gh" data-rcsin>No recuerdo el código de dos pasos</button>':''}<button class="btn gh" data-rcx>Volver</button><p style="font-size:12px;color:var(--soft)">Sus chats anteriores siguen en los equipos donde ya tenía Vokkia abierta. En un equipo nuevo, los mensajes de antes de este cambio no se podrán leer.</p></div>`}
+async function vkRcIniciar(ph){try{const tk=window.__fbTok;if(tk&&tk.t&&String(tk.ph||'').slice(-10)===ph){vkRcPantalla(ph,{});return}toast('Enviando código por SMS…');await smsEnviar(ph);vkRcPantalla(ph,{sms:1})}catch(e){toast(smsErr(e))}}
+async function vkRcOk(t,sin){const box=$('#card'),ph=box.dataset.ph;let st={};try{st=JSON.parse(box.dataset.rc||'{}')}catch(e){}const M=m=>{const x=$('#rcmsg');if(x)x.textContent=m||''};
+ const p1=$('#rcpw1').value,p2=$('#rcpw2').value;if(p1.length<8){M('La clave debe tener mínimo 8 caracteres');return}if(p1!==p2){M('Las dos claves no coinciden');return}if(vkClaveDebil(p1,ph)){M('Esa clave es muy fácil de adivinar. Use otra con letras y números');return}
+ const dp=st.dp?($('#rcdp').value||'').trim():'';if(st.dp&&!sin&&!/^\d{6}$/.test(dp)){M('Escriba su código de dos pasos (6 números)');return}
+ t.disabled=true;M('');
+ try{if(st.sms){const c=($('#rccode').value||'').replace(/\D/g,'');if(c.length!==6){t.disabled=false;M('Escriba los 6 números del SMS');return}await smsVerificar(c);st.sms=0;box.dataset.rc=JSON.stringify(st)}}catch(e){t.disabled=false;M(smsErr(e));return}
+ let r=null,stt=0;try{const secreto=await vkSecreto('v'+ph,p1);const x=await fetch(VK_REC_API+'/api/vk/clave/recuperar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:window.__fbTok&&window.__fbTok.t,secreto,codigo:sin?undefined:dp||undefined,sin_codigo:sin?true:undefined})});stt=x.status;r=await x.json().catch(()=>({}))}catch(e){}
+ t.disabled=false;
+ if(!r||stt>=500||stt===404&&!r.error){M(stt===501?'Esta función se está activando. Intente más tarde o escriba a soporte@skynetgenesis.com':'No hay conexión con el servidor. Intente de nuevo en un momento');return}
+ if(r.error==='sincuenta'){M('Ese número todavía no tiene cuenta en Vokkia');return}
+ if(r.error==='sms'){M('No se pudo confirmar el SMS. Vuelva y pida un código nuevo');return}
+ if(r.error==='espere'||stt===429&&!r.dp){M('Demasiados intentos. Intente mañana');return}
+ if(r.dp){if(r.reset_en){M('La verificación en dos pasos se quitará el '+vkFechaL(r.reset_en)+'. Ese día vuelva aquí para crear su clave nueva.');return}
+  if(!st.dp){vkRcPantalla(ph,{dp:1,msg:'Esta cuenta tiene verificación en dos pasos. Escriba también ese código.'});try{$('#rcpw1').value=p1;$('#rcpw2').value=p2}catch(e){}return}
+  M(r.bloq?'Demasiados intentos. Podrá intentar de nuevo '+vkSegCuando(r.bloq):'Código de dos pasos incorrecto.'+(r.quedan?' Le quedan '+r.quedan+' intentos':''));return}
+ if(!r.ok){M('No se pudo cambiar la clave. Intente de nuevo');return}
+ try{localStorage.setItem('vkRenovar',ph)}catch(e){}
+ toast('Clave cambiada. Entrando…');login(2,ph);setTimeout(()=>{try{$('#rtpw').value=p1;$('[data-rtin]').click()}catch(e){}},300)}
+document.addEventListener('click',e=>{const q=s=>e.target.closest&&e.target.closest(s);let b;
+ if(b=q('[data-olvclave]')){e.preventDefault();e.stopPropagation();const ph=($('#card').dataset.ph||'').replace(/\D/g,'').slice(-10);if(ph.length===10)vkRcIniciar(ph);else toast('Escriba primero su número')}
+ else if(b=q('[data-rcok]')){e.preventDefault();vkRcOk(b,false)}
+ else if(b=q('[data-rcsin]')){e.preventDefault();vkRcOk(b,true)}
+ else if(b=q('[data-rcx]')){e.preventDefault();login(2,$('#card').dataset.ph)}},true);
 /* ---------- Cifrado de punta a punta (chats 1 a 1) ----------
  Cada cuenta tiene un par de llaves ECDH P-256. La llave privada se guarda en el servidor CIFRADA con una llave
  derivada de la clave de la cuenta (PBKDF2, v2: 600.000 rondas), en un campo privado que solo ve el dueño; así cualquier dispositivo
@@ -916,7 +943,7 @@ async function e2eCaja(){const name=await stMiCanal();const t=tn.getTopic(name);
 /* Se llama al entrar con la clave: recupera (o crea) la llave de la cuenta */
 async function e2eIniciar(pw){try{const ph=String(S.me.ph||'').replace(/\D/g,'').slice(-10);if(!pw||!ph)return;try{vkAvisoClave(vkClaveDebil(pw,ph))}catch(x){}const t=await e2eCaja();const pv=(t.private&&typeof t.private==='object')?t.private:{};let jwk=null;
   if(pv.e2e){const r=await e2eAbrir(pv.e2e,pw,ph);if(r){jwk=r.jwk;if(r.vieja){try{await e2eGuardarV2(t,jwk,pw,ph)}catch(e){console.warn('e2e pasar a v2',e)}}}}
-  if(!jwk){if(pv.e2e){console.warn('e2e: la clave no abre la llave guardada');return}
+  if(!jwk){if(pv.e2e&&localStorage.getItem('vkRenovar')!==ph){console.warn('e2e: la clave no abre la llave guardada');return}try{localStorage.removeItem('vkRenovar')}catch(x){}
    const par=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);jwk=await crypto.subtle.exportKey('jwk',par.privateKey);
    await e2eGuardarV2(t,jwk,pw,ph)}
   await e2eJwkGuardar(jwk);await e2eUsar(jwk);renderAll()}catch(e){console.warn('e2e',e)}}
@@ -1750,7 +1777,6 @@ let __bzT=0;function vkBz(u){try{const p=CT[u]||{};let b=p.bz;if(!b&&tn){const t
 function vkBizFicha(p,u){try{const b=vkBz(u);if(!b)return '';const f=(t,v)=>v?`<div class="srow"><div><small>${t}</small>${esc(v)}</div></div>`:'';return `<div style="text-align:left;margin:6px 0 12px"><div class="shead">Empresa</div>${f('Nombre comercial',b.n)}${f('Actividad',[b.cat,b.ci].filter(Boolean).join(' · '))}${f('Horario de atención',b.h)}${f('Dirección',b.dir)}${f('Acerca de',b.desc)}${(b.cat2||[]).length?`<div class="shead">Catálogo</div>`+b.cat2.map(it=>`<div class="srow"><div><b>${esc(it.n)}</b><small>${pesos(+it.p||0)}</small></div><button class="chip on" data-bzq="${esc('Hola, me interesa: '+it.n+' ('+pesos(+it.p||0)+')')}">Pedir</button></div>`).join(''):''}</div>`}catch(e){return ''}}
 function vkBizSaludo(ch){try{if(!ch||ch.type!=='c')return '';const b=vkBz(ch.who);if(!b||(!b.wel&&!(b.qr||[]).length))return '';if((ch.msgs||[]).some(m=>m.f!=='me'&&m.t!=='sys'))return '';return `<div style="margin:8px 12px;padding:12px 14px;border-radius:14px;background:var(--panel2);border:1px solid var(--line,#d9e3ee)"><b>${esc(b.n)}</b>${b.wel?`<p style="margin:6px 0 8px" data-notr>${esc(b.wel)}</p>`:''}<div style="display:flex;gap:6px;flex-wrap:wrap">${(b.qr||[]).map(q=>`<button class="chip" data-bzq="${esc(q)}" data-notr>${esc(q)}</button>`).join('')}</div></div>`}catch(e){return ''}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bzq]');if(!b)return;e.preventDefault();e.stopPropagation();try{if($('#ov').classList.contains('on'))close()}catch(x){}const tx=$('#tx');if(tx){tx.value=b.dataset.bzq;tx.dispatchEvent(new Event('input',{bubbles:true}));tx.focus()}},true);
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-olvclave]')){e.preventDefault();alert('Si tiene Vokkia abierta en otro teléfono o computador: entre a Tú › Seguridad › «Cambiar mi clave» y cámbiela con un código SMS.\n\nSi no la tiene abierta en ningún equipo, escríbanos a soporte@skynetgenesis.com desde el correo o con el número de su cuenta y le ayudamos a recuperarla.')}},true);
 function pinPrompt(title,msg,cb,confirm){open(hd(title)+`<div class="cb" style="text-align:center"><p style="margin-top:0;color:var(--soft)">${msg}</p><input class="fld pinin" id="pin1" type="password" inputmode="numeric" maxlength="6" aria-label="Código de 6 dígitos" placeholder="••••••">${confirm?`<input class="fld pinin" id="pin2" type="password" inputmode="numeric" maxlength="6" aria-label="Repetir código" placeholder="Repetir" style="margin-top:10px">`:''}<button class="btn" data-pinok>Aceptar</button></div>`);pinCb={cb,confirm}}
 let pinCb=null;
 
@@ -3125,7 +3151,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2026-12-25-v219';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2026-12-25-v220';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
