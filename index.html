@@ -521,7 +521,7 @@ img.stki{width:150px;height:150px;object-fit:contain;display:block;cursor:pointe
 <div class="toast" id="toast"></div>
 <input type="file" id="file" accept="image/*" hidden><input type="file" id="stkfile" accept="image/*" hidden><input type="file" id="stkimpf" accept="image/*,.webp" multiple hidden><input type="file" id="stfile" accept="image/*" hidden><input type="file" id="stvfile" accept="video/*" hidden><input type="file" id="myphf" accept="image/*" hidden><input type="file" id="mybanf" accept="image/*" hidden><input type="file" id="vfile" accept="video/*" hidden><input type="file" id="dfile" accept="application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,*/*" hidden>
 
-<script src="/vk-i18n.js?v=237"></script>
+<script src="/vk-i18n.js?v=238"></script>
 <script src="/silueta.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/tinode-sdk@0.25.5/umd/tinode.prod.js" integrity="sha384-2ok/wbr3fNe75RoWFU3x52dI72eBJUbejv1Y7YpAmD0Kf8bQhRSBH1v3sTf8k2Rj" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
@@ -683,8 +683,10 @@ function rtNom(u,pub){S.alias=S.alias||{};S.phones=S.phones||{};const ph=(pub&&p
 function rtGuardaCT(){S.rtCT={};Object.keys(CT).forEach(k=>{if(/^(usr|grp)/.test(k))S.rtCT[k]=CT[k]});save();try{vkCtoSync()}catch(e){}try{if(S.priv.photo==='contactos'){const n=Object.keys(S.alias||{}).length;if(n!==window.__pcN){window.__pcN=n;clearTimeout(window.__pcT);window.__pcT=setTimeout(()=>{try{rtPerfil()}catch(e){}},4000)}}}catch(e){}}
 /* Libreta de contactos en el servidor (mismo lugar cifrado que las llaves): se comparte entre los aparatos del dueño */
 let _vkCtoT=null;
-function vkCtoSync(){clearTimeout(_vkCtoT);_vkCtoT=setTimeout(async()=>{try{if(!S.rt||!tn||!tn.isConnected())return;const t=await e2eCaja();const pv=(t.private&&typeof t.private==='object')?t.private:{};await t.setMeta({desc:{private:{vkc:{al:S.alias||{},ph:S.phones||{}}}}})}catch(e){}},2500)}
-async function vkCtoCargar(){try{if(!S.rt||!tn||!tn.isConnected())return;const t=await e2eCaja();const pv=(t.private&&typeof t.private==='object')?t.private:{};const c=pv.vkc||{};S.alias=S.alias||{};S.phones=S.phones||{};let ch=false;
+function vkCtoSync(){return vkCtoSync2()}
+function vkCtoSyncViejo(){clearTimeout(_vkCtoT);_vkCtoT=setTimeout(async()=>{try{if(!S.rt||!tn||!tn.isConnected())return;const t=await e2eCaja();const pv=(t.private&&typeof t.private==='object')?t.private:{};await t.setMeta({desc:{private:{vkc:{al:S.alias||{},ph:S.phones||{}}}}})}catch(e){}},2500)}
+async function vkCtoCargar(){return vkCtoCargar2(0)}
+async function vkCtoCargarViejo(){try{if(!S.rt||!tn||!tn.isConnected())return;const t=await e2eCaja();const pv=(t.private&&typeof t.private==='object')?t.private:{};const c=pv.vkc||{};S.alias=S.alias||{};S.phones=S.phones||{};let ch=false;
  if(c.ph&&typeof c.ph==='object')for(const k in c.ph){if(c.ph[k]&&!S.phones[k]){S.phones[k]=c.ph[k];ch=true}}
  if(c.al&&typeof c.al==='object')for(const k in c.al){if(!c.al[k])continue;if(!S.alias[k]){S.alias[k]=c.al[k];ch=true}if(!CT[k]){CT[k]={n:c.al[k],u:'',c:rtCol(k),on:0,i:'',k:1};ch=true}else if(CT[k].n!==S.alias[k]){CT[k].n=S.alias[k];ch=true}}
  if(ch){save();if(typeof renderAll==='function')renderAll()}
@@ -1129,12 +1131,49 @@ function vkLento(c){if(!c||c.__vkL)return;c.__vkL=1;const st=window.__vkRed={tar
  const tardeM=una=>{const n=Date.now();if(una||n-(st.t1||0)<30000)st.tarde=n;st.t1=n};
  let app=c.onCtrlMessage;const oye=function(ctrl){try{const id=ctrl&&ctrl.id;if(id&&T[id]){const dt=Date.now()-T[id].t;const u=T[id].u;delete T[id];if(dt>4500)tardeM(u)}}catch(e){}if(typeof app==='function')return app.apply(this,arguments)};
  try{Object.defineProperty(c,'onCtrlMessage',{configurable:true,get(){return oye},set(f){app=f}})}catch(e){}
- const mas=(fn,ms,nom)=>function(){const P=c._pendingPromises||{};const a=new Set(Object.keys(P));const t0=Date.now();const r=fn.apply(c,arguments);try{const x=ms();for(const k in P){if(!a.has(k)&&P[k]&&P[k].ts){T[k]={t:t0,u:nom==='hello'?1:0};if(x>0)P[k].ts=new Date(P[k].ts.getTime()+x)}}{const ks=Object.keys(T);if(ks.length>300)ks.slice(0,150).forEach(k=>delete T[k])}if(window.__vkDbg&&r&&r.then){const q=nom+' '+(typeof arguments[0]==='string'?arguments[0]:'')+' +'+x;r.then(v=>console.error('red ok '+q+' '+(Date.now()-t0)+' '+(v?'':'vacio')),e=>console.error('red mal '+q+' '+(Date.now()-t0)+' '+(e&&e.message)))}}catch(e){}return r};
+ const mas=(fn,ms,nom)=>function(){const P=c._pendingPromises||{};const a=new Set(Object.keys(P));const t0=Date.now();const r=fn.apply(c,arguments);try{const x=ms();for(const k in P){if(!a.has(k)&&P[k]&&P[k].ts){T[k]={t:t0,u:nom==='hello'?1:0};if(x>0)P[k].ts=new Date(P[k].ts.getTime()+x)}}{const ks=Object.keys(T);if(ks.length>300)ks.slice(0,150).forEach(k=>delete T[k])}if(nom==='login'&&arguments[0]==='token'&&r&&r.then)r.then(()=>{},e=>{if(e&&+e.code===404&&/user not found/i.test(e.message||''))vkCuentaBorrada()});/* v238: con red muy lenta el primer ingreso vencía en la app pero el servidor sí lo aceptaba; el siguiente recibía «ya está dentro» (409) y la app quedaba pegada sin pedir sus chats. Ahora esa conexión se cierra y se rehace limpia. */if(nom==='login'&&r&&r.then)r.then(()=>{},e=>{if(e&&+e.code===409&&Date.now()-(st.t409||0)>8000){st.t409=Date.now();st.tarde=Date.now();setTimeout(()=>{try{c.disconnect()}catch(x){}},60)}});if(window.__vkDbg&&r&&r.then){const q=nom+' '+(typeof arguments[0]==='string'?arguments[0]:'')+' +'+x;r.then(v=>console.error('red ok '+q+' '+(Date.now()-t0)+' '+(v?'':'vacio')),e=>console.error('red mal '+q+' '+(Date.now()-t0)+' '+(e&&e.message)))}}catch(e){}return r};
  /* el saludo espera 8 s (no 5); un saludo que llega después de 4,5 s ya cuenta como red lenta */
  const h0=mas(c.hello,()=>vkTarde()?15000:3000,'hello');
  c.hello=h0;
  const ex=()=>vkTarde()?15000:0;
- ['login','subscribe','getMeta','setMeta','leave'].forEach(n=>{try{if(typeof c[n]==='function')c[n]=mas(c[n],ex,n)}catch(e){}})}
+ /* v238: entrar (login) siempre espera 20 s: al abrir la app con red lenta todavía no hay prueba de lentitud y vencía a los 5 s. Con señal muerta no demora nada: el saludo vence antes y cierra la conexión. */
+ const exL=()=>15000;
+ /* v238: una conexión que todavía se está abriendo no se pisa con otra (la app y la librería reintentaban cada 3 s y, con red lenta de verdad, ninguna alcanzaba a abrir). Tope 25 s. */
+ try{const cn=c._connection;if(cn&&typeof cn.connect==='function'&&!cn.__vkUna){cn.__vkUna=1;const c0=cn.connect.bind(cn);let cp=null,ct=0;cn.connect=function(h,f){if(cp&&Date.now()-ct<20000)return cp;ct=Date.now();const p=c0(h,f);cp=p;const fin=()=>{if(cp===p)cp=null};try{p.then(fin,fin)}catch(e){cp=null}return p};/* si la conexión que se estaba abriendo se cierra (sin error), la promesa de la librería no termina nunca: se suelta aquí para que el siguiente intento sí abra otra */const od=cn.onDisconnect;cn.onDisconnect=function(){cp=null;return od&&od.apply(this,arguments)}}}catch(e){}
+ ['login','subscribe','getMeta','setMeta','leave'].forEach(n=>{try{if(typeof c[n]==='function')c[n]=mas(c[n],n==='login'?exL:ex,n)}catch(e){}})}
+
+/* v238: la cuenta fue eliminada desde otro equipo (el servidor responde «user not found» al entrar con la sesión guardada):
+   este equipo borra lo guardado de esa cuenta (notas, chats, llaves) y vuelve a la entrada. Las otras cuentas de este teléfono (vkAcc: de otro número) se conservan. */
+function vkCuentaBorrada(){if(window.__vkBorr)return;window.__vkBorr=1;try{const act=localStorage.getItem('vkActivePh')||'';const ks=[];for(let i=0;i<localStorage.length;i++)ks.push(localStorage.key(i));ks.forEach(k=>{if(k&&k.indexOf('vkAcc:')===0&&k!=='vkAcc:'+act)return;try{localStorage.removeItem(k)}catch(e){}})}catch(e){try{localStorage.clear()}catch(x){}}
+ try{sessionStorage.clear()}catch(e){}try{tn&&tn.disconnect()}catch(e){}
+ try{document.body.innerHTML='<div style="max-width:360px;margin:18vh auto;padding:24px;text-align:center;font:16px/1.45 system-ui,sans-serif"><h2 style="margin:0 0 10px">Esta cuenta fue eliminada</h2><p style="color:#54656f">La cuenta de Vokkia que estaba abierta aquí se eliminó desde otro equipo. Por seguridad se borraron de este equipo sus chats y notas.</p><p><a href="/" style="display:inline-block;margin-top:12px;padding:10px 22px;border-radius:22px;background:#13599C;color:#fff;text-decoration:none">Entendido</a></p></div>'}catch(e){try{location.replace('/')}catch(x){}}}
+/* v238: libreta de contactos compartida entre los equipos del dueño (ver v221.py) */
+function vkCtoOrd(o){const r={};Object.keys(o||{}).sort().forEach(k=>{if(o[k]!==undefined&&o[k]!==null&&o[k]!=='')r[k]=o[k]});return r}
+function vkCtoFirma(c){c=c||{};return JSON.stringify([vkCtoOrd(c.al),vkCtoOrd(c.ph),vkCtoOrd(c.t)])}
+function vkCtoLocal(){return {al:S.alias||{},ph:S.phones||{},t:S.aliasT||{}}}
+/* anota la hora de cada nombre que la persona cambió en ESTE equipo desde la última vez */
+function vkCtoMarca(){const a=S.alias||{};if(!window.__vkAlPrev){window.__vkAlPrev=Object.assign({},a);return}const p=window.__vkAlPrev;S.aliasT=S.aliasT||{};for(const k in a){if(a[k]&&a[k]!==p[k]){S.aliasT[k]=Date.now();p[k]=a[k]}}}
+/* trae lo del servidor a este equipo: lo que falta, y los nombres cambiados más recientemente en otro equipo */
+function vkCtoMezcla(c){c=c||{};S.alias=S.alias||{};S.phones=S.phones||{};S.aliasT=S.aliasT||{};const p=(window.__vkAlPrev=window.__vkAlPrev||Object.assign({},S.alias));const ct=(c.t&&typeof c.t==='object')?c.t:{};let ch=false;
+ if(c.ph&&typeof c.ph==='object')for(const k in c.ph){if(c.ph[k]&&!S.phones[k]){S.phones[k]=c.ph[k];ch=true}}
+ if(c.al&&typeof c.al==='object')for(const k in c.al){const v=c.al[k];if(!v||typeof v!=='string')continue;const ts=+ct[k]||0;
+  const tl=+S.aliasT[k]||0;/* misma hora (o ninguna) y nombres distintos: gana siempre el mismo (el mayor en orden alfabético) para que dos equipos no se pisen sin fin */if(!S.alias[k]||(S.alias[k]!==v&&(ts>tl||(ts===tl&&v>S.alias[k])))){S.alias[k]=v;p[k]=v;if(ts)S.aliasT[k]=ts;ch=true}
+  else if(S.alias[k]===v&&ts>(+S.aliasT[k]||0)){S.aliasT[k]=ts}
+  if(!CT[k]){CT[k]={n:S.alias[k],u:'',c:rtCol(k),on:0,i:'',k:1};ch=true}else if(CT[k].n!==S.alias[k]){CT[k].n=S.alias[k];ch=true}}
+ return ch}
+function vkCtoSync2(){try{vkCtoMarca()}catch(e){}clearTimeout(_vkCtoT);_vkCtoT=setTimeout(vkCtoEscribe,2500)}
+async function vkCtoEscribe(){try{if(!S.rt||!tn||!tn.isConnected()||window.__vkCtoW)return;if(window.__vkCtoUlt!==undefined&&vkCtoFirma(vkCtoLocal())===window.__vkCtoUlt)return;window.__vkCtoW=1;
+  try{const t=await e2eCaja();window.__vkCtoTop=t;const pv=(t.private&&typeof t.private==='object')?t.private:{};const c=pv.vkc||{};
+   if(vkCtoMezcla(c)){save();if(typeof renderAll==='function')renderAll()}
+   const loc=vkCtoLocal();const f=vkCtoFirma(loc);if(f!==vkCtoFirma(c)){await t.setMeta({desc:{private:{vkc:{al:loc.al,ph:loc.ph,t:loc.t}}}})}window.__vkCtoUlt=f;if(window.__vkDbg)console.error('vkCto escribe '+f.slice(0,200))}finally{window.__vkCtoW=0}}catch(e){if(window.__vkDbg)console.error('vkCto E '+e)}}
+/* modo 0: al iniciar; 1: el servidor avisó un cambio; 2: revisión periódica (pide la ficha al servidor) */
+async function vkCtoCargar2(modo){try{if(!S.rt||!tn||!tn.isConnected())return;/* el aviso del servidor (modo 1) ya trae la ficha puesta: no se vuelve a pedir (pedirla dispara otro aviso y sería un ciclo) */const t=(modo===1&&window.__vkCtoTop)?window.__vkCtoTop:await e2eCaja();window.__vkCtoTop=t;
+  if(!t.__vkCtoH){t.__vkCtoH=1;const p0=t.onMetaDesc;t.onMetaDesc=function(){try{p0&&p0.apply(this,arguments)}catch(e){}clearTimeout(window.__vkCtoHT);window.__vkCtoHT=setTimeout(()=>{vkCtoCargar2(1)},900)};
+   if(!window.__vkCtoIv)window.__vkCtoIv=setInterval(()=>{try{if(!document.hidden&&tn&&tn.isConnected()&&S.rt)vkCtoCargar2(2)}catch(e){}},40000)}
+  
+  const pv=(t.private&&typeof t.private==='object')?t.private:{};const c=pv.vkc||{};try{vkCtoMarca()}catch(e){}
+  if(vkCtoMezcla(c)){save();if(typeof renderAll==='function')renderAll()}
+  window.__vkCtoUlt=vkCtoFirma(c);if(window.__vkDbg)console.error('vkCto carga '+modo+' '+window.__vkCtoUlt.slice(0,200));if(vkCtoFirma(vkCtoLocal())!==window.__vkCtoUlt)vkCtoSync2()}catch(e){if(window.__vkDbg)console.error('vkCto C '+e)}}
 /* ---------- Cifrado de punta a punta (chats 1 a 1) ----------
  Cada cuenta tiene un par de llaves ECDH P-256. La llave privada se guarda en el servidor CIFRADA con una llave
  derivada de la clave de la cuenta (PBKDF2, v2: 600.000 rondas), en un campo privado que solo ve el dueño; así cualquier dispositivo
@@ -1280,7 +1319,7 @@ function stArmarMio(){if(!stTop)return;const t=tn.getTopic(stTop);stMios=stLista
 function stVistos(s){if(!stTop)return [];const t=tn.getTopic(stTop),yo=tn.getCurrentUserID(),r=[];t.subscribers(x=>{if(x.user!==yo&&(x.read||0)>=s.seq)r.push(x.user)});return r}
 /* v210: los estados ya no los puede leer cualquiera: el canal de estados queda cerrado y se invita solo a contactos guardados y a quienes ya se escriben con usted (sin bloqueados) */
 async function stPermisos(f){try{if(!stTop||!tn)return;if(!f&&window.__stPT&&Date.now()-window.__stPT<300000)return;window.__stPT=Date.now();const t=tn.getTopic(stTop);if(!t.isSubscribed())return;const yo=tn.getCurrentUserID();
- const ok=new Set(Object.keys(S.alias||{}).filter(u=>/^usr/.test(u)));S.chats.forEach(c=>{if(c.rt&&c.type==='c'&&/^usr/.test(c.id)&&(c.msgs||[]).some(m=>m.t!=='sys'&&m.seq))ok.add(c.id)});S.chats.forEach(c=>{if((c.blk&&c.blk.length)?!c.blk[c.blk.length-1][1]:!!c.blocked)ok.delete(c.id)});ok.delete(yo);const listoP=window.__vkEsListo===1;if(!listoP)window.__stPT=Date.now()-290000;
+ const ok=new Set(Object.keys(S.alias||{}).filter(u=>/^usr/.test(u)));S.chats.forEach(c=>{if(c.rt&&c.type==='c'&&/^usr/.test(c.id)&&(c.msgs||[]).some(m=>m.t!=='sys'&&m.seq))ok.add(c.id)});S.chats.forEach(c=>{if((c.blk&&c.blk.length)?!c.blk[c.blk.length-1][1]:!!c.blocked)ok.delete(c.id)});ok.delete(yo);const listoP=window.__vkEsListo===1;if(!listoP)window.__stPT=Date.now()-290000;clearTimeout(window.__stRT);window.__stRT=setTimeout(()=>{try{stPermisos()}catch(e){}},listoP?305000:11000);
  const da=t.getDefaultAccess()||{};if(da.auth&&da.auth!=='N')await t.setMeta({desc:{defacs:{auth:'N',anon:'N'}}});
  await gSubsFrescos(t);const ya=new Set();t.subscribers(x=>{let j=true;try{if(x.acs&&x.acs.isJoiner)j=x.acs.isJoiner('given')}catch(e){}if(x.user!==yo&&j)ya.add(x.user)});
  for(const u of ya)if(!ok.has(u)){try{await t.setMeta({sub:{user:u,mode:'N'}})}catch(e){try{await t.delSubscription(u)}catch(e2){}}}
@@ -3403,7 +3442,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-avx]')){d
  if(e.target.closest('[data-avok]')){try{const r=await Notification.requestPermission();document.getElementById('barAv')?.remove();if(r==='granted'){toast('Avisos activados');rtPush()}else barraAvisos()}catch(x){}}},true);
 setInterval(barraAvisos,4000);
 /* Actualización automática: si hay una versión nueva publicada, se recarga sola */
-const VK_VER='2027-01-01-v237';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
+const VK_VER='2027-01-02-v238';setTimeout(()=>{try{revisarSuscripcion()}catch(e){}},4000);
 async function revisarVersion(){try{const h=await fetch('/?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/VK_VER='([^']+)'/);if(m&&m[1]!==VK_VER&&!sessionStorage.getItem('vkRec'+m[1])){sessionStorage.setItem('vkRec'+m[1],1);location.replace('/?v='+encodeURIComponent(m[1]))}}catch(e){}}
 setTimeout(revisarVersion,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarVersion()});
 /* Confirmación antes de enviar un video o documento */
